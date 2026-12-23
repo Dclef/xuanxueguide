@@ -1,13 +1,6 @@
 ---
-title: 命理介绍
-icon: /assets/image/circle-info.svg
+title: "命理介绍"
 order: 1
-date: 2023-9-1
-category:
-  - 起源
-tag:
-  - 八字
-  - 紫微斗数
 ---
 
 ## 1.流派起源
@@ -30,7 +23,10 @@ tag:
 |     |     |     |     | 天干  |
 |     |     |     |     | 地支  |
 
-::: details 命盘排盘
+
+<details>
+<summary>命盘排盘</summary>
+
 如果一个人出生在2023年8月31日14时45分
 
 那么他的八字是
@@ -43,15 +39,18 @@ tag:
 | 乙   | 辛   | 庚   | 癸   | 天干  |
 | 未   | 酉   | 申   | 卯   | 地支  |
 
-:::
+
+</details>
+
 
 ## 3.先天还是后天
 
 所以在这一逻辑里，我们可以理解成这样一个概念
 
-```state
-个人 --> 出生时间
-出生时间 --> 潜质和人生经历 : 相互对应
+```mermaid
+stateDiagram-v2
+    个人 --> 出生时间
+    出生时间 --> 潜质和人生经历 : 相互对应
 ```
 
 影响一个人的成长和发展的因素很多。但是有先天条件可以决定人的一生
@@ -140,7 +139,7 @@ tag:
 ---
 title: 紫微斗数
 ---
-flowchart 
+flowchart TD
     出生时辰-->排命盘
     subgraph 框架
     规则系统-->解读
@@ -157,7 +156,7 @@ flowchart
 ---
 title: 八字命理
 ---
-flowchart 
+flowchart TD
     出生时辰-->排命盘
     subgraph 框架
     理论系统-->推理系统

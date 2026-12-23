@@ -1,0 +1,333 @@
+/* VitePress Theme Variables — 宣纸白 / 墨石黑 + 朱砂印泥 + 古金细线 + 低饱和五行矿物色 */
+
+:root {
+  --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', Georgia, serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+
+  --vp-font-family-base: var(--font-sans);
+  --vp-nav-height: 3.75rem;
+  --sl-nav-height: 3.75rem;
+
+  /* Light mode default (宣纸 · Rice Paper) */
+  --vp-c-bg: #faf7f2;
+  --vp-c-bg-alt: #f4efe6;
+  --vp-c-bg-elv: #fffdf9;
+  --vp-c-bg-soft: #f3ede2;
+
+  --vp-c-text-1: #1f1b16;
+  --vp-c-text-2: #544b40;
+  --vp-c-text-3: #786e60;
+
+  --vp-c-divider: #e3dacb;
+  --vp-c-border: #d9cfc0;
+  --vp-c-gutter: #e7dfd1;
+
+  --vp-c-brand-1: #8f3226;
+  --vp-c-brand-2: #a33a2d;
+  --vp-c-brand-3: #76281e;
+  --vp-c-brand-soft: rgba(143, 50, 38, 0.09);
+
+  /* Compatibility aliases for our shared home.css / paiban.css */
+  --sl-color-bg: var(--vp-c-bg);
+  --sl-color-bg-nav: var(--vp-c-bg-alt);
+  --sl-color-bg-sidebar: #f6f1e8;
+  --sl-color-white: #1f1b16;
+  --sl-color-gray-1: #302a23;
+  --sl-color-gray-2: #544b40;
+  --sl-color-gray-3: #786e60;
+  --sl-color-gray-4: #aba091;
+
+  --xx-surface: #fffdf9;
+  --xx-surface-elevated: #ffffff;
+  --xx-surface-soft: #f3ede2;
+  --xx-border: rgba(58, 45, 30, 0.11);
+  --xx-border-strong: rgba(58, 45, 30, 0.22);
+  --xx-shadow: 0 8px 24px rgba(58, 45, 30, 0.06);
+  --xx-seal: #8f3226;
+  --xx-seal-soft: rgba(143, 50, 38, 0.09);
+  --xx-gold: #8c6e2f;
+  --xx-gold-soft: rgba(140, 110, 47, 0.1);
+
+  --wx-wood: #256146;
+  --wx-wood-bg: rgba(37, 97, 70, 0.09);
+  --wx-fire: #a3372b;
+  --wx-fire-bg: rgba(163, 55, 43, 0.09);
+  --wx-earth: #8a5e1e;
+  --wx-earth-bg: rgba(138, 94, 30, 0.09);
+  --wx-metal: #665936;
+  --wx-metal-bg: rgba(102, 89, 54, 0.1);
+  --wx-water: #264f7a;
+  --wx-water-bg: rgba(38, 79, 122, 0.09);
+
+  --xx-auspicious: #256146;
+  --xx-auspicious-bg: rgba(37, 97, 70, 0.09);
+  --xx-inauspicious: #a3372b;
+  --xx-inauspicious-bg: rgba(163, 55, 43, 0.09);
+  --xx-neutral: #5f5649;
+  --xx-neutral-bg: rgba(95, 86, 73, 0.09);
+}
+
+/* Dark mode (墨石 · Obsidian Ink) */
+.dark {
+  --vp-c-bg: #13110f;
+  --vp-c-bg-alt: #191613;
+  --vp-c-bg-elv: #1f1b17;
+  --vp-c-bg-soft: #1d1915;
+
+  --vp-c-text-1: #f2ece2;
+  --vp-c-text-2: #c2b8a8;
+  --vp-c-text-3: #8a8072;
+
+  --vp-c-divider: #2e2923;
+  --vp-c-border: #3a332b;
+  --vp-c-gutter: #26211c;
+
+  --vp-c-brand-1: #d4705e;
+  --vp-c-brand-2: #e08372;
+  --vp-c-brand-3: #c15e4d;
+  --vp-c-brand-soft: rgba(212, 112, 94, 0.14);
+
+  --sl-color-bg: var(--vp-c-bg);
+  --sl-color-bg-nav: var(--vp-c-bg-alt);
+  --sl-color-bg-sidebar: #161411;
+  --sl-color-white: #f2ece2;
+  --sl-color-gray-1: #dfd7ca;
+  --sl-color-gray-2: #b9afa0;
+  --sl-color-gray-3: #8a8072;
+  --sl-color-gray-4: #564e44;
+
+  --xx-surface: #1b1814;
+  --xx-surface-elevated: #221e1a;
+  --xx-surface-soft: #171411;
+  --xx-border: rgba(235, 224, 206, 0.12);
+  --xx-border-strong: rgba(235, 224, 206, 0.22);
+  --xx-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --xx-seal: #c96857;
+  --xx-seal-soft: rgba(201, 104, 87, 0.14);
+  --xx-gold: #c7a96b;
+  --xx-gold-soft: rgba(199, 169, 107, 0.14);
+
+  --wx-wood: #7fc39e;
+  --wx-wood-bg: rgba(127, 195, 158, 0.13);
+  --wx-fire: #e2897a;
+  --wx-fire-bg: rgba(226, 137, 122, 0.13);
+  --wx-earth: #dab675;
+  --wx-earth-bg: rgba(218, 182, 117, 0.13);
+  --wx-metal: #cfc19b;
+  --wx-metal-bg: rgba(207, 193, 155, 0.13);
+  --wx-water: #84b2de;
+  --wx-water-bg: rgba(132, 178, 222, 0.13);
+
+  --xx-auspicious: #7fc39e;
+  --xx-auspicious-bg: rgba(127, 195, 158, 0.13);
+  --xx-inauspicious: #e2897a;
+  --xx-inauspicious-bg: rgba(226, 137, 122, 0.13);
+  --xx-neutral: #c2b8a8;
+  --xx-neutral-bg: rgba(194, 184, 168, 0.12);
+}
+
+/* Five-Element utilities */
+.wx-wood { color: var(--wx-wood); }
+.wx-fire { color: var(--wx-fire); }
+.wx-earth { color: var(--wx-earth); }
+.wx-metal { color: var(--wx-metal); }
+.wx-water { color: var(--wx-water); }
+
+.wx-bg-wood { background: var(--wx-wood-bg); color: var(--wx-wood); }
+.wx-bg-fire { background: var(--wx-fire-bg); color: var(--wx-fire); }
+.wx-bg-earth { background: var(--wx-earth-bg); color: var(--wx-earth); }
+.wx-bg-metal { background: var(--wx-metal-bg); color: var(--wx-metal); }
+.wx-bg-water { background: var(--wx-water-bg); color: var(--wx-water); }
+
+/* Paper texture & typography polish for VitePress docs */
+body {
+  background-color: var(--vp-c-bg);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--xx-gold) 6%, transparent) 0.5px,
+    transparent 0.5px
+  );
+  background-size: 24px 24px;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.VPNavBarTitle .title {
+  font-family: var(--font-serif);
+  letter-spacing: 0.02em;
+}
+
+.dark .VPNavBarTitle .logo {
+  filter: invert(0.92) sepia(0.12);
+}
+
+/* Clean responsive tables */
+.vp-doc table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-radius: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 959px) {
+  .VPSidebar {
+    background-color: var(--sl-color-bg-sidebar) !important;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.14);
+  }
+}
+
+.vp-doc th,
+.vp-doc td {
+  border-color: var(--xx-border);
+  white-space: nowrap;
+}
+
+.vp-doc tr:nth-child(2n) {
+  background: color-mix(in srgb, var(--xx-surface-soft) 45%, transparent);
+}
+
+/* Classical collapsible details cards */
+.vp-doc details.custom-block {
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-left: 3px solid var(--xx-gold);
+  border-radius: 0.6rem;
+  padding: 0.75rem 1.05rem;
+}
+
+.vp-doc details.custom-block > summary {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  cursor: pointer;
+}
+
+/* Clean card grids inside guide index pages */
+.xx-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.85rem;
+  margin: 1rem 0 1.4rem;
+}
+
+.xx-link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border-strong);
+  border-radius: 0.7rem;
+  text-decoration: none !important;
+  color: var(--vp-c-text-1) !important;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.xx-link-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--xx-seal);
+  box-shadow: var(--xx-shadow);
+}
+
+.xx-link-card strong {
+  font-family: var(--font-serif);
+  color: var(--xx-seal);
+  font-size: 1.02rem;
+}
+
+.xx-link-card span {
+  font-size: 0.83rem;
+  color: var(--vp-c-text-2);
+  line-height: 1.5;
+}
+
+/* Inline CTA box in 001_paiban.md */
+.xx-guide-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.2rem;
+  padding: 0.92rem 1.15rem;
+  margin: 1.2rem 0;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border-strong);
+  border-left: 3px solid var(--xx-seal);
+  border-radius: 0.6rem;
+}
+
+.xx-guide-cta a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42rem 0.95rem;
+  border-radius: 0.42rem;
+  background: var(--xx-seal);
+  color: #fffaf4 !important;
+  text-decoration: none !important;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Mermaid diagram card styling */
+.xx-mermaid-card {
+  margin: 1.35rem 0;
+  padding: 1.1rem 1rem 0.7rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-radius: 0.7rem;
+  box-shadow: var(--xx-shadow);
+}
+
+.xx-mermaid-stage {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+
+.xx-mermaid-card.is-error .xx-mermaid-stage {
+  display: block;
+}
+
+.xx-mermaid-stage svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.xx-mermaid-caption {
+  margin-top: 0.45rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--vp-c-text-3);
+}
+
+.xx-mermaid-err {
+  font-size: 0.82rem;
+  color: var(--xx-inauspicious);
+}
+
+/* Override dark-mode selectors inside home.css / paiban.css to match VitePress .dark class */
+.dark .hx-brand img,
+.dark .pb-brand img {
+  filter: invert(0.92) sepia(0.12);
+}
+
+.dark .hx-mountains {
+  opacity: 0.24;
+}
+
+.dark .hx-watermark {
+  opacity: 0.07;
+  filter: invert(1);
+}
+
+/* Hide VitePress default navbar on custom full-bleed / and /paiban pages?
+   No — keeping our cohesive custom header OR hiding VPNavBar when layout is custom page!
+   Actually using VitePress's native VPNavBar gives consistent search + mobile menu EVERYWHERE,
+   so HeritageHome and PaibanWorkspace render cleanly RIGHT INSIDE VitePress's native chrome! */

@@ -1,10 +1,8 @@
 ---
-title: 贫贱凶夭
-icon: /assets/image/circle-info.svg
-date: 2023-10-20
+title: "贫贱凶夭"
 order: 13
-
 ---
+
 ### 贫
 
 伤轻财重。
