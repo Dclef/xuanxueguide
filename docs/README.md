@@ -13,7 +13,7 @@ actions:
     link: ./guide/begin/001_ming_history
     type: primary
   - text: 玄学原文
-    link: "https://dclef.icu/xuanxuedocs/"
+    link: "https://dclef.com/xuanxuedocs/"
 
 features:
   - title: 简单易懂
