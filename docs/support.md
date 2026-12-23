@@ -1,9 +1,5 @@
 ---
-title: 赞助
-icon: comments-dollar
-order: 10
-category:
-  - 致谢
+title: "赞助支持"
 ---
 
 随缘即可

@@ -1,6 +1,8 @@
-
 node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
 .cache/
 .temp/
-src/.vuepress/dist/
 .idea/
+.DS_Store
+*.log

@@ -1,20 +1,24 @@
 {
   "name": "xuanxueguide",
-  "version": "1.0.0",
-  "description": "A project of vuepress-theme-hope",
+  "version": "2.0.0",
+  "description": "玄学指南 — 基于纯 VitePress 的静态东方命理指南与专业八字排盘站",
   "license": "LGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "docs:build": "vuepress build docs",
-    "cdev": "vuepress dev docs --clean-cache",
-    "dev": "vuepress dev docs"
+    "dev": "vitepress dev docs",
+    "docs:dev": "vitepress dev docs",
+    "build": "vitepress build docs",
+    "docs:build": "vitepress build docs",
+    "preview": "vitepress preview docs --port 4321 --host 127.0.0.1",
+    "docs:preview": "vitepress preview docs --port 4321 --host 127.0.0.1"
+  },
+  "dependencies": {
+    "i18next": "^23.7.11",
+    "lunar-typescript": "^1.8.8",
+    "mermaid": "^11.4.0"
   },
   "devDependencies": {
-    "@vuepress/client": "2.0.0-beta.60",
-    "@vuepress/plugin-google-analytics": "^2.0.0-beta.67",
-    "vue": "^3.2.45",
-    "vuepress": "2.0.0-beta.60",
-    "vuepress-plugin-search-pro": "2.0.0-beta.152",
-    "vuepress-theme-hope": "2.0.0-beta.152"
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.48"
   }
 }

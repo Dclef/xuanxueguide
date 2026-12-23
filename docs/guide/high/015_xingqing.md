@@ -1,9 +1,6 @@
 ---
-title: 论性情
-icon: /assets/image/circle-info.svg
-date: 2023-10-23
+title: "论性情"
 order: 15
-
 ---
 
 木主仁，火主礼，金主义，水主智，土主信。

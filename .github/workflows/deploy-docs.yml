@@ -1,37 +1,52 @@
-
-name: 部署文档
+name: 部署到 GitHub Pages
 
 on:
   push:
     branches:
       - master
+      - main
+  workflow_dispatch:
 
-#permissions:
-#  contents: write
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  deploy-gh-pages:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: 检出仓库
+        uses: actions/checkout@v4
 
-      - name: 设置 Node.js
-        uses: actions/setup-node@v3
+      - name: 配置 Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
+          cache: npm
 
       - name: 安装依赖
-        run: yarn install --frozen-lockfile
+        run: npm ci
 
-      - name: 构建文档
-        run:  yarn run docs:build
+      - name: 构建 VitePress 纯静态站点
+        run: npm run docs:build
 
-      - name: 部署文档
-        uses: JamesIves/github-pages-deploy-action@v4
+      - name: 上传 Pages 构建产物
+        uses: actions/upload-pages-artifact@v3
         with:
-          ACCESS_TOKEN: ${{secrets.ACCESS_TOKEN}}
-          branch: gh-pages
-          REPOSITORY_NAME: Dclef/xuanxueguide
-          folder: docs/.vuepress/dist
+          path: docs/.vitepress/dist
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 发布到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
