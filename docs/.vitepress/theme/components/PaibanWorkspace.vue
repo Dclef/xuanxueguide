@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { useData } from 'vitepress';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { CITY_LONGITUDES } from '../data/cities';
 import {
   type BaziTermReference,
+  lookupChangShengRef,
+  lookupNaYinRef,
   lookupShenShaRef,
   lookupTenGodRef,
 } from '../data/bazi-reference';
-import BaziRefModal from './BaziRefModal.vue';
+import BaziRefModal, { type ExtraClassicNote } from './BaziRefModal.vue';
 import ClassicalCaseMatcher from './ClassicalCaseMatcher.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
@@ -80,6 +82,8 @@ const showHistory = ref(false);
 const showTaiMingShen = ref(false);
 const groupYearsByDayun = ref(false);
 const ssGrouped = ref(false);
+const isMobile = ref(false);
+const showMonthColOnMobile = ref(false);
 
 const solarDate = ref('1995-05-15');
 const solarTime = ref('10:30');
@@ -109,6 +113,27 @@ const activeYear = ref<number | null>(null);
 const activeMonthIdx = ref(0);
 const solarMonths = ref<SolarMonthItem[]>([]);
 const history = ref<HistoryEntry[]>([]);
+
+const nayin60Map = ref<Record<string, string>>({});
+const nayin60Href = ref('/docs/三命通会/006卷 一·释六十甲子性质吉凶');
+let pillarClassicsLoaded = false;
+
+async function ensurePillarClassicsLoaded() {
+  if (pillarClassicsLoaded) return;
+  pillarClassicsLoaded = true;
+  try {
+    const res = await fetch('/data/pillar-classics.json');
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      nayin60?: Record<string, string>;
+      nayin60Href?: string;
+    };
+    if (data.nayin60) nayin60Map.value = data.nayin60;
+    if (data.nayin60Href) nayin60Href.value = data.nayin60Href;
+  } catch {
+    // Non-critical fallback
+  }
+}
 
 function showToast(msg: string) {
   toastMsg.value = msg;
@@ -369,7 +394,9 @@ const auxCols = computed<MatrixColumn[]>(() => {
   const yrObj = dec?.yearlyList.find((y) => y.year === activeYear.value);
   const monObj = solarMonths.value[activeMonthIdx.value];
   const cols: MatrixColumn[] = [];
-  if (monObj) cols.push(monObj.column);
+  if (monObj && (!isMobile.value || showMonthColOnMobile.value)) {
+    cols.push(monObj.column);
+  }
   if (yrObj) cols.push(buildColumnFromGanZhi(c, '流年', 'yearly', yrObj.ganZhi));
   if (dec) cols.push(buildColumnFromGanZhi(c, '大运', 'decadal', dec.ganZhi));
   return cols;
@@ -466,13 +493,26 @@ const allChartShenSha = computed<string[]>(() => {
   return Array.from(set);
 });
 
+const allChartNaYin = computed<string[]>(() => {
+  const set = new Set<string>();
+  natalCols.value.forEach((c) => {
+    if (c.naYin) set.add(c.naYin);
+  });
+  auxCols.value.forEach((c) => {
+    if (c.naYin) set.add(c.naYin);
+  });
+  return Array.from(set);
+});
+
 const activeRef = ref<BaziTermReference | null>(null);
 const activeRefContext = ref('');
+const activeRefExtra = ref<ExtraClassicNote | null>(null);
 
 function openTenGod(name: string, colLabel?: string, ganZhi?: string) {
   const found = lookupTenGodRef(name);
   if (!found) return;
   activeRef.value = found;
+  activeRefExtra.value = null;
   activeRefContext.value = colLabel ? `${colLabel}${ganZhi ? ` · ${ganZhi}` : ''}` : '';
 }
 
@@ -480,12 +520,44 @@ function openShenSha(name: string, colLabel?: string, ganZhi?: string) {
   const found = lookupShenShaRef(name);
   if (!found) return;
   activeRef.value = found;
+  activeRefExtra.value = null;
   activeRefContext.value = colLabel ? `${colLabel}${ganZhi ? ` · ${ganZhi}` : ''}` : '';
+}
+
+function openChangSheng(stage: string, roleLabel: '星运' | '自坐' | '', colLabel?: string, ganZhi?: string) {
+  const found = lookupChangShengRef(stage);
+  if (!found) return;
+  activeRef.value = found;
+  activeRefExtra.value = null;
+  const parts = [colLabel && roleLabel ? `${colLabel}${roleLabel}` : colLabel || roleLabel, ganZhi].filter(Boolean);
+  activeRefContext.value = parts.join(' · ');
+}
+
+async function openNaYin(nayinName: string, colLabel?: string, ganZhi?: string) {
+  const found = lookupNaYinRef(nayinName);
+  if (!found) return;
+  activeRef.value = found;
+  activeRefContext.value = colLabel ? `${colLabel}纳音${ganZhi ? ` · ${ganZhi}` : ''}` : ganZhi || '';
+  activeRefExtra.value = null;
+
+  if (ganZhi && ganZhi.length === 2) {
+    await ensurePillarClassicsLoaded();
+    const note = nayin60Map.value[ganZhi];
+    if (note && activeRef.value?.key === found.key) {
+      activeRefExtra.value = {
+        title: `《三命通会 · 释六十甲子性质吉凶》· ${ganZhi} ${nayinName}`,
+        text: note,
+        href: nayin60Href.value,
+        linkLabel: '六十甲子全文 ↗',
+      };
+    }
+  }
 }
 
 function onSelectQuickRef(term: BaziTermReference) {
   activeRef.value = term;
   activeRefContext.value = '';
+  activeRefExtra.value = null;
 }
 
 function onApplyClassicalPillars(p: { y: string; m: string; d: string; h: string; label?: string }) {
@@ -729,7 +801,19 @@ function restoreHistory(item: HistoryEntry) {
   showHistory.value = false;
 }
 
+let mobileMq: MediaQueryList | null = null;
+function onMobileMediaChange(e: MediaQueryListEvent) {
+  isMobile.value = e.matches;
+}
+
 onMounted(() => {
+  mobileMq = window.matchMedia('(max-width: 640px)');
+  isMobile.value = mobileMq.matches;
+  if (isMobile.value) {
+    ssGrouped.value = true;
+  }
+  mobileMq.addEventListener('change', onMobileMediaChange);
+
   loadHistory();
   setDefaultsToNow();
   const params = new URLSearchParams(window.location.search);
@@ -737,6 +821,10 @@ onMounted(() => {
     applyQuery(params);
   }
   calculate(false);
+});
+
+onBeforeUnmount(() => {
+  mobileMq?.removeEventListener('change', onMobileMediaChange);
 });
 </script>
 
@@ -757,7 +845,7 @@ onMounted(() => {
             </label>
           </div>
           <div v-if="mode !== 'pillars'" class="pb-case-line">
-            阴历：{{ chart.lunarDate }} {{ chart.time }}（{{ chart.solarTerms.prevJie }} → {{ chart.solarTerms.nextJie }}）
+            阴历：{{ chart.lunarDate }} {{ chart.time }}<span class="pb-case-jie">（{{ chart.solarTerms.prevJie }} → {{ chart.solarTerms.nextJie }}）</span>
           </div>
           <div v-if="mode !== 'pillars'" class="pb-case-line">
             阳历：{{ chart.rawDates.solarDateTime.slice(0, 16) }}
@@ -770,8 +858,14 @@ onMounted(() => {
       </div>
 
       <div class="pb-case-actions">
-        <button type="button" class="pb-banner-btn" @click="showForm = !showForm">编辑生辰</button>
-        <button type="button" class="pb-banner-btn is-white" @click="onCopyAi">AI 指令</button>
+        <button type="button" class="pb-banner-btn" @click="showForm = !showForm">
+          <span class="pb-lbl-full">编辑生辰</span>
+          <span class="pb-lbl-short">编辑</span>
+        </button>
+        <button type="button" class="pb-banner-btn is-white" @click="onCopyAi">
+          <span class="pb-lbl-full">AI 指令</span>
+          <span class="pb-lbl-short">AI</span>
+        </button>
       </div>
     </section>
 
@@ -883,14 +977,24 @@ onMounted(() => {
       </nav>
 
       <div class="pb-util-row">
-        <button type="button" class="pb-btn" @click="onNow">即时起盘</button>
-        <button type="button" class="pb-btn" @click="onSaveProfile">设为档案</button>
+        <button type="button" class="pb-btn" @click="onNow">
+          <span class="pb-lbl-full">即时起盘</span>
+          <span class="pb-lbl-short">即时</span>
+        </button>
+        <button type="button" class="pb-btn" @click="onSaveProfile">
+          <span class="pb-lbl-full">设为档案</span>
+          <span class="pb-lbl-short">档案</span>
+        </button>
         <button type="button" class="pb-btn" @click="showHistory = !showHistory">
-          历史{{ history.length ? ` (${history.length})` : '' }}
+          <span class="pb-lbl-full">历史{{ history.length ? ` (${history.length})` : '' }}</span>
+          <span class="pb-lbl-short">历史</span>
         </button>
         <button type="button" class="pb-btn" @click="onCopyText">复制</button>
         <button type="button" class="pb-btn" @click="onShare">分享</button>
-        <button type="button" class="pb-btn" @click="onExport">导出图</button>
+        <button type="button" class="pb-btn" @click="onExport">
+          <span class="pb-lbl-full">导出图</span>
+          <span class="pb-lbl-short">存图</span>
+        </button>
       </div>
     </div>
 
@@ -912,10 +1016,14 @@ onMounted(() => {
       <!-- VIEW 1: 专业细盘 -->
       <div v-show="viewTab === 'pro'">
         <div class="pb-pro-split">
-          <!-- Left: 7-column professional pillars table -->
+          <!-- Left: 6/7-column professional pillars table -->
           <div class="pb-card pb-pillar-card">
             <div class="pb-table-scroll">
-              <table class="pb-pro-table" aria-label="专业细盘四柱表">
+              <table
+                class="pb-pro-table"
+                :class="{ 'is-7col': proCols.length >= 7 }"
+                aria-label="专业细盘四柱表"
+              >
                 <colgroup>
                   <col class="pb-c-label" />
                   <col v-for="c in proCols" :key="c.key" />
@@ -995,11 +1103,39 @@ onMounted(() => {
                   </tr>
                   <tr>
                     <td class="pb-rl">星运</td>
-                    <td v-for="(c, i) in proCols" :key="c.key" class="pb-sub-td" :class="{ 'pb-sep-left': i === auxCols.length, 'pb-col-aux': !c.isNatal }">{{ c.changSheng12 }}</td>
+                    <td
+                      v-for="(c, i) in proCols"
+                      :key="c.key"
+                      class="pb-sub-td"
+                      :class="{ 'pb-sep-left': i === auxCols.length, 'pb-col-aux': !c.isNatal }"
+                    >
+                      <button
+                        type="button"
+                        class="pb-term-btn is-stage"
+                        :title="`点击查看十二长生「${c.changSheng12}」释义`"
+                        @click="openChangSheng(c.changSheng12, '星运', c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.changSheng12 }}
+                      </button>
+                    </td>
                   </tr>
                   <tr>
                     <td class="pb-rl">自坐</td>
-                    <td v-for="(c, i) in proCols" :key="c.key" class="pb-sub-td" :class="{ 'pb-sep-left': i === auxCols.length, 'pb-col-aux': !c.isNatal }">{{ c.selfSitting }}</td>
+                    <td
+                      v-for="(c, i) in proCols"
+                      :key="c.key"
+                      class="pb-sub-td"
+                      :class="{ 'pb-sep-left': i === auxCols.length, 'pb-col-aux': !c.isNatal }"
+                    >
+                      <button
+                        type="button"
+                        class="pb-term-btn is-stage"
+                        :title="`点击查看十二长生「${c.selfSitting}」释义`"
+                        @click="openChangSheng(c.selfSitting, '自坐', c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.selfSitting }}
+                      </button>
+                    </td>
                   </tr>
                   <tr>
                     <td class="pb-rl">空亡</td>
@@ -1007,7 +1143,21 @@ onMounted(() => {
                   </tr>
                   <tr>
                     <td class="pb-rl">纳音</td>
-                    <td v-for="(c, i) in proCols" :key="c.key" class="pb-nayin-td" :class="{ 'pb-sep-left': i === auxCols.length, 'pb-col-aux': !c.isNatal }">{{ c.naYin }}</td>
+                    <td
+                      v-for="(c, i) in proCols"
+                      :key="c.key"
+                      class="pb-nayin-td"
+                      :class="{ 'pb-sep-left': i === auxCols.length, 'pb-col-aux': !c.isNatal }"
+                    >
+                      <button
+                        type="button"
+                        class="pb-term-btn is-nayin"
+                        :title="`点击查看纳音「${c.naYin}」及${c.stem}${c.branch}古籍性质`"
+                        @click="openNaYin(c.naYin, c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.naYin }}
+                      </button>
+                    </td>
                   </tr>
                   <tr v-if="!ssGrouped">
                     <td class="pb-rl">
@@ -1057,7 +1207,7 @@ onMounted(() => {
                 </button>
                 <button type="button" class="pb-ss-toggle-btn" style="margin:0 0 0 auto" title="切回列排" @click="ssGrouped = false">⇆</button>
               </div>
-              <div class="pb-ss-grow">
+              <div v-if="groupedShenSha.aux.length" class="pb-ss-grow">
                 <span class="pb-ss-glabel">{{ showTaiMingShen ? '三垣神煞' : '岁运神煞' }}</span>
                 <button
                   v-for="[n, cat] in groupedShenSha.aux"
@@ -1073,16 +1223,33 @@ onMounted(() => {
             </div>
 
             <div class="pb-chart-hint">
-              <span class="pb-chart-hint-text">点击表中任意「十神」或「神煞」可查看详解与古籍原文</span>
+              <span class="pb-chart-hint-text">点击表中「十神 / 星运 / 自坐 / 纳音 / 神煞」可查详解与古籍</span>
               <div class="pb-chart-hint-btns">
-                <button type="button" class="pb-hint-pill" @click="openTenGod('正官')">十神词典</button>
+                <button
+                  v-if="isMobile && mode !== 'pillars' && !showTaiMingShen"
+                  type="button"
+                  class="pb-hint-pill is-muted"
+                  @click="showMonthColOnMobile = !showMonthColOnMobile"
+                >
+                  {{ showMonthColOnMobile ? '藏流月列' : '+流月列' }}
+                </button>
+                <button type="button" class="pb-hint-pill" @click="openTenGod('正官')">十神</button>
+                <button type="button" class="pb-hint-pill" @click="openChangSheng(natalCols[2]?.changSheng12 || '长生', '星运', '日柱')">长生</button>
+                <button
+                  v-if="allChartNaYin.length"
+                  type="button"
+                  class="pb-hint-pill"
+                  @click="openNaYin(natalCols[0]?.naYin || allChartNaYin[0], '年柱', `${natalCols[0]?.stem || ''}${natalCols[0]?.branch || ''}`)"
+                >
+                  纳音
+                </button>
                 <button
                   v-if="allChartShenSha.length"
                   type="button"
                   class="pb-hint-pill"
                   @click="openShenSha(allChartShenSha[0], '本盘神煞')"
                 >
-                  本盘神煞 ({{ allChartShenSha.length }})
+                  神煞({{ allChartShenSha.length }})
                 </button>
               </div>
             </div>
@@ -1344,7 +1511,7 @@ onMounted(() => {
         <div class="pb-grid-2">
           <div class="pb-card">
             <div class="pb-table-scroll">
-              <table class="pb-pro-table" aria-label="基本排盘四柱表">
+              <table class="pb-pro-table is-basic" aria-label="基本排盘四柱表">
                 <colgroup>
                   <col class="pb-c-label" />
                   <col v-for="c in natalCols" :key="c.key" />
@@ -1407,10 +1574,43 @@ onMounted(() => {
                       </div>
                     </td>
                   </tr>
-                  <tr><td class="pb-rl">星运</td><td v-for="c in natalCols" :key="c.key" class="pb-sub-td">{{ c.changSheng12 }}</td></tr>
-                  <tr><td class="pb-rl">自坐</td><td v-for="c in natalCols" :key="c.key" class="pb-sub-td">{{ c.selfSitting }}</td></tr>
+                  <tr>
+                    <td class="pb-rl">星运</td>
+                    <td v-for="c in natalCols" :key="c.key" class="pb-sub-td">
+                      <button
+                        type="button"
+                        class="pb-term-btn is-stage"
+                        @click="openChangSheng(c.changSheng12, '星运', c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.changSheng12 }}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="pb-rl">自坐</td>
+                    <td v-for="c in natalCols" :key="c.key" class="pb-sub-td">
+                      <button
+                        type="button"
+                        class="pb-term-btn is-stage"
+                        @click="openChangSheng(c.selfSitting, '自坐', c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.selfSitting }}
+                      </button>
+                    </td>
+                  </tr>
                   <tr><td class="pb-rl">空亡</td><td v-for="c in natalCols" :key="c.key" class="pb-sub-td">{{ c.kongWang.join('') }}</td></tr>
-                  <tr><td class="pb-rl">纳音</td><td v-for="c in natalCols" :key="c.key" class="pb-nayin-td">{{ c.naYin }}</td></tr>
+                  <tr>
+                    <td class="pb-rl">纳音</td>
+                    <td v-for="c in natalCols" :key="c.key" class="pb-nayin-td">
+                      <button
+                        type="button"
+                        class="pb-term-btn is-nayin"
+                        @click="openNaYin(c.naYin, c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.naYin }}
+                      </button>
+                    </td>
+                  </tr>
                   <tr>
                     <td class="pb-rl">神煞</td>
                     <td v-for="c in natalCols" :key="c.key" class="pb-ss-td">
@@ -1435,7 +1635,7 @@ onMounted(() => {
               </table>
             </div>
             <div class="pb-chart-hint">
-              <span class="pb-chart-hint-text">点击表中任意「十神」或「神煞」可查看详解与古籍原文</span>
+              <span class="pb-chart-hint-text">点击表中「十神 / 星运 / 自坐 / 纳音 / 神煞」可查详解与古籍</span>
             </div>
           </div>
 
@@ -1501,8 +1701,10 @@ onMounted(() => {
     <BaziRefModal
       :term="activeRef"
       :context-label="activeRefContext"
+      :extra-note="activeRefExtra"
       :chart-shen-sha="allChartShenSha"
-      @close="activeRef = null"
+      :chart-na-yin="allChartNaYin"
+      @close="activeRef = null; activeRefExtra = null"
       @select="onSelectQuickRef"
     />
 

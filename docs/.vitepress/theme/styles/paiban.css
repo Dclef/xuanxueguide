@@ -752,6 +752,44 @@ body {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xx-seal) 38%, transparent);
 }
 
+.pb-term-btn.is-stage {
+  padding: 0.06rem 0.24rem;
+  border-bottom: 1px dotted color-mix(in srgb, var(--xx-border-strong) 85%, transparent);
+  border-radius: 0.26rem;
+}
+
+.pb-term-btn.is-stage:hover,
+.pb-term-btn.is-stage:focus-visible {
+  background: var(--xx-gold-soft);
+  color: var(--xx-seal);
+  border-bottom-color: var(--xx-seal);
+  outline: none;
+}
+
+.pb-term-btn.is-nayin {
+  padding: 0.06rem 0.18rem;
+  font-family: var(--font-serif);
+  border-bottom: 1px dotted color-mix(in srgb, var(--xx-gold) 48%, transparent);
+  border-radius: 0.26rem;
+}
+
+.pb-term-btn.is-nayin:hover,
+.pb-term-btn.is-nayin:focus-visible {
+  background: var(--xx-gold-soft);
+  color: var(--xx-seal);
+  border-bottom-color: var(--xx-seal);
+  outline: none;
+}
+
+.pb-lbl-short {
+  display: none;
+}
+
+.pb-hint-pill.is-muted {
+  color: var(--sl-color-gray-2);
+  border-style: dashed;
+}
+
 .pb-ss-dash {
   color: var(--sl-color-gray-3);
 }
@@ -1929,6 +1967,30 @@ body {
   border: 1px solid color-mix(in srgb, var(--wx-water) 36%, transparent);
 }
 
+.pb-reading-tag.is-gold {
+  background: var(--xx-gold-soft);
+  color: var(--xx-gold);
+  border: 1px solid color-mix(in srgb, var(--xx-gold) 42%, transparent);
+}
+
+.pb-reading-tag.is-jade {
+  background: var(--wx-wood-bg);
+  color: var(--wx-wood);
+  border: 1px solid color-mix(in srgb, var(--wx-wood) 36%, transparent);
+}
+
+.pb-reading-expand-row {
+  display: flex;
+  justify-content: center;
+  margin: -0.35rem 0 0.85rem;
+}
+
+.pb-ref-quote-card.is-highlight {
+  background: color-mix(in srgb, var(--xx-seal-soft) 42%, var(--xx-surface-soft));
+  border-color: color-mix(in srgb, var(--xx-seal) 38%, transparent);
+  border-left-color: var(--xx-seal);
+}
+
 .pb-reading-pillar {
   font-family: var(--font-serif);
   font-size: 0.84rem;
@@ -2224,6 +2286,11 @@ body {
   margin-top: 0.85rem;
 }
 
+/* Hide VitePress mobile "返回顶部" local nav strip on /paiban to maximize chart height */
+body:has(.pb-main) .VPLocalNav {
+  display: none !important;
+}
+
 @media (max-width: 900px) {
   .pb-exact-readings,
   .pb-case-grid {
@@ -2232,28 +2299,408 @@ body {
 }
 
 @media (max-width: 640px) {
+  .pb-main {
+    padding: 0.45rem 0.48rem 2rem;
+  }
+
+  .pb-lbl-full {
+    display: none;
+  }
+
+  .pb-lbl-short {
+    display: inline;
+  }
+
+  /* Sleek compact obsidian-gold mobile case banner */
+  .pb-case-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    padding: 0.54rem 0.68rem;
+    margin-bottom: 0.48rem;
+    border-radius: 0.72rem;
+  }
+
+  .pb-case-left {
+    gap: 0.55rem;
+  }
+
+  .pb-zodiac-crest {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.05rem;
+  }
+
+  .pb-case-meta {
+    gap: 0.14rem;
+  }
+
+  .pb-case-title-row {
+    gap: 0.32rem 0.42rem;
+  }
+
+  .pb-case-title {
+    font-size: 0.96rem;
+    letter-spacing: 0.02em;
+  }
+
+  .pb-case-badge {
+    padding: 0.06rem 0.36rem;
+    font-size: 0.64rem;
+  }
+
+  .pb-switch-wrap {
+    gap: 0.24rem;
+    font-size: 0.68rem;
+  }
+
+  .pb-switch-input {
+    width: 1.68rem;
+    height: 0.92rem;
+  }
+
+  .pb-switch-input::after {
+    top: 0.11rem;
+    left: 0.12rem;
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+
+  .pb-switch-input:checked::after {
+    transform: translateX(0.74rem);
+  }
+
+  .pb-case-line {
+    font-size: 0.71rem;
+    line-height: 1.32;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pb-case-jie {
+    display: none;
+  }
+
+  .pb-case-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.26rem;
+  }
+
+  .pb-banner-btn {
+    justify-content: center;
+    padding: 0.24rem 0.56rem;
+    font-size: 0.72rem;
+  }
+
+  /* Compact single-row tabs + single-row 6-button utility bar */
   .pb-subbar {
     flex-direction: column;
     align-items: stretch;
+    gap: 0.36rem;
+    margin-bottom: 0.5rem;
   }
+
   .pb-view-tabs {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
+    padding: 0.16rem;
   }
+
   .pb-view-tab {
-    padding: 0.36rem 0.25rem;
-    font-size: 0.78rem;
+    padding: 0.32rem 0.15rem;
+    font-size: 0.77rem;
   }
+
   .pb-util-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.4rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.24rem;
   }
+
   .pb-util-row .pb-btn {
     justify-content: center;
-    padding: 0.38rem 0.4rem;
+    padding: 0.28rem 0.1rem;
+    font-size: 0.72rem;
+    border-radius: 0.38rem;
   }
+
+  /* Zero-scroll 6-column Pro Table & 4-column Basic Table on mobile */
+  .pb-pro-split,
+  .pb-pro-right,
+  .pb-notes-split,
+  .pb-notes-col {
+    gap: 0.55rem;
+  }
+
+  .pb-pro-split,
+  .pb-notes-split {
+    margin-bottom: 0.55rem;
+  }
+
+  .pb-card {
+    border-radius: 0.68rem;
+  }
+
+  .pb-card-pad {
+    padding: 0.68rem 0.74rem;
+  }
+
+  .pb-pro-table:not(.is-7col) {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .pb-pro-table:not(.is-7col) thead th:first-child,
+  .pb-pro-table:not(.is-7col) .pb-rl {
+    position: static;
+  }
+
+  .pb-pro-table.is-7col {
+    min-width: 26.8rem;
+  }
+
+  .pb-pro-table.is-7col thead th:first-child,
+  .pb-pro-table.is-7col .pb-rl {
+    box-shadow: 2px 0 6px rgba(28, 22, 16, 0.08);
+  }
+
+  .pb-pro-table col.pb-c-label {
+    width: 2.05rem;
+  }
+
+  .pb-pro-table.is-basic col.pb-c-label {
+    width: 2.45rem;
+  }
+
+  .pb-pro-table th,
+  .pb-pro-table td {
+    padding: 0.27rem 0.06rem;
+  }
+
+  .pb-pro-table thead th {
+    font-size: 0.7rem;
+    padding-block: 0.36rem;
+  }
+
+  .pb-pro-table .pb-rl {
+    font-size: 0.66rem;
+    padding-inline: 0.04rem;
+  }
+
+  .pb-tengod-cell {
+    font-size: 0.71rem;
+  }
+
+  .pb-term-btn.is-god {
+    padding: 0.04rem 0.14rem;
+  }
+
+  .pb-glyph-lg {
+    font-size: 1.38rem;
+    line-height: 1.08;
+  }
+
+  .pb-pro-table.is-basic .pb-glyph-lg {
+    font-size: 1.62rem;
+  }
+
+  .pb-cang-cell {
+    padding-block: 0.26rem !important;
+  }
+
+  .pb-cang-item {
+    font-size: 0.64rem;
+    line-height: 1.4;
+  }
+
+  .pb-term-btn.is-cang-god {
+    font-size: 0.63rem;
+    padding: 0.01rem 0.08rem;
+  }
+
+  .pb-sub-td {
+    font-size: 0.69rem;
+  }
+
+  .pb-nayin-td {
+    font-size: 0.65rem;
+    letter-spacing: -0.03em;
+  }
+
+  .pb-pro-table.is-basic .pb-nayin-td {
+    font-size: 0.73rem;
+    letter-spacing: 0;
+  }
+
+  .pb-term-btn.is-stage {
+    padding: 0.04rem 0.12rem;
+  }
+
+  .pb-term-btn.is-nayin {
+    padding: 0.04rem 0.06rem;
+  }
+
+  .pb-term-btn.is-ss {
+    font-size: 0.65rem;
+    padding: 0.06rem 0.08rem;
+  }
+
+  .pb-pro-table.is-basic .pb-term-btn.is-ss {
+    font-size: 0.72rem;
+    padding: 0.08rem 0.16rem;
+  }
+
+  /* Compact single-row swipeable grouped Shensha & 1-row quick-ref bar */
+  .pb-ss-grouped {
+    padding: 0.36rem 0.5rem;
+    gap: 0.26rem;
+    font-size: 0.7rem;
+  }
+
+  .pb-ss-grow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0.24rem;
+    padding-bottom: 0.04rem;
+  }
+
+  .pb-ss-grow::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pb-ss-glabel {
+    font-size: 0.66rem;
+    min-width: auto;
+    flex-shrink: 0;
+  }
+
+  .pb-chip {
+    padding: 0.09rem 0.34rem;
+    font-size: 0.65rem;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .pb-ss-grow .pb-ss-toggle-btn {
+    flex-shrink: 0;
+    position: sticky;
+    right: 0;
+  }
+
+  .pb-chart-hint {
+    padding: 0.32rem 0.5rem;
+    justify-content: center;
+    gap: 0.24rem;
+  }
+
+  .pb-chart-hint-text {
+    display: none;
+  }
+
+  .pb-chart-hint-btns {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 0.22rem;
+  }
+
+  .pb-hint-pill {
+    padding: 0.12rem 0.42rem;
+    font-size: 0.67rem;
+    white-space: nowrap;
+  }
+
+  /* Dense glanceable 大运 / 流年 / 流月 strips (shows 8-9 cells across 390px) */
+  .pb-yun-head {
+    padding: 0.48rem 0.64rem;
+    font-size: 0.7rem;
+    line-height: 1.42;
+    gap: 0.45rem;
+  }
+
+  .pb-yun-head-right {
+    gap: 0.4rem;
+  }
+
+  .pb-jin-btn {
+    width: 1.55rem;
+    height: 1.55rem;
+    font-size: 0.74rem;
+  }
+
+  .pb-matrix-row {
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+  }
+
+  .pb-matrix-label {
+    padding: 0.3rem 0.08rem;
+    font-size: 0.67rem;
+    gap: 0.22rem;
+  }
+
+  .pb-mcell {
+    min-width: 2.48rem;
+    padding: 0.3rem 0.12rem;
+    gap: 0.06rem;
+  }
+
+  .pb-mc-sub {
+    font-size: 0.6rem;
+  }
+
+  .pb-mc-ch {
+    font-size: 0.88rem;
+  }
+
+  .pb-mc-g {
+    font-size: 0.59rem;
+  }
+
+  .pb-mc-xy {
+    font-size: 0.62rem;
+    margin-top: 0.04rem;
+  }
+
+  .pb-season-cell {
+    padding: 0.4rem 0.15rem;
+    font-size: 0.76rem;
+  }
+
+  .pb-notes-card {
+    padding: 0.64rem 0.74rem;
+  }
+
+  .pb-notes-line {
+    font-size: 0.76rem;
+    gap: 0.35rem;
+  }
+
+  .pb-notes-key {
+    min-width: 3.8rem;
+  }
+
+  .pb-ref-backdrop {
+    padding: 0.65rem;
+  }
+
+  .pb-ref-modal {
+    max-height: 88vh;
+  }
+
+  .pb-ref-head {
+    padding: 0.78rem 0.9rem 0.68rem;
+  }
+
+  .pb-ref-body {
+    padding: 0.78rem 0.9rem;
+    gap: 0.75rem;
+  }
+
   .pb-ref-dl-row {
     grid-template-columns: 1fr;
     gap: 0.12rem;

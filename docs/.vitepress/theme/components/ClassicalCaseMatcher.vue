@@ -26,6 +26,14 @@ interface QiongtongEntry {
   text: string;
 }
 
+interface PillarClassicsPayload {
+  sanmingYueHref: string;
+  sanmingYue: Record<string, string>;
+  baziYueling: Record<string, { chapter: string; href: string; text: string }>;
+  nayin60Href: string;
+  nayin60: Record<string, string>;
+}
+
 interface MatchedCase {
   item: ClassicalCase;
   hitY: boolean;
@@ -55,8 +63,9 @@ const loadErr = ref('');
 const allCases = ref<ClassicalCase[]>([]);
 const rishiMap = ref<Record<string, RishiEntry>>({});
 const qiongtongMap = ref<Record<string, QiongtongEntry>>({});
+const pillarClassics = ref<PillarClassicsPayload | null>(null);
+const showAllReadingsInCompact = ref(false);
 
-// Pillar filter toggles (empty = show all cases with >=1 matching pillar, sorted by match score)
 const reqY = ref(false);
 const reqM = ref(false);
 const reqD = ref(false);
@@ -72,10 +81,26 @@ const currentRishi = computed<RishiEntry | null>(() => {
 
 const currentQiongtong = computed<QiongtongEntry | null>(() => {
   if (!props.dayGz || !props.monthGz) return null;
-  const dayStem = props.dayGz[0];
-  const monthBranch = props.monthGz[1];
-  return qiongtongMap.value[`${dayStem}-${monthBranch}`] || null;
+  return qiongtongMap.value[`${props.dayGz[0]}-${props.monthGz[1]}`] || null;
 });
+
+const currentSanmingYue = computed<{ text: string; href: string } | null>(() => {
+  if (!props.dayGz || !props.monthGz || !pillarClassics.value) return null;
+  const text = pillarClassics.value.sanmingYue[`${props.dayGz[0]}-${props.monthGz[1]}`];
+  if (!text) return null;
+  return { text, href: pillarClassics.value.sanmingYueHref };
+});
+
+const currentBaziYueling = computed<{ chapter: string; href: string; text: string } | null>(() => {
+  if (!props.dayGz || !props.monthGz || !pillarClassics.value) return null;
+  return pillarClassics.value.baziYueling[`${props.dayGz[0]}-${props.monthGz[1]}`] || null;
+});
+
+const extraReadingsCount = computed(
+  () => (currentSanmingYue.value ? 1 : 0) + (currentBaziYueling.value ? 1 : 0),
+);
+
+const showExtraReadings = computed(() => !props.compact || showAllReadingsInCompact.value);
 
 const allScoredMatches = computed<MatchedCase[]>(() => {
   const out: MatchedCase[] = [];
@@ -87,7 +112,6 @@ const allScoredMatches = computed<MatchedCase[]>(() => {
     const hitCount = (hitY ? 1 : 0) + (hitM ? 1 : 0) + (hitD ? 1 : 0) + (hitH ? 1 : 0);
     // 至少两柱及以上相同才算古例，过滤单柱偶合
     if (hitCount < 2) continue;
-    // Weight day & month slightly higher in classical Bazi comparison (日主 + 月令 + 时柱 > 年柱)
     const score =
       hitCount * 100 + (hitD ? 30 : 0) + (hitM ? 22 : 0) + (hitH ? 18 : 0) + (hitY ? 10 : 0);
     const hitLabels: string[] = [];
@@ -156,10 +180,11 @@ const activeFilterSummary = computed(() => {
 
 onMounted(async () => {
   try {
-    const [casesRes, rishiRes, qtRes] = await Promise.all([
+    const [casesRes, rishiRes, qtRes, pcRes] = await Promise.all([
       fetch('/data/classical-cases.json'),
       fetch('/data/rishi-sanming.json'),
       fetch('/data/qiongtong-yueling.json'),
+      fetch('/data/pillar-classics.json'),
     ]);
     if (!casesRes.ok || !rishiRes.ok || !qtRes.ok) {
       throw new Error('数据加载失败');
@@ -167,6 +192,9 @@ onMounted(async () => {
     allCases.value = (await casesRes.json()) as ClassicalCase[];
     rishiMap.value = (await rishiRes.json()) as Record<string, RishiEntry>;
     qiongtongMap.value = (await qtRes.json()) as Record<string, QiongtongEntry>;
+    if (pcRes.ok) {
+      pillarClassics.value = (await pcRes.json()) as PillarClassicsPayload;
+    }
   } catch {
     loadErr.value = '古籍案例索引加载失败，请刷新重试。';
   } finally {
@@ -176,19 +204,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="pb-card pb-card-pad pb-classic-section" aria-label="古籍同柱案例与日时断参考">
+  <section class="pb-card pb-card-pad pb-classic-section" aria-label="古籍同柱案例与原典断语参考">
     <div class="pb-classic-head">
       <div>
         <h2 class="pb-classic-title">
-          古籍四柱比对与日时断
+          古籍四柱比对与原典断语
           <span v-if="!loading && allCases.length" class="pb-classic-count">
-            已检索 {{ allCases.length }} 则四柱古例
+            {{ allCases.length }} 则四柱古例 · 4 部典籍按柱直查
           </span>
         </h2>
         <p class="pb-classic-sub">
           按当前命盘
           <strong>{{ yearGz }} · {{ monthGz }} · {{ dayGz }} · {{ hourGz }}</strong>
-          筛选<strong>两柱及以上相同</strong>的古籍四柱原例（已过滤单柱偶合）
+          自动检索日时断语、月令专论，并筛选<strong>两柱及以上相同</strong>的古籍四柱原例
         </p>
       </div>
       <div class="pb-classic-head-right">
@@ -202,16 +230,19 @@ onMounted(async () => {
       </div>
     </div>
 
-    <p v-if="loading" class="pb-empty" style="margin:0.8rem 0">正在比对古籍库中的四柱原例与日时断语…</p>
+    <p v-if="loading" class="pb-empty" style="margin:0.8rem 0">正在比对古籍库中的四柱原例与原典断语…</p>
     <p v-else-if="loadErr" class="pb-error">{{ loadErr }}</p>
 
     <template v-else>
-      <!-- Exact Pillar Readings: 三命通会 日柱+时柱断 & 穷通宝鉴 日干+月令 -->
-      <div v-if="currentRishi || currentQiongtong" class="pb-exact-readings">
+      <!-- Exact Pillar Readings: 4 Classical Sources -->
+      <div
+        v-if="currentRishi || currentQiongtong || currentSanmingYue || currentBaziYueling"
+        class="pb-exact-readings"
+      >
         <div v-if="currentRishi" class="pb-reading-box">
           <div class="pb-reading-head">
             <div class="pb-reading-badges">
-              <span class="pb-reading-tag is-seal">日柱 + 时柱精准匹配</span>
+              <span class="pb-reading-tag is-seal">日柱 + 时柱断</span>
               <span class="pb-reading-pillar">{{ dayGz }}日 {{ hourGz }}时</span>
             </div>
             <a
@@ -245,6 +276,58 @@ onMounted(async () => {
           <div class="pb-reading-source">《穷通宝鉴》· {{ currentQiongtong.chapter }}</div>
           <p class="pb-reading-text">{{ currentQiongtong.text }}</p>
         </div>
+
+        <div v-if="showExtraReadings && currentSanmingYue" class="pb-reading-box">
+          <div class="pb-reading-head">
+            <div class="pb-reading-badges">
+              <span class="pb-reading-tag is-gold">月支得日干吉凶</span>
+              <span class="pb-reading-pillar">{{ monthGz[1] }}月 · {{ dayGz[0] }}日</span>
+            </div>
+            <a
+              class="pb-ref-quote-link"
+              :href="currentSanmingYue.href"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              《三命通会·卷四》↗
+            </a>
+          </div>
+          <div class="pb-reading-source">《三命通会 · 卷四 · 论十二月支得日干吉凶》</div>
+          <p class="pb-reading-text">{{ currentSanmingYue.text }}</p>
+        </div>
+
+        <div v-if="showExtraReadings && currentBaziYueling" class="pb-reading-box">
+          <div class="pb-reading-head">
+            <div class="pb-reading-badges">
+              <span class="pb-reading-tag is-jade">月令日干专论</span>
+              <span class="pb-reading-pillar">{{ dayGz[0] }}日生{{ monthGz[1] }}月</span>
+            </div>
+            <a
+              class="pb-ref-quote-link"
+              :href="currentBaziYueling.href"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              《八字月令》全文 ↗
+            </a>
+          </div>
+          <div class="pb-reading-source">《八字月令》· {{ currentBaziYueling.chapter }}</div>
+          <p class="pb-reading-text">{{ currentBaziYueling.text }}</p>
+        </div>
+      </div>
+
+      <div v-if="compact && extraReadingsCount > 0" class="pb-reading-expand-row">
+        <button
+          type="button"
+          class="pb-hint-pill"
+          @click="showAllReadingsInCompact = !showAllReadingsInCompact"
+        >
+          {{
+            showAllReadingsInCompact
+              ? '收起月令补充原典 ↑'
+              : `展开其余 ${extraReadingsCount} 部月令原典（《三命通会·卷四》《八字月令》）↓`
+          }}
+        </button>
       </div>
 
       <!-- Interactive Pillar Filter Bar -->
@@ -359,7 +442,7 @@ onMounted(async () => {
           且两柱及以上相同的命造。
         </p>
         <p v-else>
-          已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见与当前命盘<strong>两柱及以上相同</strong>的古例（单柱偶合已过滤）。可直接参考上方《三命通会》日柱时柱断语与《穷通宝鉴》月令调候。
+          已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见与当前命盘<strong>两柱及以上相同</strong>的古例（单柱偶合已过滤）。可直接参考上方四部典籍的日时断语与月令专论。
         </p>
         <button v-if="hasRequiredFilter && matchStats.total > 0" type="button" class="pb-hint-pill" @click="clearFilters">
           切回全部两柱及以上古例（{{ matchStats.total }} 例）
