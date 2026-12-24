@@ -20,7 +20,7 @@ const lunarHour = ref(10);
 const hasSavedProfile = ref(false);
 const errorMsg = ref('');
 
-const result = ref<ChengGuResult>(calcChengGuFromSolar('1995-05-15', 10));
+const result = ref<ChengGuResult | null>(null);
 
 const HOUR_OPTIONS = [
   { h: 0, label: '子时 (23:00–00:59)' },
@@ -56,6 +56,11 @@ function calculate() {
   }
 }
 
+function resetResult() {
+  result.value = null;
+  errorMsg.value = '';
+}
+
 function loadProfile() {
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
@@ -66,7 +71,7 @@ function loadProfile() {
       solarDate.value = saved.solarDate;
       const hh = parseInt((saved.time || '12:00').split(':')[0] || '12', 10);
       solarHour.value = Number.isFinite(hh) ? hh : 12;
-      calculate();
+      if (result.value) calculate();
     }
   } catch {
     // ignore
@@ -106,6 +111,7 @@ onMounted(() => {
         </div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
           <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadProfile">带入我的档案</button>
+          <button v-if="result" type="button" class="xt-btn is-ghost" @click="resetResult">清空结果</button>
           <button type="button" class="xt-btn is-primary" @click="calculate">立即称骨</button>
         </div>
       </div>
@@ -153,7 +159,7 @@ onMounted(() => {
       <p v-if="errorMsg" class="cg-err">{{ errorMsg }}</p>
     </section>
 
-    <section class="xt-card cg-result-card">
+    <section v-if="result" class="xt-card cg-result-card">
       <div class="cg-hero">
         <div>
           <span class="xt-badge is-gold">{{ result.level }}</span>
@@ -170,6 +176,12 @@ onMounted(() => {
 
       <blockquote class="cg-poem">{{ result.poem }}</blockquote>
       <p class="cg-note"><strong>白话浅解：</strong>{{ result.note }}</p>
+    </section>
+
+    <section v-else class="xt-card xt-empty-stage" aria-label="等待称骨">
+      <div class="xt-empty-glyph" aria-hidden="true">秤</div>
+      <h2 class="xt-empty-title">待录生辰 · 称骨未启</h2>
+      <p class="xt-empty-desc">选择公历或农历出生日期与时辰，点击「立即称骨」后方显四项骨重明细与古法歌诀。</p>
     </section>
 
     <div class="xt-doc-strip">

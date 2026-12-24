@@ -11,19 +11,45 @@ import {
 type CastMode = 'time' | 'number' | 'text';
 
 const mode = ref<CastMode>('time');
-const num1 = ref(3);
-const num2 = ref(8);
+const num1 = ref<number | undefined>(undefined);
+const num2 = ref<number | undefined>(undefined);
 const num3 = ref<number | undefined>(undefined);
-const textInput = ref('春风得意');
-const result = ref<MeiHuaResult>(castMeiHuaByTime(new Date()));
+const textInput = ref('');
+const errorMsg = ref('');
+const result = ref<MeiHuaResult | null>(null);
+
+function switchMode(next: CastMode) {
+  mode.value = next;
+  errorMsg.value = '';
+}
+
+function resetResult() {
+  result.value = null;
+  errorMsg.value = '';
+}
 
 function runCast() {
+  errorMsg.value = '';
   if (mode.value === 'time') {
     result.value = castMeiHuaByTime(new Date());
   } else if (mode.value === 'number') {
-    result.value = castMeiHuaByNumbers(num1.value || 1, num2.value || 1, num3.value, new Date());
+    const n1 = Number(num1.value);
+    const n2 = Number(num2.value);
+    if (!Number.isFinite(n1) || n1 < 1 || !Number.isFinite(n2) || n2 < 1) {
+      errorMsg.value = '请先输入第一数与第二数（均为大于 0 的整数）后再起卦。';
+      return;
+    }
+    const n3 = num3.value !== undefined && Number.isFinite(Number(num3.value)) && Number(num3.value) >= 1
+      ? Number(num3.value)
+      : undefined;
+    result.value = castMeiHuaByNumbers(n1, n2, n3, new Date());
   } else {
-    result.value = castMeiHuaByText(textInput.value || '易', new Date());
+    const txt = textInput.value.trim();
+    if (!txt) {
+      errorMsg.value = '请先输入心念汉字或词句后再起卦。';
+      return;
+    }
+    result.value = castMeiHuaByText(txt, new Date());
   }
 }
 
@@ -57,11 +83,14 @@ function toneBadge(t: TiYongRelation['tone']): string {
     <section class="xt-card">
       <div class="xt-card-head">
         <div class="xt-seg-group" role="tablist" aria-label="梅花起卦方式">
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'time' }" @click="mode = 'time'; runCast()">时间起卦</button>
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'number' }" @click="mode = 'number'; runCast()">报数起卦</button>
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'text' }" @click="mode = 'text'; runCast()">测字起卦</button>
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'time' }" @click="switchMode('time')">时间起卦</button>
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'number' }" @click="switchMode('number')">报数起卦</button>
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'text' }" @click="switchMode('text')">测字起卦</button>
         </div>
-        <button type="button" class="xt-btn is-primary" @click="runCast">立即起卦</button>
+        <div class="mh-top-actions">
+          <button v-if="result" type="button" class="xt-btn is-ghost" @click="resetResult">清空卦象</button>
+          <button type="button" class="xt-btn is-primary" @click="runCast">立即起卦</button>
+        </div>
       </div>
 
       <div v-if="mode === 'time'" class="mh-mode-note">
@@ -71,26 +100,28 @@ function toneBadge(t: TiYongRelation['tone']): string {
       <div v-else-if="mode === 'number'" class="xt-form-row">
         <div class="xt-field">
           <label for="mh-n1">第一数（上卦）</label>
-          <input id="mh-n1" v-model.number="num1" type="number" min="1" />
+          <input id="mh-n1" v-model.number="num1" type="number" min="1" placeholder="如：3" @keyup.enter="runCast" />
         </div>
         <div class="xt-field">
           <label for="mh-n2">第二数（下卦）</label>
-          <input id="mh-n2" v-model.number="num2" type="number" min="1" />
+          <input id="mh-n2" v-model.number="num2" type="number" min="1" placeholder="如：8" @keyup.enter="runCast" />
         </div>
         <div class="xt-field">
           <label for="mh-n3">第三数（可选，定动爻）</label>
-          <input id="mh-n3" v-model.number="num3" type="number" min="1" placeholder="留空则合当前时辰" />
+          <input id="mh-n3" v-model.number="num3" type="number" min="1" placeholder="留空则合当前时辰" @keyup.enter="runCast" />
         </div>
       </div>
 
       <div v-else class="xt-field">
         <label for="mh-txt">输入心念汉字或词句</label>
-        <input id="mh-txt" v-model="textInput" type="text" maxlength="20" placeholder="例如：行止、花开、问前程" />
+        <input id="mh-txt" v-model="textInput" type="text" maxlength="20" placeholder="例如：行止、花开、问前程" @keyup.enter="runCast" />
       </div>
+
+      <p v-if="errorMsg" class="mh-err" role="alert">{{ errorMsg }}</p>
     </section>
 
     <!-- 三卦推演结果 -->
-    <section class="xt-card" aria-label="梅花易数本互变结果">
+    <section v-if="result" class="xt-card" aria-label="梅花易数本互变结果">
       <div class="mh-meta-bar">
         <span><strong>{{ result.methodLabel }}</strong> · {{ result.castTimeStr }} · {{ result.ganZhiLine }}</span>
         <span class="xt-badge is-warn">第 {{ result.movingYao }} 爻动 · {{ result.tiSide === 'upper' ? '上体下用' : '下体上用' }}</span>
@@ -133,6 +164,12 @@ function toneBadge(t: TiYongRelation['tone']): string {
       </div>
     </section>
 
+    <section v-else class="xt-card xt-empty-stage" aria-label="等待起卦">
+      <div class="xt-empty-glyph" aria-hidden="true">梅</div>
+      <h2 class="xt-empty-title">心念既定 · 待起梅花</h2>
+      <p class="xt-empty-desc">选择时间、报数或测字方式并录入起卦依据，点击「立即起卦」后方呈本卦、互卦、变卦与体用生克。</p>
+    </section>
+
     <div class="xt-doc-strip">
       <span>延伸阅读「玄学原文 · 卜部」梅花典籍：</span>
       <div class="xt-doc-links">
@@ -146,6 +183,18 @@ function toneBadge(t: TiYongRelation['tone']): string {
 </template>
 
 <style scoped>
+.mh-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.mh-err {
+  margin: 0.65rem 0 0;
+  color: var(--xx-inauspicious);
+  font-size: 0.82rem;
+}
+
 .mh-mode-note {
   font-size: 0.83rem;
   color: var(--sl-color-gray-2);

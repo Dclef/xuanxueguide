@@ -113,6 +113,18 @@ function calculate() {
   }
 }
 
+function switchRelation(next: SynastryRelationType) {
+  relationType.value = next;
+  if (report.value) calculate();
+}
+
+function resetReport() {
+  report.value = null;
+  chartA.value = null;
+  chartB.value = null;
+  errorMsg.value = '';
+}
+
 function loadMyProfileToA() {
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
@@ -123,7 +135,7 @@ function loadMyProfileToA() {
       personA.solarDate = saved.solarDate;
       personA.time = saved.time;
       personA.gender = saved.gender === 'female' ? 'female' : 'male';
-      calculate();
+      if (report.value) calculate();
     }
   } catch {
     // ignore
@@ -155,7 +167,6 @@ onMounted(() => {
   } catch {
     hasSavedProfile.value = false;
   }
-  calculate();
 });
 </script>
 
@@ -183,24 +194,25 @@ onMounted(() => {
             type="button"
             class="xt-seg-btn"
             :class="{ 'is-active': relationType === 'marriage' }"
-            @click="relationType = 'marriage'; calculate()"
+            @click="switchRelation('marriage')"
           >姻缘合婚</button>
           <button
             type="button"
             class="xt-seg-btn"
             :class="{ 'is-active': relationType === 'partner' }"
-            @click="relationType = 'partner'; calculate()"
+            @click="switchRelation('partner')"
           >事业合伙</button>
           <button
             type="button"
             class="xt-seg-btn"
             :class="{ 'is-active': relationType === 'friend' }"
-            @click="relationType = 'friend'; calculate()"
+            @click="switchRelation('friend')"
           >知交挚友</button>
         </div>
 
         <div class="hh-top-actions">
           <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadMyProfileToA">带入我的档案至甲方</button>
+          <button v-if="report" type="button" class="xt-btn is-ghost" @click="resetReport">清空报告</button>
           <button type="button" class="xt-btn is-primary" @click="calculate">立即合盘分析</button>
         </div>
       </div>
@@ -368,6 +380,12 @@ onMounted(() => {
         </section>
       </div>
     </template>
+
+    <section v-else class="xt-card xt-empty-stage" aria-label="等待合盘">
+      <div class="xt-empty-glyph" aria-hidden="true">合</div>
+      <h2 class="xt-empty-title">待录双造 · 合盘未启</h2>
+      <p class="xt-empty-desc">录入甲乙双方生辰信息并选定关系类型，点击「立即合盘分析」后方呈五维度量化合盘报告。</p>
+    </section>
 
     <div class="xt-doc-strip">
       <span>结合经典典籍深入理解夫妻宫与合婚原理：</span>

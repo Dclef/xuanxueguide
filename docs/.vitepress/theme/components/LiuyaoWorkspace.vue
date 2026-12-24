@@ -47,6 +47,7 @@ function elClass(el: string): string {
 function tossOnce() {
   if (tossedValues.value.length >= 6) {
     tossedValues.value = [];
+    chart.value = null;
   }
   const res = tossThreeCoins();
   lastCoins.value = res.coins;
@@ -90,9 +91,6 @@ const displayLines = computed(() => {
 });
 
 const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_MAP['世应']);
-
-// 初始给一卦即时时间卦以便进入页面即可查看清晰排盘
-castByTimeNow();
 </script>
 
 <template>
@@ -136,8 +134,13 @@ castByTimeNow();
       <!-- 模式 1：铜钱摇卦 -->
       <div v-if="mode === 'coin'" class="ly-coin-stage">
         <div class="ly-coins-row" aria-label="三枚铜钱">
-          <div v-for="(c, i) in lastCoins" :key="i" class="ly-coin" :class="c === 3 ? 'is-front' : 'is-back'">
-            <span class="ly-coin-inner">{{ c === 3 ? '字' : '花' }}</span>
+          <div
+            v-for="(c, i) in lastCoins"
+            :key="i"
+            class="ly-coin"
+            :class="tossedValues.length === 0 ? 'is-idle' : (c === 3 ? 'is-front' : 'is-back')"
+          >
+            <span class="ly-coin-inner">{{ tossedValues.length === 0 ? '卜' : (c === 3 ? '字' : '花') }}</span>
           </div>
         </div>
         <div class="ly-coin-progress">
@@ -150,7 +153,7 @@ castByTimeNow();
             {{ tossedValues.length < 6 ? `摇第 ${tossedValues.length + 1} 爻（${POS_NAMES[tossedValues.length]}）` : '重新摇第一爻' }}
           </button>
           <button type="button" class="xt-btn" @click="tossAllSix">一键摇满六爻</button>
-          <button v-if="tossedValues.length" type="button" class="xt-btn is-ghost" @click="resetCoins">清空重摇</button>
+          <button v-if="tossedValues.length || chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空重摇</button>
         </div>
       </div>
 
@@ -164,15 +167,19 @@ castByTimeNow();
             </select>
           </div>
         </div>
-        <div style="margin-top:0.75rem">
+        <div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap">
           <button type="button" class="xt-btn is-primary" @click="castManual">装卦排盘</button>
+          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
         </div>
       </div>
 
       <!-- 模式 3：时间起卦 -->
       <div v-else class="ly-time-stage">
         <p class="ly-time-desc">以当前农历年支、月、日、时支按先天八卦数起卦，并自动取独动爻。</p>
-        <button type="button" class="xt-btn is-primary" @click="castByTimeNow">以当前时刻起卦</button>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
+          <button type="button" class="xt-btn is-primary" @click="castByTimeNow">以当前时刻起卦</button>
+        </div>
       </div>
     </section>
 
@@ -195,6 +202,7 @@ castByTimeNow();
           </div>
           <div v-if="question.trim()" class="ly-q-line">占问：{{ question.trim() }}</div>
         </div>
+        <button type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
       </div>
 
       <!-- 传统六爻装卦表 -->
@@ -272,6 +280,12 @@ castByTimeNow();
       </div>
     </section>
 
+    <section v-else class="xt-card xt-empty-stage" aria-label="等待起卦">
+      <div class="xt-empty-glyph" aria-hidden="true">卦</div>
+      <h2 class="xt-empty-title">待君起卦 · 卦象未生</h2>
+      <p class="xt-empty-desc">静心默念所问之事，在上方摇满六爻、手动录卦或点击「以当前时刻起卦」后，此处方呈本变卦象与纳甲六亲。</p>
+    </section>
+
     <!-- 联动玄学原文六爻古籍 -->
     <div class="xt-doc-strip">
       <span>延伸精读「玄学原文 · 卜部」六爻典籍：</span>
@@ -330,6 +344,17 @@ castByTimeNow();
 
 .ly-coin.is-front {
   border-color: var(--xx-seal);
+}
+
+.ly-coin.is-idle {
+  border-style: dashed;
+  border-color: var(--xx-border-strong);
+  background: var(--xx-surface-soft);
+  box-shadow: none;
+}
+
+.ly-coin.is-idle .ly-coin-inner {
+  color: var(--sl-color-gray-3);
 }
 
 .ly-coin-inner {
@@ -395,6 +420,11 @@ castByTimeNow();
 }
 
 .ly-res-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
   padding-bottom: 0.75rem;
   margin-bottom: 0.85rem;
   border-bottom: 1px dashed var(--xx-border-strong);

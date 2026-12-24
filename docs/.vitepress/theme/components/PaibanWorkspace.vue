@@ -78,8 +78,9 @@ const mode = ref<InputMode>('solar');
 const gender = ref<GenderCode>('male');
 const viewTab = ref<ViewTab>('pro');
 const wxMode = ref<WxMode>('score');
-const showForm = ref(false);
+const showForm = ref(true);
 const showHistory = ref(false);
+const hasSavedProfile = ref(false);
 const showTaiMingShen = ref(false);
 const groupYearsByDayun = ref(false);
 const ssGrouped = ref(false);
@@ -158,7 +159,7 @@ function onShichenChange() {
 function onCityChange() {
   if (selectedCityLon.value) {
     longitude.value = parseFloat(selectedCityLon.value);
-    calculate(false);
+    if (chart.value) calculate(false);
   }
 }
 
@@ -715,7 +716,43 @@ function onNow() {
   showTaiMingShen.value = false;
   setDefaultsToNow();
   calculate(true);
+  showForm.value = false;
   showToast('已切换至即时排盘');
+}
+
+function loadMyProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.solarDate && saved.time) {
+      mode.value = 'solar';
+      solarDate.value = saved.solarDate;
+      solarTime.value = saved.time;
+      const hr = parseInt((saved.time || '12:00').split(':')[0] || '12', 10);
+      if (Number.isFinite(hr)) solarShichen.value = hourToTimeIndex(hr);
+      gender.value = saved.gender === 'female' ? 'female' : 'male';
+      tstEnabled.value = Boolean(saved.tstEnabled);
+      if (typeof saved.longitude === 'number') longitude.value = saved.longitude;
+      if (chart.value) {
+        calculate(false);
+        showForm.value = false;
+      } else {
+        showToast('已载入我的档案，点击「确认排盘」即可起盘');
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function resetChart() {
+  chart.value = null;
+  decadals.value = [];
+  solarMonths.value = [];
+  errorMsg.value = '';
+  showForm.value = true;
+  window.history.replaceState(null, '', window.location.pathname);
 }
 
 function onSaveProfile() {
@@ -736,6 +773,7 @@ function onSaveProfile() {
       longitude: longitude.value,
     }),
   );
+  hasSavedProfile.value = true;
   showToast('已设为我的命造档案');
 }
 
@@ -799,6 +837,7 @@ function onExport() {
 function restoreHistory(item: HistoryEntry) {
   applyQuery(new URLSearchParams(item.query));
   calculate(false);
+  showForm.value = false;
   showHistory.value = false;
 }
 
@@ -816,12 +855,18 @@ onMounted(() => {
   mobileMq.addEventListener('change', onMobileMediaChange);
 
   loadHistory();
+  try {
+    hasSavedProfile.value = Boolean(localStorage.getItem(PROFILE_KEY));
+  } catch {
+    hasSavedProfile.value = false;
+  }
   setDefaultsToNow();
   const params = new URLSearchParams(window.location.search);
   if (params.has('solar') || params.get('mode') === 'lunar' || params.get('mode') === 'pillars') {
     applyQuery(params);
+    showForm.value = false;
+    calculate(false);
   }
-  calculate(false);
 });
 
 onBeforeUnmount(() => {
@@ -869,6 +914,21 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </section>
+
+    <header v-else class="xt-header" style="margin-bottom:0.85rem">
+      <div>
+        <div class="xt-title-row">
+          <span class="xt-seal">排盘</span>
+          <h1 class="xt-title">子平八字排盘</h1>
+        </div>
+        <p class="xt-subtitle">支持公历、农历、四柱直排与真太阳时校准 · 自动联动古籍命例与盲派口诀</p>
+      </div>
+      <div class="xt-header-links">
+        <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadMyProfile">带入我的档案</button>
+        <button type="button" class="xt-btn" @click="onNow">即时起盘</button>
+        <button v-if="history.length" type="button" class="xt-btn" @click="showHistory = !showHistory">历史 ({{ history.length }})</button>
+      </div>
+    </header>
 
     <form v-if="showForm" class="pb-form-panel" novalidate @submit.prevent="onSubmit">
       <div class="pb-form-top">
@@ -969,7 +1029,7 @@ onBeforeUnmount(() => {
       <div v-if="errorMsg" class="pb-error" role="alert">{{ errorMsg }}</div>
     </form>
 
-    <div class="pb-subbar">
+    <div v-if="chart" class="pb-subbar">
       <nav class="pb-view-tabs" aria-label="排盘视图">
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'pro'" @click="viewTab = 'pro'">专业细盘</button>
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'basic'" @click="viewTab = 'basic'">基本排盘</button>
@@ -997,6 +1057,7 @@ onBeforeUnmount(() => {
           <span class="pb-lbl-full">导出图</span>
           <span class="pb-lbl-short">存图</span>
         </button>
+        <button type="button" class="pb-btn" @click="resetChart">清空</button>
       </div>
     </div>
 
@@ -1707,6 +1768,12 @@ onBeforeUnmount(() => {
         @open-full="viewTab = 'blind'"
       />
     </template>
+
+    <section v-else class="xt-card xt-empty-stage" style="margin-top:0.95rem" aria-label="等待排盘">
+      <div class="xt-empty-glyph" aria-hidden="true">命</div>
+      <h2 class="xt-empty-title">待录生辰 · 命盘未起</h2>
+      <p class="xt-empty-desc">在上方录入公历、农历出生信息或四柱干支，点击「确认排盘」后方呈专业四柱细盘、大运流年、古籍比对与盲派口诀。</p>
+    </section>
 
     <BaziRefModal
       :term="activeRef"

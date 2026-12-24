@@ -250,6 +250,51 @@
   text-decoration: underline;
 }
 
+.xt-empty-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: clamp(2rem, 4.5vw, 3rem) 1.25rem;
+  background: var(--xx-surface-soft);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.xt-empty-glyph {
+  width: 2.85rem;
+  height: 2.85rem;
+  border-radius: 50%;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface);
+  color: var(--xx-seal);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.75rem;
+}
+
+.xt-empty-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--sl-color-white);
+}
+
+.xt-empty-desc {
+  margin: 0.42rem 0 0;
+  max-width: 30rem;
+  font-size: 0.83rem;
+  line-height: 1.65;
+  color: var(--sl-color-gray-2);
+}
+
 .xt-note {
   margin-top: 1rem;
   text-align: center;
