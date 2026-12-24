@@ -2,6 +2,7 @@
 import DefaultTheme from 'vitepress/theme';
 import { useData, useRoute, onContentUpdated } from 'vitepress';
 import { nextTick, onMounted, watch } from 'vue';
+import GiscusComment from './components/GiscusComment.vue';
 
 const { Layout } = DefaultTheme;
 const { isDark } = useData();
@@ -150,5 +151,9 @@ watch(
 </script>
 
 <template>
-  <Layout />
+  <Layout>
+    <template #doc-after>
+      <GiscusComment />
+    </template>
+  </Layout>
 </template>
