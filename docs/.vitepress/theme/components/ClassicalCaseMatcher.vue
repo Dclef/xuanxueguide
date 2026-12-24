@@ -85,7 +85,8 @@ const allScoredMatches = computed<MatchedCase[]>(() => {
     const hitD = item.d === props.dayGz;
     const hitH = item.h === props.hourGz;
     const hitCount = (hitY ? 1 : 0) + (hitM ? 1 : 0) + (hitD ? 1 : 0) + (hitH ? 1 : 0);
-    if (hitCount === 0) continue;
+    // 至少两柱及以上相同才算古例，过滤单柱偶合
+    if (hitCount < 2) continue;
     // Weight day & month slightly higher in classical Bazi comparison (日主 + 月令 + 时柱 > 年柱)
     const score =
       hitCount * 100 + (hitD ? 30 : 0) + (hitM ? 22 : 0) + (hitH ? 18 : 0) + (hitY ? 10 : 0);
@@ -104,14 +105,12 @@ const matchStats = computed(() => {
   let exact4 = 0;
   let three = 0;
   let two = 0;
-  let one = 0;
   for (const m of allScoredMatches.value) {
     if (m.hitCount === 4) exact4++;
     else if (m.hitCount === 3) three++;
-    else if (m.hitCount === 2) two++;
-    else one++;
+    else two++;
   }
-  return { exact4, three, two, one, total: allScoredMatches.value.length };
+  return { exact4, three, two, total: allScoredMatches.value.length };
 });
 
 const filteredMatches = computed<MatchedCase[]>(() => {
@@ -189,14 +188,14 @@ onMounted(async () => {
         <p class="pb-classic-sub">
           按当前命盘
           <strong>{{ yearGz }} · {{ monthGz }} · {{ dayGz }} · {{ hourGz }}</strong>
-          逐柱检索《三命通会》《子平真诠》《滴天髓》《穷通宝鉴》《神峰通考》《千里命稿》等原典
+          筛选<strong>两柱及以上相同</strong>的古籍四柱原例（已过滤单柱偶合）
         </p>
       </div>
       <div class="pb-classic-head-right">
         <span v-if="matchStats.exact4 > 0" class="pb-match-stat is-exact">四柱全同 {{ matchStats.exact4 }} 例</span>
         <span v-if="matchStats.three > 0" class="pb-match-stat is-high">三柱同 {{ matchStats.three }} 例</span>
         <span v-if="matchStats.two > 0" class="pb-match-stat is-mid">两柱同 {{ matchStats.two }} 例</span>
-        <span v-if="matchStats.one > 0" class="pb-match-stat">单柱同 {{ matchStats.one }} 例</span>
+        <span v-if="!loading && matchStats.total === 0" class="pb-match-stat">两柱及以上 0 例</span>
         <button v-if="compact" type="button" class="pb-hint-pill" @click="emit('open-full')">
           完整筛选 ({{ matchStats.total }}) →
         </button>
@@ -287,7 +286,7 @@ onMounted(async () => {
         </div>
 
         <div class="pb-pillar-presets">
-          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !hasRequiredFilter }" @click="applyPreset('all')">全部相似</button>
+          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !hasRequiredFilter }" @click="applyPreset('all')">两柱及以上</button>
           <button type="button" class="pb-preset-btn" :class="{ 'is-active': reqY && reqM && reqD && reqH }" @click="applyPreset('all4')">四柱全同</button>
           <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && !reqM && reqD && reqH }" @click="applyPreset('dh')">同日+时</button>
           <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && reqM && reqD && !reqH }" @click="applyPreset('md')">同月+日</button>
@@ -299,16 +298,15 @@ onMounted(async () => {
         <article
           v-for="(m, idx) in displayedMatches"
           :key="`${m.item.y}-${m.item.m}-${m.item.d}-${m.item.h}-${m.item.book}-${idx}`"
-          class="pb-classic-card"
-          :class="{ 'is-top-hit': m.hitCount >= 2 }"
+          class="pb-classic-card is-top-hit"
         >
           <div class="pb-cc-top">
             <div class="pb-cc-badges">
               <span
                 class="pb-cc-tier"
-                :class="m.hitCount >= 3 ? 'is-exact' : m.hitCount === 2 ? 'is-mid' : 'is-one'"
+                :class="m.hitCount >= 3 ? 'is-exact' : 'is-mid'"
               >
-                {{ m.hitCount === 4 ? '四柱全同' : m.hitCount === 3 ? '三柱同' : m.hitCount === 2 ? '两柱同' : '单柱同' }}
+                {{ m.hitCount === 4 ? '四柱全同' : m.hitCount === 3 ? '三柱同' : '两柱同' }}
               </span>
               <span v-for="hl in m.hitLabels" :key="hl" class="pb-cc-hit-tag">{{ hl }}</span>
               <span v-if="m.item.lbl" class="pb-cc-person">{{ m.item.lbl }}</span>
@@ -358,13 +356,13 @@ onMounted(async () => {
         <p v-if="hasRequiredFilter">
           已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见同时满足
           <strong>{{ activeFilterSummary }}</strong>
-          的完全一致命造（全空间共 518,400 种四柱组合）。
+          且两柱及以上相同的命造。
         </p>
         <p v-else>
-          当前四柱暂未在 {{ allCases.length }} 则古籍原例中找到同柱案例，可直接参考上方《三命通会》日时断与《穷通宝鉴》月令调候。
+          已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见与当前命盘<strong>两柱及以上相同</strong>的古例（单柱偶合已过滤）。可直接参考上方《三命通会》日柱时柱断语与《穷通宝鉴》月令调候。
         </p>
-        <button v-if="hasRequiredFilter" type="button" class="pb-hint-pill" @click="clearFilters">
-          切回全部相似案例（{{ matchStats.total }} 例）
+        <button v-if="hasRequiredFilter && matchStats.total > 0" type="button" class="pb-hint-pill" @click="clearFilters">
+          切回全部两柱及以上古例（{{ matchStats.total }} 例）
         </button>
       </div>
 
