@@ -2,6 +2,12 @@
 import { useData } from 'vitepress';
 import { computed, onMounted, ref } from 'vue';
 import { CITY_LONGITUDES } from '../data/cities';
+import {
+  type BaziTermReference,
+  lookupShenShaRef,
+  lookupTenGodRef,
+} from '../data/bazi-reference';
+import BaziRefModal from './BaziRefModal.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
 import { earthlyBranches, heavenlyStems } from '../lib/bazi/data';
@@ -452,6 +458,35 @@ const groupedShenSha = computed(() => {
   };
 });
 
+const allChartShenSha = computed<string[]>(() => {
+  const set = new Set<string>();
+  natalCols.value.forEach((c) => c.shenSha.forEach((s) => set.add(s.name)));
+  auxCols.value.forEach((c) => c.shenSha.forEach((s) => set.add(s.name)));
+  return Array.from(set);
+});
+
+const activeRef = ref<BaziTermReference | null>(null);
+const activeRefContext = ref('');
+
+function openTenGod(name: string, colLabel?: string, ganZhi?: string) {
+  const found = lookupTenGodRef(name);
+  if (!found) return;
+  activeRef.value = found;
+  activeRefContext.value = colLabel ? `${colLabel}${ganZhi ? ` · ${ganZhi}` : ''}` : '';
+}
+
+function openShenSha(name: string, colLabel?: string, ganZhi?: string) {
+  const found = lookupShenShaRef(name);
+  if (!found) return;
+  activeRef.value = found;
+  activeRefContext.value = colLabel ? `${colLabel}${ganZhi ? ` · ${ganZhi}` : ''}` : '';
+}
+
+function onSelectQuickRef(term: BaziTermReference) {
+  activeRef.value = term;
+  activeRefContext.value = '';
+}
+
 const infoKvPairs = computed<Array<[string, string]>>(() => {
   const c = chart.value;
   if (!c) return [];
@@ -863,7 +898,8 @@ onMounted(() => {
       <!-- VIEW 1: 专业细盘 -->
       <div v-show="viewTab === 'pro'">
         <div class="pb-pro-split">
-          <div class="pb-card">
+          <!-- Left: 7-column professional pillars table -->
+          <div class="pb-card pb-pillar-card">
             <div class="pb-table-scroll">
               <table class="pb-pro-table" aria-label="专业细盘四柱表">
                 <colgroup>
@@ -891,7 +927,15 @@ onMounted(() => {
                       class="pb-tengod-cell"
                       :class="{ 'is-day': c.isDay, 'pb-sep-left': i === auxCols.length, 'pb-col-aux': !c.isNatal }"
                     >
-                      {{ c.tenGod }}
+                      <button
+                        type="button"
+                        class="pb-term-btn is-god"
+                        :class="{ 'is-day': c.isDay }"
+                        :title="`点击查看「${c.tenGod}」释义与古籍参考`"
+                        @click="openTenGod(c.tenGod, c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.tenGod }}
+                      </button>
                     </td>
                   </tr>
                   <tr>
@@ -924,7 +968,14 @@ onMounted(() => {
                     >
                       <div v-for="h in c.hiddenStems" :key="h.stemKey" class="pb-cang-item">
                         <span class="pb-cang-stem" :class="`wx-${EL_SHORT[h.elementKey]}`">{{ h.heavenlyStem }}</span>
-                        <span class="pb-cang-god">{{ h.tenGod }}</span>
+                        <button
+                          type="button"
+                          class="pb-term-btn is-cang-god"
+                          :title="`点击查看「${h.tenGod}」释义与古籍参考`"
+                          @click="openTenGod(h.tenGod, `${c.label}藏干`, `${h.heavenlyStem} · ${h.tenGod}`)"
+                        >
+                          {{ h.tenGod }}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -957,9 +1008,19 @@ onMounted(() => {
                     >
                       <div class="pb-ss-stack">
                         <template v-if="c.shenSha.length">
-                          <span v-for="s in c.shenSha" :key="s.key" :class="{ 'is-bad': s.category === 'inauspicious' }">{{ s.name }}</span>
+                          <button
+                            v-for="s in c.shenSha"
+                            :key="s.key"
+                            type="button"
+                            class="pb-term-btn is-ss"
+                            :class="`is-${s.category}`"
+                            :title="`点击查看「${s.name}」释义与古籍参考`"
+                            @click="openShenSha(s.name, c.label, `${c.stem}${c.branch}`)"
+                          >
+                            {{ s.name }}
+                          </button>
                         </template>
-                        <span v-else>—</span>
+                        <span v-else class="pb-ss-dash">—</span>
                       </div>
                     </td>
                   </tr>
@@ -970,194 +1031,269 @@ onMounted(() => {
             <div v-if="ssGrouped" class="pb-ss-grouped">
               <div class="pb-ss-grow">
                 <span class="pb-ss-glabel">原局神煞</span>
-                <span v-for="[n, cat] in groupedShenSha.natal" :key="n" class="pb-chip" :class="cat">{{ n }}</span>
+                <button
+                  v-for="[n, cat] in groupedShenSha.natal"
+                  :key="n"
+                  type="button"
+                  class="pb-chip is-clickable"
+                  :class="cat"
+                  @click="openShenSha(n, '原局神煞')"
+                >
+                  {{ n }}
+                </button>
                 <button type="button" class="pb-ss-toggle-btn" style="margin:0 0 0 auto" title="切回列排" @click="ssGrouped = false">⇆</button>
               </div>
               <div class="pb-ss-grow">
                 <span class="pb-ss-glabel">{{ showTaiMingShen ? '三垣神煞' : '岁运神煞' }}</span>
-                <span v-for="[n, cat] in groupedShenSha.aux" :key="n" class="pb-chip" :class="cat">{{ n }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="mode !== 'pillars' && decadals.length" class="pb-card">
-            <div v-if="activeHoroscope" class="pb-yun-head">
-              <div>
-                <div>起运：<strong>出生后 {{ activeHoroscope.startYun.years }}年{{ activeHoroscope.startYun.months }}月{{ activeHoroscope.startYun.days }}天{{ activeHoroscope.startYun.hours }}时起运</strong></div>
-                <div>交运：<strong>{{ activeHoroscope.startYun.startSolarDate.slice(0, 16) }}</strong> · {{ activeHoroscope.startYun.isForward ? '顺排' : '逆排' }} · {{ chart.kongWang.day.join('') }}空亡（日）</div>
-              </div>
-              <div class="pb-yun-head-right">
-                <div><strong>{{ activeAge }}岁</strong><br /><span style="font-size:0.7rem">日主 {{ chart.dayMaster }}</span></div>
-                <button type="button" class="pb-jin-btn" title="回到今年今月" @click="snapToToday(chart); showToast('已回到当前岁运')">今</button>
-              </div>
-            </div>
-
-            <div class="pb-matrix-row">
-              <div class="pb-matrix-label">
-                <span>大运</span>
-                <input v-model="groupYearsByDayun" type="checkbox" class="pb-mini-switch" aria-label="按大运分组展示流年" title="按大运分组展示流年" />
-              </div>
-              <div class="pb-strip-scroll">
                 <button
-                  v-for="(d, idx) in decadals"
-                  :key="d.startYear"
+                  v-for="[n, cat] in groupedShenSha.aux"
+                  :key="n"
                   type="button"
-                  class="pb-mcell"
-                  :class="{ 'is-active': idx === activeDecadalIdx }"
-                  @click="selectDayun(idx)"
+                  class="pb-chip is-clickable"
+                  :class="cat"
+                  @click="openShenSha(n, showTaiMingShen ? '三垣神煞' : '岁运神煞')"
                 >
-                  <span class="pb-mc-sub">{{ d.startYear }}</span>
-                  <span class="pb-mc-sub">{{ d.startAge }}岁</span>
-                  <span class="pb-mc-pair">
-                    <span class="pb-mc-ch" :class="stemElClass(d.stemKey)">{{ d.heavenlyStem }}</span>
-                    <span class="pb-mc-g">{{ shortTenGod(d.tenGod) }}</span>
-                  </span>
-                  <span class="pb-mc-pair">
-                    <span class="pb-mc-ch" :class="branchElClass(d.branchKey)">{{ d.earthlyBranch }}</span>
-                    <span class="pb-mc-g">{{ dayunBranchGod(d.branchKey) }}</span>
-                  </span>
+                  {{ n }}
                 </button>
               </div>
             </div>
 
-            <div class="pb-matrix-row">
-              <div class="pb-matrix-label">
-                <span>流年</span>
-                <span style="font-weight:400;opacity:.7;font-size:0.66rem">小运</span>
+            <div class="pb-chart-hint">
+              <span class="pb-chart-hint-text">点击表中任意「十神」或「神煞」可查看详解与古籍原文</span>
+              <div class="pb-chart-hint-btns">
+                <button type="button" class="pb-hint-pill" @click="openTenGod('正官')">十神词典</button>
+                <button
+                  v-if="allChartShenSha.length"
+                  type="button"
+                  class="pb-hint-pill"
+                  @click="openShenSha(allChartShenSha[0], '本盘神煞')"
+                >
+                  本盘神煞 ({{ allChartShenSha.length }})
+                </button>
               </div>
-              <div v-if="groupYearsByDayun" class="pb-grouped-grid">
-                <div v-for="(d, dIdx) in decadals" :key="d.startYear" class="pb-gcol">
-                  <div class="pb-gcol-head">{{ d.startYear }}</div>
+            </div>
+          </div>
+
+          <!-- Right: Stacked Transit Matrix + Seasonal Bar + Five Elements -->
+          <div class="pb-pro-right">
+            <div v-if="mode !== 'pillars' && decadals.length" class="pb-card">
+              <div v-if="activeHoroscope" class="pb-yun-head">
+                <div>
+                  <div>起运：<strong>出生后 {{ activeHoroscope.startYun.years }}年{{ activeHoroscope.startYun.months }}月{{ activeHoroscope.startYun.days }}天{{ activeHoroscope.startYun.hours }}时起运</strong></div>
+                  <div>交运：<strong>{{ activeHoroscope.startYun.startSolarDate.slice(0, 16) }}</strong> · {{ activeHoroscope.startYun.isForward ? '顺排' : '逆排' }} · {{ chart.kongWang.day.join('') }}空亡（日）</div>
+                </div>
+                <div class="pb-yun-head-right">
+                  <div><strong>{{ activeAge }}岁</strong><br /><span style="font-size:0.7rem">日主 {{ chart.dayMaster }}</span></div>
+                  <button type="button" class="pb-jin-btn" title="回到今年今月" @click="snapToToday(chart); showToast('已回到当前岁运')">今</button>
+                </div>
+              </div>
+
+              <div class="pb-matrix-row">
+                <div class="pb-matrix-label">
+                  <span>大运</span>
+                  <input v-model="groupYearsByDayun" type="checkbox" class="pb-mini-switch" aria-label="按大运分组展示流年" title="按大运分组展示流年" />
+                </div>
+                <div class="pb-strip-scroll">
                   <button
-                    v-for="y in d.yearlyList"
-                    :key="y.year"
+                    v-for="(d, idx) in decadals"
+                    :key="d.startYear"
                     type="button"
-                    class="pb-gcol-item"
-                    :class="{ 'is-active': y.year === activeYear }"
-                    @click="selectYear(y.year, dIdx)"
+                    class="pb-mcell"
+                    :class="{ 'is-active': idx === activeDecadalIdx }"
+                    @click="selectDayun(idx)"
                   >
-                    <span>{{ y.ganZhi }}</span>
-                    <span class="pb-mc-sub">{{ String(y.year).slice(2) }}</span>
+                    <span class="pb-mc-sub">{{ d.startYear }}</span>
+                    <span class="pb-mc-sub">{{ d.startAge }}岁</span>
+                    <span class="pb-mc-pair">
+                      <span class="pb-mc-ch" :class="stemElClass(d.stemKey)">{{ d.heavenlyStem }}</span>
+                      <span class="pb-mc-g">{{ shortTenGod(d.tenGod) }}</span>
+                    </span>
+                    <span class="pb-mc-pair">
+                      <span class="pb-mc-ch" :class="branchElClass(d.branchKey)">{{ d.earthlyBranch }}</span>
+                      <span class="pb-mc-g">{{ dayunBranchGod(d.branchKey) }}</span>
+                    </span>
                   </button>
                 </div>
               </div>
-              <div v-else class="pb-strip-scroll">
-                <button
-                  v-for="y in currentYearRows"
-                  :key="y.year"
-                  type="button"
-                  class="pb-mcell"
-                  :class="{ 'is-active': y.year === activeYear }"
-                  :title="y.hasAlert ? '岁运并临或天克地冲' : `${y.year}年`"
-                  @click="selectYear(y.year)"
-                >
-                  <span class="pb-mc-sub">{{ y.year }}</span>
-                  <span class="pb-mc-pair">
-                    <span class="pb-mc-ch" :class="`wx-${y.stemEl}`">{{ y.heavenlyStem }}</span>
-                    <span class="pb-mc-g">{{ y.stemGodShort }}</span>
-                  </span>
-                  <span class="pb-mc-pair">
-                    <span class="pb-mc-ch" :class="`wx-${y.branchEl}`">{{ y.earthlyBranch }}</span>
-                    <span class="pb-mc-g">{{ y.branchGodShort }}</span>
-                  </span>
-                  <span class="pb-mc-xy">{{ y.xiaoYun }}</span>
-                  <span v-if="y.hasAlert" class="pb-alert-dot" aria-hidden="true"></span>
-                </button>
+
+              <div class="pb-matrix-row">
+                <div class="pb-matrix-label">
+                  <span>流年</span>
+                  <span style="font-weight:400;opacity:.7;font-size:0.66rem">小运</span>
+                </div>
+                <div v-if="groupYearsByDayun" class="pb-grouped-grid">
+                  <div v-for="(d, dIdx) in decadals" :key="d.startYear" class="pb-gcol">
+                    <div class="pb-gcol-head">{{ d.startYear }}</div>
+                    <button
+                      v-for="y in d.yearlyList"
+                      :key="y.year"
+                      type="button"
+                      class="pb-gcol-item"
+                      :class="{ 'is-active': y.year === activeYear }"
+                      @click="selectYear(y.year, dIdx)"
+                    >
+                      <span>{{ y.ganZhi }}</span>
+                      <span class="pb-mc-sub">{{ String(y.year).slice(2) }}</span>
+                    </button>
+                  </div>
+                </div>
+                <div v-else class="pb-strip-scroll">
+                  <button
+                    v-for="y in currentYearRows"
+                    :key="y.year"
+                    type="button"
+                    class="pb-mcell"
+                    :class="{ 'is-active': y.year === activeYear }"
+                    :title="y.hasAlert ? '岁运并临或天克地冲' : `${y.year}年`"
+                    @click="selectYear(y.year)"
+                  >
+                    <span class="pb-mc-sub">{{ y.year }}</span>
+                    <span class="pb-mc-pair">
+                      <span class="pb-mc-ch" :class="`wx-${y.stemEl}`">{{ y.heavenlyStem }}</span>
+                      <span class="pb-mc-g">{{ y.stemGodShort }}</span>
+                    </span>
+                    <span class="pb-mc-pair">
+                      <span class="pb-mc-ch" :class="`wx-${y.branchEl}`">{{ y.earthlyBranch }}</span>
+                      <span class="pb-mc-g">{{ y.branchGodShort }}</span>
+                    </span>
+                    <span class="pb-mc-xy">{{ y.xiaoYun }}</span>
+                    <span v-if="y.hasAlert" class="pb-alert-dot" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="pb-matrix-row">
+                <div class="pb-matrix-label"><span>流月</span></div>
+                <div class="pb-strip-scroll">
+                  <button
+                    v-for="(m, idx) in solarMonths"
+                    :key="m.jie"
+                    type="button"
+                    class="pb-mcell"
+                    :class="{ 'is-active': idx === activeMonthIdx }"
+                    @click="activeMonthIdx = idx"
+                  >
+                    <span class="pb-mc-sub">{{ m.jie }}</span>
+                    <span class="pb-mc-sub">{{ m.dateLabel }}</span>
+                    <span class="pb-mc-pair">
+                      <span class="pb-mc-ch" :class="stemElClass(m.stemKey)">{{ m.stem }}</span>
+                      <span class="pb-mc-g">{{ m.stemGodShort }}</span>
+                    </span>
+                    <span class="pb-mc-pair">
+                      <span class="pb-mc-ch" :class="branchElClass(m.branchKey)">{{ m.branch }}</span>
+                      <span class="pb-mc-g">{{ m.branchGodShort }}</span>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div class="pb-matrix-row">
-              <div class="pb-matrix-label"><span>流月</span></div>
-              <div class="pb-strip-scroll">
-                <button
-                  v-for="(m, idx) in solarMonths"
-                  :key="m.jie"
-                  type="button"
-                  class="pb-mcell"
-                  :class="{ 'is-active': idx === activeMonthIdx }"
-                  @click="activeMonthIdx = idx"
-                >
-                  <span class="pb-mc-sub">{{ m.jie }}</span>
-                  <span class="pb-mc-sub">{{ m.dateLabel }}</span>
-                  <span class="pb-mc-pair">
-                    <span class="pb-mc-ch" :class="stemElClass(m.stemKey)">{{ m.stem }}</span>
-                    <span class="pb-mc-g">{{ m.stemGodShort }}</span>
-                  </span>
-                  <span class="pb-mc-pair">
-                    <span class="pb-mc-ch" :class="branchElClass(m.branchKey)">{{ m.branch }}</span>
-                    <span class="pb-mc-g">{{ m.branchGodShort }}</span>
-                  </span>
-                </button>
+            <div class="pb-season-bar pb-season-compact" aria-label="当令五行旺相休囚死">
+              <div v-for="p in seasonPhases" :key="p.phase" class="pb-season-cell" :class="`wx-bg-${p.el}`">
+                {{ p.label }}{{ p.phase }}
+              </div>
+            </div>
+
+            <div class="pb-card pb-card-pad">
+              <div class="pb-notes-title">
+                <span>五行统计</span>
+                <div class="pb-wx-tabs" role="group">
+                  <button type="button" class="pb-wx-tab" :aria-pressed="wxMode === 'score'" @click="wxMode = 'score'">能量</button>
+                  <button type="button" class="pb-wx-tab" :aria-pressed="wxMode === 'surface'" @click="wxMode = 'surface'">个数</button>
+                  <button type="button" class="pb-wx-tab" :aria-pressed="wxMode === 'hidden'" @click="wxMode = 'hidden'">含藏干</button>
+                </div>
+              </div>
+              <div class="pb-wx-bars">
+                <div v-for="b in wxBars" :key="b.el" class="pb-wx-row">
+                  <span :class="`wx-${b.el}`" style="font-family:var(--font-serif);font-weight:700">{{ b.label }}</span>
+                  <div class="pb-wx-track"><div class="pb-wx-fill" :style="{ width: b.pct, background: `var(--wx-${b.el})` }"></div></div>
+                  <span style="text-align:right;font-weight:600;color:var(--sl-color-white)">{{ b.valStr }}</span>
+                  <span style="text-align:right;font-size:0.74rem;color:var(--sl-color-gray-3)">{{ b.godCat }}</span>
+                </div>
+              </div>
+              <div class="pb-strength-summary">
+                <div class="pb-strength-row">
+                  <span>日主旺衰：<strong style="color:var(--sl-color-white)">{{ chart.fiveElements.strength }}</strong></span>
+                  <span>同党 {{ chart.fiveElements.samePartyScore.toFixed(1) }}% / 异党 {{ chart.fiveElements.oppositePartyScore.toFixed(1) }}%</span>
+                </div>
+                <div class="pb-party-bar">
+                  <div class="pb-party-same" :style="{ width: `${chart.fiveElements.samePartyScore.toFixed(1)}%` }"></div>
+                  <div class="pb-party-opp" :style="{ width: `${chart.fiveElements.oppositePartyScore.toFixed(1)}%` }"></div>
+                </div>
+                <div class="pb-strength-row">
+                  <span>喜用参考：<strong style="color:var(--sl-color-white)">{{ chart.fiveElements.favorableElements.join('、') || '中和' }}</strong></span>
+                  <span>{{ chart.fiveElements.missing.length ? `全盘缺 ${chart.fiveElements.missing.join('、')}` : '五行俱全' }}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="pb-season-bar" aria-label="当令五行旺相休囚死">
-          <div v-for="p in seasonPhases" :key="p.phase" class="pb-season-cell" :class="`wx-bg-${p.el}`">
-            {{ p.label }}{{ p.phase }}
-          </div>
-        </div>
+        <!-- Lower Balanced Split: 干支留意 (Left) + 四柱关系图示 (Right) -->
+        <div class="pb-notes-split">
+          <div class="pb-notes-col">
+            <div v-if="transitLayers" class="pb-notes-card">
+              <h2 class="pb-notes-title">
+                <span>岁运干支留意</span>
+                <a class="pb-doc-link" href="/guide/high/007_dayun">查大运流年 →</a>
+              </h2>
+              <div class="pb-notes-line">
+                <span class="pb-notes-key">岁运天干：</span>
+                <div class="pb-notes-pills">
+                  <span v-for="it in transitLayers.stems" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
+                  <span v-if="!transitLayers.stems.length" class="pb-empty">无显著作用</span>
+                </div>
+              </div>
+              <div class="pb-notes-line">
+                <span class="pb-notes-key">岁运地支：</span>
+                <div class="pb-notes-pills">
+                  <span v-for="it in transitLayers.branches" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
+                  <span v-if="!transitLayers.branches.length" class="pb-empty">无显著作用</span>
+                </div>
+              </div>
+              <div class="pb-notes-line">
+                <span class="pb-notes-key">岁运整柱：</span>
+                <div class="pb-notes-pills">
+                  <span v-for="it in transitLayers.pillars" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
+                  <span v-if="!transitLayers.pillars.length" class="pb-empty">无显著作用</span>
+                </div>
+              </div>
+            </div>
 
-        <div v-if="transitLayers" class="pb-notes-card">
-          <h2 class="pb-notes-title">
-            <span>岁运干支留意</span>
-            <a class="pb-doc-link" href="/guide/high/007_dayun">查大运流年 →</a>
-          </h2>
-          <div class="pb-notes-line">
-            <span class="pb-notes-key">岁运天干：</span>
-            <div class="pb-notes-pills">
-              <span v-for="it in transitLayers.stems" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
-              <span v-if="!transitLayers.stems.length" class="pb-empty">无显著作用</span>
+            <div class="pb-notes-card">
+              <h2 class="pb-notes-title">
+                <span>原局干支留意</span>
+                <a class="pb-doc-link" href="/guide/high/006_hecong">论刑冲合害 →</a>
+              </h2>
+              <div class="pb-notes-line">
+                <span class="pb-notes-key">原局天干：</span>
+                <div class="pb-notes-pills">
+                  <span v-for="it in natalLayers.stems" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
+                  <span v-if="!natalLayers.stems.length" class="pb-empty">无显著作用</span>
+                </div>
+              </div>
+              <div class="pb-notes-line">
+                <span class="pb-notes-key">原局地支：</span>
+                <div class="pb-notes-pills">
+                  <span v-for="it in natalLayers.branches" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
+                  <span v-if="!natalLayers.branches.length" class="pb-empty">无显著作用</span>
+                </div>
+              </div>
+              <div class="pb-notes-line">
+                <span class="pb-notes-key">原局整柱：</span>
+                <div class="pb-notes-pills">
+                  <span v-for="it in natalLayers.pillars" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
+                  <span v-if="!natalLayers.pillars.length" class="pb-empty">无显著作用</span>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="pb-notes-line">
-            <span class="pb-notes-key">岁运地支：</span>
-            <div class="pb-notes-pills">
-              <span v-for="it in transitLayers.branches" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
-              <span v-if="!transitLayers.branches.length" class="pb-empty">无显著作用</span>
-            </div>
-          </div>
-          <div class="pb-notes-line">
-            <span class="pb-notes-key">岁运整柱：</span>
-            <div class="pb-notes-pills">
-              <span v-for="it in transitLayers.pillars" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
-              <span v-if="!transitLayers.pillars.length" class="pb-empty">无显著作用</span>
-            </div>
-          </div>
-        </div>
 
-        <div class="pb-notes-card">
-          <h2 class="pb-notes-title">
-            <span>原局干支留意</span>
-            <a class="pb-doc-link" href="/guide/high/006_hecong">论刑冲合害 →</a>
-          </h2>
-          <div class="pb-notes-line">
-            <span class="pb-notes-key">原局天干：</span>
-            <div class="pb-notes-pills">
-              <span v-for="it in natalLayers.stems" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
-              <span v-if="!natalLayers.stems.length" class="pb-empty">无显著作用</span>
-            </div>
-          </div>
-          <div class="pb-notes-line">
-            <span class="pb-notes-key">原局地支：</span>
-            <div class="pb-notes-pills">
-              <span v-for="it in natalLayers.branches" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
-              <span v-if="!natalLayers.branches.length" class="pb-empty">无显著作用</span>
-            </div>
-          </div>
-          <div class="pb-notes-line">
-            <span class="pb-notes-key">原局整柱：</span>
-            <div class="pb-notes-pills">
-              <span v-for="it in natalLayers.pillars" :key="it.description" class="pb-inter-pill" :class="interClass(it)">{{ it.description }}</span>
-              <span v-if="!natalLayers.pillars.length" class="pb-empty">无显著作用</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="pb-grid-2">
-          <div class="pb-card pb-card-pad">
-            <h2 class="pb-notes-title">四柱关系图示</h2>
+          <div class="pb-card pb-card-pad pb-arc-card">
+            <h2 class="pb-notes-title">
+              <span>四柱关系图示</span>
+              <a class="pb-doc-link" href="/docs/子平真诠/008第07章 论刑冲会合解法" target="_blank" rel="noopener noreferrer">古籍：论刑冲会合 ↗</a>
+            </h2>
             <div class="pb-arc-diagram">
               <svg :viewBox="`0 0 440 ${arcData.height}`" role="img" aria-label="四柱刑冲合会关系弧线图">
                 <path
@@ -1186,39 +1322,6 @@ onMounted(() => {
               </div>
             </div>
           </div>
-
-          <div class="pb-card pb-card-pad">
-            <div class="pb-notes-title">
-              <span>五行统计</span>
-              <div class="pb-wx-tabs" role="group">
-                <button type="button" class="pb-wx-tab" :aria-pressed="wxMode === 'score'" @click="wxMode = 'score'">能量</button>
-                <button type="button" class="pb-wx-tab" :aria-pressed="wxMode === 'surface'" @click="wxMode = 'surface'">个数</button>
-                <button type="button" class="pb-wx-tab" :aria-pressed="wxMode === 'hidden'" @click="wxMode = 'hidden'">含藏干</button>
-              </div>
-            </div>
-            <div class="pb-wx-bars">
-              <div v-for="b in wxBars" :key="b.el" class="pb-wx-row">
-                <span :class="`wx-${b.el}`" style="font-family:var(--font-serif);font-weight:700">{{ b.label }}</span>
-                <div class="pb-wx-track"><div class="pb-wx-fill" :style="{ width: b.pct, background: `var(--wx-${b.el})` }"></div></div>
-                <span style="text-align:right;font-weight:600;color:var(--sl-color-white)">{{ b.valStr }}</span>
-                <span style="text-align:right;font-size:0.74rem;color:var(--sl-color-gray-3)">{{ b.godCat }}</span>
-              </div>
-            </div>
-            <div style="padding-top:0.65rem;border-top:1px dashed var(--xx-border);font-size:0.8rem;color:var(--sl-color-gray-2);font-variant-numeric:tabular-nums">
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem">
-                <span>日主旺衰：<strong style="color:var(--sl-color-white)">{{ chart.fiveElements.strength }}</strong></span>
-                <span>同党 {{ chart.fiveElements.samePartyScore.toFixed(1) }}% / 异党 {{ chart.fiveElements.oppositePartyScore.toFixed(1) }}%</span>
-              </div>
-              <div class="pb-party-bar">
-                <div class="pb-party-same" :style="{ width: `${chart.fiveElements.samePartyScore.toFixed(1)}%` }"></div>
-                <div class="pb-party-opp" :style="{ width: `${chart.fiveElements.oppositePartyScore.toFixed(1)}%` }"></div>
-              </div>
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem">
-                <span>喜用参考：<strong style="color:var(--sl-color-white)">{{ chart.fiveElements.favorableElements.join('、') || '中和' }}</strong></span>
-                <span>{{ chart.fiveElements.missing.length ? `全盘缺 ${chart.fiveElements.missing.join('、')}` : '五行俱全' }}</span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1236,7 +1339,19 @@ onMounted(() => {
                   <tr><th>日期</th><th v-for="c in natalCols" :key="c.key">{{ c.label }}</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td class="pb-rl">主星</td><td v-for="c in natalCols" :key="c.key" class="pb-tengod-cell" :class="{ 'is-day': c.isDay }">{{ c.tenGod }}</td></tr>
+                  <tr>
+                    <td class="pb-rl">主星</td>
+                    <td v-for="c in natalCols" :key="c.key" class="pb-tengod-cell" :class="{ 'is-day': c.isDay }">
+                      <button
+                        type="button"
+                        class="pb-term-btn is-god"
+                        :class="{ 'is-day': c.isDay }"
+                        @click="openTenGod(c.tenGod, c.label, `${c.stem}${c.branch}`)"
+                      >
+                        {{ c.tenGod }}
+                      </button>
+                    </td>
+                  </tr>
                   <tr>
                     <td class="pb-rl">天干</td>
                     <td v-for="c in natalCols" :key="c.key">
@@ -1268,7 +1383,13 @@ onMounted(() => {
                     <td class="pb-rl">副星</td>
                     <td v-for="c in natalCols" :key="c.key" class="pb-cang-cell">
                       <div v-for="h in c.hiddenStems" :key="h.stemKey" class="pb-cang-item">
-                        <span class="pb-cang-god">{{ h.tenGod }}</span>
+                        <button
+                          type="button"
+                          class="pb-term-btn is-cang-god"
+                          @click="openTenGod(h.tenGod, `${c.label}副星`, `${h.heavenlyStem} · ${h.tenGod}`)"
+                        >
+                          {{ h.tenGod }}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -1280,12 +1401,27 @@ onMounted(() => {
                     <td class="pb-rl">神煞</td>
                     <td v-for="c in natalCols" :key="c.key" class="pb-ss-td">
                       <div class="pb-ss-stack">
-                        <span v-for="s in c.shenSha" :key="s.key" :class="{ 'is-bad': s.category === 'inauspicious' }">{{ s.name }}</span>
+                        <template v-if="c.shenSha.length">
+                          <button
+                            v-for="s in c.shenSha"
+                            :key="s.key"
+                            type="button"
+                            class="pb-term-btn is-ss"
+                            :class="`is-${s.category}`"
+                            @click="openShenSha(s.name, c.label, `${c.stem}${c.branch}`)"
+                          >
+                            {{ s.name }}
+                          </button>
+                        </template>
+                        <span v-else class="pb-ss-dash">—</span>
                       </div>
                     </td>
                   </tr>
                 </tbody>
               </table>
+            </div>
+            <div class="pb-chart-hint">
+              <span class="pb-chart-hint-text">点击表中任意「十神」或「神煞」可查看详解与古籍原文</span>
             </div>
           </div>
 
@@ -1300,6 +1436,20 @@ onMounted(() => {
                 <div class="pb-wx-track"><div class="pb-wx-fill" :style="{ width: b.pct, background: `var(--wx-${b.el})` }"></div></div>
                 <span style="text-align:right;font-weight:600;color:var(--sl-color-white)">{{ b.valStr }}</span>
                 <span style="text-align:right;font-size:0.74rem;color:var(--sl-color-gray-3)">{{ b.godCat }}</span>
+              </div>
+            </div>
+            <div class="pb-strength-summary">
+              <div class="pb-strength-row">
+                <span>日主旺衰：<strong style="color:var(--sl-color-white)">{{ chart.fiveElements.strength }}</strong></span>
+                <span>同党 {{ chart.fiveElements.samePartyScore.toFixed(1) }}% / 异党 {{ chart.fiveElements.oppositePartyScore.toFixed(1) }}%</span>
+              </div>
+              <div class="pb-party-bar">
+                <div class="pb-party-same" :style="{ width: `${chart.fiveElements.samePartyScore.toFixed(1)}%` }"></div>
+                <div class="pb-party-opp" :style="{ width: `${chart.fiveElements.oppositePartyScore.toFixed(1)}%` }"></div>
+              </div>
+              <div class="pb-strength-row">
+                <span>喜用参考：<strong style="color:var(--sl-color-white)">{{ chart.fiveElements.favorableElements.join('、') || '中和' }}</strong></span>
+                <span>{{ chart.fiveElements.missing.length ? `全盘缺 ${chart.fiveElements.missing.join('、')}` : '五行俱全' }}</span>
               </div>
             </div>
           </div>
@@ -1321,6 +1471,14 @@ onMounted(() => {
         </div>
       </div>
     </template>
+
+    <BaziRefModal
+      :term="activeRef"
+      :context-label="activeRefContext"
+      :chart-shen-sha="allChartShenSha"
+      @close="activeRef = null"
+      @select="onSelectQuickRef"
+    />
 
     <div class="pb-toast" :class="{ 'is-visible': !!toastMsg }" role="status" aria-live="polite">
       {{ toastMsg }}

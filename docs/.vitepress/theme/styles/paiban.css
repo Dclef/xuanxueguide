@@ -19,11 +19,6 @@ body {
   flex-direction: column;
   color: var(--sl-color-gray-1);
   background-color: var(--sl-color-bg);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--xx-gold) 5%, transparent) 0.5px,
-    transparent 0.5px
-  );
-  background-size: 24px 24px;
 }
 
 /* Sticky topbar matching homepage */
@@ -533,19 +528,56 @@ body {
 }
 
 /* =========================================================
-   PRO CHART WORKSPACE — Signature WenZhen Side-by-Side Split
+   PRO CHART WORKSPACE — Balanced Two-Column Layout
    ========================================================= */
 .pb-pro-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-  gap: 0.85rem;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 0.9rem;
   align-items: start;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.9rem;
+}
+
+.pb-pro-right {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.pb-season-compact {
+  margin-bottom: 0 !important;
+}
+
+.pb-notes-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: stretch;
+  margin-bottom: 0.9rem;
+}
+
+.pb-notes-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.pb-notes-col .pb-notes-card {
+  margin-bottom: 0;
+}
+
+.pb-arc-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .pb-card {
   background: var(--xx-surface);
   border: 1px solid var(--xx-border-strong);
+  border-top: 2px solid color-mix(in srgb, var(--xx-gold) 45%, var(--xx-border-strong));
   border-radius: 0.8rem;
   box-shadow: var(--xx-shadow);
   overflow: hidden;
@@ -555,9 +587,25 @@ body {
   padding: 0.9rem 1.05rem;
 }
 
+.pb-strength-summary {
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--xx-border);
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-strength-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 /* Left: 7-Column Compact Pillars Table */
 .pb-table-scroll {
   overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .pb-pro-table {
@@ -574,7 +622,7 @@ body {
 
 .pb-pro-table th,
 .pb-pro-table td {
-  padding: 0.46rem 0.25rem;
+  padding: 0.44rem 0.24rem;
   text-align: center;
   vertical-align: middle;
   border-bottom: 1px solid var(--xx-border);
@@ -590,6 +638,13 @@ body {
   font-weight: 600;
   color: var(--sl-color-gray-2);
   padding-block: 0.56rem;
+}
+
+.pb-pro-table thead th:first-child,
+.pb-pro-table .pb-rl {
+  position: sticky;
+  left: 0;
+  z-index: 2;
 }
 
 .pb-pro-table .pb-rl {
@@ -621,6 +676,86 @@ body {
   font-family: var(--font-serif);
 }
 
+/* Interactive clickable Ten God & Shensha triggers */
+.pb-term-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0.1rem 0.34rem;
+  margin: 0;
+  border-radius: 0.32rem;
+  font: inherit;
+  color: inherit;
+  line-height: 1.32;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pb-term-btn.is-god {
+  border-bottom: 1px dashed color-mix(in srgb, var(--xx-gold) 45%, transparent);
+  border-radius: 0.3rem;
+}
+
+.pb-term-btn.is-god:hover,
+.pb-term-btn.is-god:focus-visible {
+  background: var(--xx-gold-soft);
+  color: var(--xx-seal);
+  border-bottom-color: var(--xx-seal);
+  outline: none;
+}
+
+.pb-term-btn.is-god.is-day {
+  color: var(--xx-seal);
+  font-family: var(--font-serif);
+}
+
+.pb-term-btn.is-cang-god {
+  color: var(--sl-color-gray-2);
+  padding: 0.02rem 0.22rem;
+  font-size: 0.73rem;
+}
+
+.pb-term-btn.is-cang-god:hover,
+.pb-term-btn.is-cang-god:focus-visible {
+  background: var(--xx-gold-soft);
+  color: var(--xx-seal);
+  outline: none;
+}
+
+.pb-term-btn.is-ss {
+  width: 100%;
+  padding: 0.11rem 0.22rem;
+  font-size: 0.72rem;
+  color: var(--xx-gold);
+}
+
+.pb-term-btn.is-ss.is-inauspicious {
+  color: var(--xx-seal);
+}
+
+.pb-term-btn.is-ss.is-neutral {
+  color: var(--sl-color-gray-2);
+}
+
+.pb-term-btn.is-ss:hover,
+.pb-term-btn.is-ss:focus-visible {
+  background: var(--xx-gold-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xx-gold) 40%, transparent);
+  outline: none;
+}
+
+.pb-term-btn.is-ss.is-inauspicious:hover,
+.pb-term-btn.is-ss.is-inauspicious:focus-visible {
+  background: var(--xx-inauspicious-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xx-seal) 38%, transparent);
+}
+
+.pb-ss-dash {
+  color: var(--sl-color-gray-3);
+}
+
 .pb-glyph-lg {
   font-family: var(--font-serif);
   font-size: clamp(1.55rem, 2.5vw, 1.9rem);
@@ -646,7 +781,7 @@ body {
 /* Merged 藏干 + 副星 inline pairs */
 .pb-cang-cell {
   vertical-align: top !important;
-  padding-block: 0.48rem !important;
+  padding-block: 0.46rem !important;
 }
 
 .pb-cang-item {
@@ -658,7 +793,7 @@ body {
 .pb-cang-stem {
   font-weight: 700;
   font-family: var(--font-serif);
-  margin-right: 0.14rem;
+  margin-right: 0.08rem;
 }
 
 .pb-cang-god {
@@ -678,23 +813,19 @@ body {
   white-space: nowrap;
 }
 
-/* 神煞 stacked vertical column names (bronze/gold) */
+/* 神煞 stacked vertical column names */
 .pb-ss-td {
   vertical-align: top !important;
-  padding-block: 0.5rem !important;
+  padding-block: 0.45rem !important;
 }
 
 .pb-ss-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.18rem;
+  align-items: center;
+  gap: 0.12rem;
   font-size: 0.72rem;
   line-height: 1.32;
-  color: var(--xx-gold);
-}
-
-.pb-ss-stack span.is-bad {
-  color: var(--xx-seal);
 }
 
 .pb-ss-toggle-btn {
@@ -743,15 +874,65 @@ body {
 
 .pb-chip {
   display: inline-block;
-  padding: 0.1rem 0.4rem;
-  border-radius: 0.25rem;
-  font-size: 0.71rem;
+  padding: 0.14rem 0.46rem;
+  border-radius: 0.28rem;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.72rem;
   line-height: 1.3;
+}
+
+.pb-chip.is-clickable {
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.pb-chip.is-clickable:hover {
+  transform: translateY(-1px);
+  border-color: currentColor;
 }
 
 .pb-chip.auspicious { background: var(--xx-auspicious-bg); color: var(--xx-auspicious); }
 .pb-chip.inauspicious { background: var(--xx-inauspicious-bg); color: var(--xx-inauspicious); }
 .pb-chip.neutral { background: var(--xx-neutral-bg); color: var(--xx-neutral); }
+
+/* Interactive hint strip at bottom of pillars card */
+.pb-chart-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  padding: 0.52rem 0.85rem;
+  border-top: 1px dashed var(--xx-border);
+  background: color-mix(in srgb, var(--xx-surface-soft) 65%, var(--xx-surface));
+  font-size: 0.75rem;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-chart-hint-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pb-hint-pill {
+  border: 1px solid var(--xx-border-strong);
+  border-radius: 999px;
+  background: var(--xx-surface);
+  color: var(--xx-seal);
+  padding: 0.14rem 0.58rem;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.pb-hint-pill:hover {
+  border-color: var(--xx-seal);
+  background: var(--xx-seal-soft);
+}
 
 /* Right: Stacked Luck & Transit Matrices Card */
 .pb-yun-head {
@@ -1243,9 +1424,335 @@ body {
 .pb-bottom-bar { display: none; }
 .is-hidden { display: none !important; }
 
+/* =========================================================
+   Bazi Classical Reference Modal (BaziRefModal.vue)
+   ========================================================= */
+.pb-ref-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: rgba(18, 16, 14, 0.56);
+  backdrop-filter: blur(5px);
+}
+
+.pb-ref-modal {
+  width: min(40rem, 100%);
+  max-height: min(84vh, 48rem);
+  display: flex;
+  flex-direction: column;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border-strong);
+  border-top: 3px double var(--xx-gold);
+  border-radius: 0.95rem;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
+  color: var(--sl-color-gray-1);
+}
+
+.pb-ref-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 1rem 1.2rem 0.85rem;
+  background: var(--xx-surface-soft);
+  border-bottom: 1px dashed var(--xx-border-strong);
+}
+
+.pb-ref-title-wrap {
+  min-width: 0;
+}
+
+.pb-ref-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.32rem;
+}
+
+.pb-ref-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.pb-ref-badge.is-tenGod {
+  background: var(--xx-gold-soft);
+  color: var(--xx-gold);
+  border: 1px solid color-mix(in srgb, var(--xx-gold) 38%, transparent);
+}
+
+.pb-ref-badge.is-auspicious {
+  background: var(--xx-auspicious-bg);
+  color: var(--xx-auspicious);
+}
+
+.pb-ref-badge.is-inauspicious {
+  background: var(--xx-inauspicious-bg);
+  color: var(--xx-inauspicious);
+}
+
+.pb-ref-badge.is-neutral {
+  background: var(--xx-neutral-bg);
+  color: var(--xx-neutral);
+}
+
+.pb-ref-context {
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  font-size: 0.72rem;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-ref-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+}
+
+.pb-ref-alias {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--sl-color-gray-3);
+}
+
+.pb-ref-close {
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.45rem;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface);
+  color: var(--sl-color-gray-2);
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.pb-ref-close:hover {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal);
+}
+
+.pb-ref-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.2rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.pb-ref-summary {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--xx-seal-soft) 55%, var(--xx-surface-soft));
+  border-left: 3px solid var(--xx-seal);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--sl-color-white);
+}
+
+.pb-ref-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.pb-ref-dl-row {
+  display: grid;
+  grid-template-columns: 4.8rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+  font-size: 0.84rem;
+  line-height: 1.68;
+}
+
+.pb-ref-dl-row dt {
+  font-weight: 600;
+  color: var(--xx-gold);
+  white-space: nowrap;
+}
+
+.pb-ref-dl-row dd {
+  margin: 0;
+  color: var(--sl-color-gray-1);
+}
+
+.pb-ref-classics {
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--xx-border);
+}
+
+.pb-ref-sec-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.pb-ref-sec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--xx-seal);
+  box-shadow: 0 0 0 2px var(--xx-surface), 0 0 0 3px var(--xx-gold);
+}
+
+.pb-ref-quote-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pb-ref-quote-card {
+  padding: 0.72rem 0.92rem;
+  border-radius: 0.55rem;
+  background: var(--xx-surface-soft);
+  border: 1px solid var(--xx-border);
+  border-left: 3px solid var(--xx-gold);
+}
+
+.pb-ref-quote-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.pb-ref-quote-book {
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--xx-gold);
+}
+
+.pb-ref-quote-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--xx-seal) 38%, transparent);
+  background: var(--xx-seal-soft);
+  color: var(--xx-seal);
+  font-size: 0.73rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.pb-ref-quote-link:hover {
+  background: var(--xx-seal);
+  color: #fffaf4;
+}
+
+.pb-ref-quote-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  line-height: 1.78;
+  color: var(--sl-color-gray-1);
+}
+
+.pb-ref-quick {
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--xx-border);
+}
+
+.pb-ref-quick-label {
+  font-size: 0.75rem;
+  color: var(--sl-color-gray-3);
+  margin-bottom: 0.45rem;
+}
+
+.pb-ref-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pb-ref-qpill {
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface-soft);
+  color: var(--sl-color-gray-2);
+  font-family: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: all 0.13s ease;
+}
+
+.pb-ref-qpill:hover {
+  border-color: var(--xx-gold);
+  color: var(--sl-color-white);
+}
+
+.pb-ref-qpill.is-active {
+  background: var(--xx-seal);
+  border-color: var(--xx-seal);
+  color: #fffaf4;
+  font-weight: 600;
+}
+
+.pb-ref-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.8rem;
+  padding: 0.68rem 1.2rem;
+  background: var(--xx-surface-soft);
+  border-top: 1px solid var(--xx-border);
+  font-size: 0.74rem;
+}
+
+.pb-ref-note {
+  color: var(--sl-color-gray-3);
+}
+
+.pb-ref-guide-link {
+  color: var(--xx-seal);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pb-ref-guide-link:hover {
+  text-decoration: underline;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
-  .pb-pro-split {
+  .pb-pro-split,
+  .pb-notes-split {
     grid-template-columns: 1fr;
   }
 }
@@ -1285,5 +1792,30 @@ body {
   .pb-bottom-bar svg {
     width: 1.25rem;
     height: 1.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .pb-subbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pb-view-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pb-util-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .pb-util-row .pb-btn {
+    justify-content: center;
+    padding: 0.38rem 0.4rem;
+  }
+  .pb-ref-dl-row {
+    grid-template-columns: 1fr;
+    gap: 0.12rem;
   }
 }
