@@ -10,6 +10,7 @@ import {
   lookupTenGodRef,
 } from '../data/bazi-reference';
 import BaziRefModal, { type ExtraClassicNote } from './BaziRefModal.vue';
+import BlindSchoolPanel from './BlindSchoolPanel.vue';
 import ClassicalCaseMatcher from './ClassicalCaseMatcher.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
@@ -36,7 +37,7 @@ import {
 
 type InputMode = 'solar' | 'lunar' | 'pillars';
 type GenderCode = 'male' | 'female';
-type ViewTab = 'pro' | 'basic' | 'cases' | 'info';
+type ViewTab = 'pro' | 'basic' | 'cases' | 'blind' | 'info';
 type WxMode = 'score' | 'surface' | 'hidden';
 
 interface HistoryEntry {
@@ -973,6 +974,7 @@ onBeforeUnmount(() => {
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'pro'" @click="viewTab = 'pro'">专业细盘</button>
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'basic'" @click="viewTab = 'basic'">基本排盘</button>
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'cases'" @click="viewTab = 'cases'">古籍案例</button>
+        <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'blind'" @click="viewTab = 'blind'">盲派口诀</button>
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'info'" @click="viewTab = 'info'">基本信息</button>
       </nav>
 
@@ -1695,6 +1697,14 @@ onBeforeUnmount(() => {
         :compact="viewTab === 'pro'"
         @open-full="viewTab = 'cases'"
         @apply-pillars="onApplyClassicalPillars"
+      />
+
+      <!-- VIEW 5 / Pro Bottom Section: 传统盲派口诀自动匹配 -->
+      <BlindSchoolPanel
+        v-if="chart.pillarList.length === 4 && (viewTab === 'pro' || viewTab === 'blind')"
+        :chart="chart"
+        :compact="viewTab === 'pro'"
+        @open-full="viewTab = 'blind'"
       />
     </template>
 

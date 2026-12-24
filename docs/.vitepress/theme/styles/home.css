@@ -427,6 +427,106 @@ body {
   text-decoration: underline;
 }
 
+/* Tool hub grid on rice-paper homepage */
+.hx-tools-section {
+  margin-top: 1.25rem;
+}
+
+.hx-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 0.8rem;
+  margin-bottom: 0.65rem;
+  padding: 0 0.15rem;
+}
+
+.hx-section-title {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sl-color-white);
+}
+
+.hx-section-sub {
+  font-size: 0.76rem;
+  color: var(--sl-color-gray-3);
+}
+
+.hx-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.hx-tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 0.88rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border-strong);
+  border-radius: 0.72rem;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--xx-shadow);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.hx-tool-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--xx-seal);
+}
+
+.hx-tool-card:hover .hx-entry-arrow {
+  color: var(--xx-seal);
+  transform: translateX(2px);
+}
+
+.hx-tool-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.18rem;
+}
+
+.hx-tool-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.32rem;
+  background: var(--xx-seal-soft);
+  border: 1px solid color-mix(in srgb, var(--xx-seal) 32%, transparent);
+  color: var(--xx-seal);
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.hx-tool-title {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.hx-tool-desc {
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-2);
+  line-height: 1.45;
+}
+
+@media (max-width: 768px) {
+  .hx-tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.62rem;
+  }
+}
+
 /* Modal */
 .hx-modal-backdrop {
   position: fixed;

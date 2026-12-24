@@ -1,0 +1,642 @@
+import {
+  EarthlyBranchKey,
+  FIVE_ELEMENTS,
+  FiveElementKey,
+  HeavenlyStemKey,
+  PillarKey,
+  TenGodKey,
+  earthlyBranches,
+  heavenlyStems,
+} from '../data';
+import { IFunctionalAstrolabe, IFunctionalPillar } from '../data/types';
+import { fixIndex } from '../utils';
+
+export type BlindRuleCategory = 'work' | 'tenGod' | 'marriage' | 'interaction' | 'shensha';
+export type BlindRuleTone = 'auspicious' | 'caution' | 'neutral';
+
+export interface BlindSchoolRuleHit {
+  id: string;
+  title: string;
+  category: BlindRuleCategory;
+  categoryLabel: string;
+  tone: BlindRuleTone;
+  trigger: string;
+  verse: string;
+  interpretation: string;
+  docTitle: string;
+  docHref: string;
+  guideHref: string;
+}
+
+export interface BlindSchoolSummary {
+  /** 宾主结构简评（年月为宾，日时为主） */
+  guestHostNote: string;
+  /** 体用配置简评（比劫印禄为体，财官杀为用，食伤为工具） */
+  bodyUseNote: string;
+  /** 日柱干支关系（干生支/支生干/干克支/支克干/干支比和） */
+  dayPillarRelation: string;
+  /** 命中的传统盲派口诀列表 */
+  hits: BlindSchoolRuleHit[];
+}
+
+const DOC_BASE = '/docs/传统盲派口诀辑录';
+const DOC_CH0 = `${DOC_BASE}/000总纲与宾主做功要诀`;
+const DOC_CH1 = `${DOC_BASE}/001十神与六亲断诀`;
+const DOC_CH2 = `${DOC_BASE}/002婚姻与男女命断诀`;
+const DOC_CH3 = `${DOC_BASE}/003刑冲穿绝与墓库断诀`;
+const DOC_CH5 = `${DOC_BASE}/005神煞与日柱断诀`;
+const GUIDE_MANGPAI = '/guide/high/016_mangpai';
+
+const PILLAR_LABEL: Record<PillarKey, string> = {
+  year: '年柱',
+  month: '月柱',
+  day: '日柱',
+  hour: '时柱',
+};
+
+const TOMB_BRANCHES: EarthlyBranchKey[] = ['chenEarthly', 'xuEarthly', 'chouEarthly', 'weiEarthly'];
+const TOMB_ELEMENT: Record<string, { name: string; element: FiveElementKey }> = {
+  chenEarthly: { name: '水库（辰）', element: 'waterElement' },
+  xuEarthly: { name: '火库（戌）', element: 'fireElement' },
+  chouEarthly: { name: '金库（丑）', element: 'metalElement' },
+  weiEarthly: { name: '木库（未）', element: 'woodElement' },
+};
+
+const LU_BRANCH_MAP: Record<HeavenlyStemKey, EarthlyBranchKey> = {
+  jiaHeavenly: 'yinEarthly',
+  yiHeavenly: 'maoEarthly',
+  bingHeavenly: 'siEarthly',
+  dingHeavenly: 'wuEarthly',
+  wuHeavenly: 'siEarthly',
+  jiHeavenly: 'wuEarthly',
+  gengHeavenly: 'shenEarthly',
+  xinHeavenly: 'youEarthly',
+  renHeavenly: 'haiEarthly',
+  guiHeavenly: 'ziEarthly',
+};
+
+const KUI_GANG_GZ = new Set(['庚辰', '庚戌', '壬辰', '戊戌']);
+
+const CATEGORY_LABEL: Record<BlindRuleCategory, string> = {
+  work: '格局做功',
+  tenGod: '十神六亲',
+  marriage: '婚姻宫位',
+  interaction: '刑冲穿墓',
+  shensha: '神煞日柱',
+};
+
+function hasStemGod(pillars: IFunctionalPillar[], keys: TenGodKey[]): IFunctionalPillar[] {
+  return pillars.filter((p) => p.key !== 'day' && keys.includes(p.tenGodKey));
+}
+
+function hasMainBranchGod(pillars: IFunctionalPillar[], keys: TenGodKey[]): IFunctionalPillar[] {
+  return pillars.filter((p) => {
+    const main = p.hiddenStems[0];
+    return main && keys.includes(main.tenGodKey);
+  });
+}
+
+function hasAnyGod(pillars: IFunctionalPillar[], keys: TenGodKey[]): boolean {
+  return (
+    hasStemGod(pillars, keys).length > 0 ||
+    pillars.some((p) => p.hiddenStems.some((h) => keys.includes(h.tenGodKey)))
+  );
+}
+
+function elementRelation(from: FiveElementKey, to: FiveElementKey): 'same' | 'gen' | 'genBy' | 'ctrl' | 'ctrlBy' {
+  const a = FIVE_ELEMENTS.indexOf(from);
+  const b = FIVE_ELEMENTS.indexOf(to);
+  const diff = fixIndex(b - a, 5);
+  if (diff === 0) return 'same';
+  if (diff === 1) return 'gen';
+  if (diff === 4) return 'genBy';
+  if (diff === 2) return 'ctrl';
+  return 'ctrlBy';
+}
+
+function isFemale(chart: IFunctionalAstrolabe): boolean {
+  const g = `${chart.gender}${chart.yinYang}`;
+  return g.includes('女') || g.includes('坤') || g.toLowerCase().includes('female');
+}
+
+/**
+ * 基于 `IFunctionalAstrolabe` 执行传统盲派口诀与结构规则匹配（纯函数，无 UI 依赖）
+ */
+export function matchBlindSchool(chart: IFunctionalAstrolabe): BlindSchoolSummary {
+  const hits: BlindSchoolRuleHit[] = [];
+  const pillars = chart.pillarList;
+  if (pillars.length < 4) {
+    return {
+      guestHostNote: '四柱不完整，暂无法分析宾主与做功结构。',
+      bodyUseNote: '',
+      dayPillarRelation: '',
+      hits,
+    };
+  }
+
+  const [yP, mP, dP, hP] = [chart.pillars.year, chart.pillars.month, chart.pillars.day, chart.pillars.hour];
+  const female = isFemale(chart);
+  const interactions = chart.interactions || [];
+
+  const pushHit = (rule: Omit<BlindSchoolRuleHit, 'categoryLabel' | 'guideHref'> & { guideHref?: string }) => {
+    if (hits.some((h) => h.id === rule.id)) return;
+    hits.push({
+      ...rule,
+      categoryLabel: CATEGORY_LABEL[rule.category],
+      guideHref: rule.guideHref || GUIDE_MANGPAI,
+    });
+  };
+
+  // --- 0. 宾主与体用概览 ---
+  const hostMainGods = [dP.hiddenStems[0]?.tenGod, hP.tenGod, hP.hiddenStems[0]?.tenGod].filter(Boolean);
+  const guestMainGods = [yP.tenGod, mP.tenGod, mP.hiddenStems[0]?.tenGod].filter(Boolean);
+  const hostHasCaiGuan =
+    hasMainBranchGod([dP, hP], ['zhengCai', 'pianCai', 'zhengGuan', 'qiSha']).length > 0 ||
+    hasStemGod([hP], ['zhengCai', 'pianCai', 'zhengGuan', 'qiSha']).length > 0;
+  const hostHasBody =
+    hasMainBranchGod([dP, hP], ['biJian', 'jieCai', 'zhengYin', 'pianYin']).length > 0 ||
+    hasStemGod([hP], ['biJian', 'jieCai', 'zhengYin', 'pianYin']).length > 0;
+
+  const guestHostNote = `宾位（年月）显象为「${guestMainGods.join(' / ')}」，主位（日时）显象为「${hostMainGods.join(' / ')}」。${
+    hostHasCaiGuan && hostHasBody
+      ? '主位兼见体神与财官之用，属于根基与目标俱落主位之象。'
+      : hostHasCaiGuan
+        ? '财官之用落入主位，若日主有根气或印比护持，主资源较易归己掌控。'
+        : '主位偏重比印或食伤体神，宜借合、制、化之法引动宾位财官为我所用。'
+  }`;
+
+  const bodyUseNote = `日主${chart.dayMaster}（${chart.fiveElements.strength}），同党 ${chart.fiveElements.samePartyScore}% / 异党 ${chart.fiveElements.oppositePartyScore}%。喜用参考：${chart.fiveElements.favorableElements.join('、') || '中和平衡'}。`;
+
+  // 日柱干支关系
+  const dayStemEl = heavenlyStems[dP.stemKey].fiveElement;
+  const dayBranchEl = earthlyBranches[dP.branchKey].fiveElement;
+  const dayRel = elementRelation(dayStemEl, dayBranchEl);
+  const dayRelMap: Record<typeof dayRel, { label: string; verse: string; desc: string }> = {
+    gen: {
+      label: '干生支（日主生坐支）',
+      verse: '干生支者多付出，食伤泄秀情意舒。',
+      desc: '日干生助日支，主对家庭或伴侣付出较多，才思外显、表达直率。',
+    },
+    genBy: {
+      label: '支生干（坐支生日主）',
+      verse: '支生干者得护持，印绶相扶根基实。',
+      desc: '日支反生日干，夫妻宫多有包容照应之力，遇事较易得内助与缓冲。',
+    },
+    ctrl: {
+      label: '干克支（日主克坐支）',
+      verse: '干克支者性情刚，日坐财星掌主张。',
+      desc: '日干克制坐支，多主自坐财位、做事有主见，相处宜留余地少强势。',
+    },
+    ctrlBy: {
+      label: '支克干（坐支克日主）',
+      verse: '支克干者压力滋，官杀坐宫须自持。',
+      desc: '日支克制日干，自坐官杀约束，自律与责任感强，但内心易承压。',
+    },
+    same: {
+      label: '干支比和（同气自旺）',
+      verse: '干支比和自坐旺，独立主见少依随。',
+      desc: '日主干支五行同气，独立自主、意志坚定，但婚恋合作须防各执己见。',
+    },
+  };
+  const dayPillarRelation = `${dP.ganZhi}日 · ${dayRelMap[dayRel].label}`;
+
+  // --- 1. 禄神与建禄 / 归禄 / 禄神逢冲穿 ---
+  const luBranch = LU_BRANCH_MAP[dP.stemKey];
+  const luPillars = pillars.filter((p) => p.branchKey === luBranch);
+  if (luPillars.length > 0) {
+    const luKeys = luPillars.map((p) => p.key);
+    const luLabels = luPillars.map((p) => `${PILLAR_LABEL[p.key]}(${p.earthlyBranch})`).join('、');
+    const luHarms = interactions.filter(
+      (i) => i.typeKey === 'branchHarm' && i.pillars.some((pk) => luKeys.includes(pk as PillarKey)),
+    );
+    const luClashes = interactions.filter(
+      (i) => i.typeKey === 'branchClash' && i.pillars.some((pk) => luKeys.includes(pk as PillarKey)),
+    );
+    if (luHarms.length > 0) {
+      pushHit({
+        id: 'lu-harm',
+        title: '禄神逢穿',
+        category: 'interaction',
+        tone: 'caution',
+        trigger: `${luLabels}为日主禄神，原局见地支六穿（${luHarms[0].targets.join('')}相穿）`,
+        verse: '穿倒禄神防损寿，暗伤根基最难防。',
+        interpretation: '盲派以禄为身体与衣食根基，禄神受穿宜多留意劳逸平衡、健康保养与合作防小人。',
+        docTitle: '《传统盲派口诀辑录 · 刑冲穿绝与墓库断诀》',
+        docHref: DOC_CH3,
+      });
+    } else if (luClashes.length > 0) {
+      pushHit({
+        id: 'lu-clash',
+        title: '禄神逢冲',
+        category: 'work',
+        tone: 'caution',
+        trigger: `${luLabels}为日主禄神，原局见地支六冲（${luClashes[0].targets.join('')}相冲）`,
+        verse: '建禄归禄怕见冲，最喜财官顺气通。',
+        interpretation: '禄位逢冲多主奔波变动、不易久居一处，须看大运有无合解护禄。',
+        docTitle: '《传统盲派口诀辑录 · 总纲与宾主做功要诀》',
+        docHref: DOC_CH0,
+      });
+    } else if (luKeys.includes('month') || luKeys.includes('hour') || luKeys.includes('day')) {
+      const kind = luKeys.includes('hour') ? '日禄归时' : luKeys.includes('month') ? '月令建禄' : '日主坐禄';
+      pushHit({
+        id: 'lu-good',
+        title: `${kind}无破`,
+        category: 'work',
+        tone: 'auspicious',
+        trigger: `${luLabels}见日主禄神，且原局无冲无穿`,
+        verse: '禄神临日衣食足，归禄时柱晚年丰。',
+        interpretation: '体神根基稳固，自立自强，若再见财官食伤顺行做功，多主衣食丰足。',
+        docTitle: '《传统盲派口诀辑录 · 神煞与日柱断诀》',
+        docHref: DOC_CH5,
+      });
+    }
+  }
+
+  // --- 2. 羊刃与羊刃驾杀 ---
+  const yangRenPillars = pillars.filter((p) => p.shenSha.some((s) => s.key === 'yangRen'));
+  const qiShaExposed = hasStemGod(pillars, ['qiSha']);
+  if (yangRenPillars.length > 0) {
+    if (qiShaExposed.length > 0) {
+      pushHit({
+        id: 'yangren-jiashe',
+        title: '羊刃驾杀',
+        category: 'work',
+        tone: 'auspicious',
+        trigger: `${yangRenPillars.map((p) => PILLAR_LABEL[p.key]).join('、')}见羊刃，且${qiShaExposed.map((p) => PILLAR_LABEL[p.key]).join('、')}透七杀`,
+        verse: '羊刃驾杀威权显，英雄豪迈敢当先。',
+        interpretation: '刚健与权谋相配，行动力与抗压能力突出，适合在竞争或管理领域担当要职。',
+        docTitle: '《传统盲派口诀辑录 · 总纲与宾主做功要诀》',
+        docHref: DOC_CH0,
+      });
+    } else if (yangRenPillars.some((p) => p.key === 'day')) {
+      pushHit({
+        id: 'day-yangren',
+        title: '日坐羊刃',
+        category: 'marriage',
+        tone: 'caution',
+        trigger: `日支${dP.earthlyBranch}带羊刃临夫妻宫`,
+        verse: '日坐羊刃心性急，夫妻口角莫相煎。',
+        interpretation: '性格果决直爽、不喜受约束，亲密关系中宜放缓语速、避免意气之争。',
+        docTitle: '《传统盲派口诀辑录 · 婚姻与男女命断诀》',
+        docHref: DOC_CH2,
+      });
+    }
+  }
+
+  // --- 3. 食神生财 / 食神制杀 / 枭神夺食 ---
+  const hasShiShen = hasStemGod(pillars, ['shiShen']).length > 0 || hasMainBranchGod(pillars, ['shiShen']).length > 0;
+  const hasPianYin = hasStemGod(pillars, ['pianYin']).length > 0 || hasMainBranchGod(pillars, ['pianYin']).length > 0;
+  const hasCai = hasStemGod(pillars, ['zhengCai', 'pianCai']).length > 0 || hasMainBranchGod(pillars, ['zhengCai', 'pianCai']).length > 0;
+  const hasSha = hasStemGod(pillars, ['qiSha']).length > 0 || hasMainBranchGod(pillars, ['qiSha']).length > 0;
+
+  if (hasShiShen && hasPianYin && !hasCai) {
+    pushHit({
+      id: 'xiao-duoshi',
+      title: '枭神夺食（无财解救）',
+      category: 'tenGod',
+      tone: 'caution',
+      trigger: '原局显见偏印（枭神）与食神，且缺透干/本气财星制枭通关',
+      verse: '最怕枭神来夺食，忽遭困顿少人知。',
+      interpretation: '主思虑偏重或计划易遇突发变数，宜借财星之务实行动破除内耗，重大决策留有备选。',
+      docTitle: '《传统盲派口诀辑录 · 十神与六亲断诀》',
+      docHref: DOC_CH1,
+    });
+  } else if (hasShiShen && hasCai) {
+    pushHit({
+      id: 'shishen-shengcai',
+      title: '食神生财',
+      category: 'work',
+      tone: 'auspicious',
+      trigger: '原局食神与财星相见，气机流通有情',
+      verse: '食神温和福禄厚，食神生财衣食丰。',
+      interpretation: '擅长凭专业技艺、创意口碑或稳健经营生财，属于细水长流、务实积累的做功路径。',
+      docTitle: '《传统盲派口诀辑录 · 总纲与宾主做功要诀》',
+      docHref: DOC_CH0,
+    });
+  }
+
+  if (hasShiShen && hasSha) {
+    pushHit({
+      id: 'shishen-zhisha',
+      title: '食神制杀',
+      category: 'work',
+      tone: 'auspicious',
+      trigger: '原局食神与七杀并见，以柔克刚成做功之势',
+      verse: '食神生财制杀强，七杀有制化为权。',
+      interpretation: '善于用谋略、技术与沟通化解难题压力，遇挑战反能显露才干与担当。',
+      docTitle: '《传统盲派口诀辑录 · 总纲与宾主做功要诀》',
+      docHref: DOC_CH0,
+    });
+  }
+
+  // --- 4. 伤官佩印 / 伤官见官 ---
+  const hasShangGuan = hasStemGod(pillars, ['shangGuan']).length > 0 || hasMainBranchGod(pillars, ['shangGuan']).length > 0;
+  const hasZhengGuan = hasStemGod(pillars, ['zhengGuan']).length > 0 || hasMainBranchGod(pillars, ['zhengGuan']).length > 0;
+  const hasYin = hasStemGod(pillars, ['zhengYin', 'pianYin']).length > 0 || hasMainBranchGod(pillars, ['zhengYin', 'pianYin']).length > 0;
+
+  if (hasShangGuan && hasYin) {
+    pushHit({
+      id: 'shangguan-peiyin',
+      title: '伤官佩印',
+      category: 'work',
+      tone: 'auspicious',
+      trigger: '原局伤官见印星制约护持',
+      verse: '伤官佩印名声远，伤官聪慧傲公卿。',
+      interpretation: '才华锐气得学识修养收敛平衡，利于学术、专业研发、文教与权威资质路线。',
+      docTitle: '《传统盲派口诀辑录 · 十神与六亲断诀》',
+      docHref: DOC_CH1,
+    });
+  } else if (hasShangGuan && hasZhengGuan && !hasCai) {
+    pushHit({
+      id: 'shangguan-jianguan',
+      title: '伤官见官（缺财印通关）',
+      category: 'tenGod',
+      tone: 'caution',
+      trigger: '原局显见伤官与正官交锋，且少财印居中通关',
+      verse: '伤官见官须看印，无印通关口舌频。',
+      interpretation: '思维独立、不喜墨守成规，职场或体制中须注意沟通分寸，以实绩与礼节化解摩擦。',
+      docTitle: '《传统盲派口诀辑录 · 总纲与宾主做功要诀》',
+      docHref: DOC_CH0,
+    });
+  }
+
+  // --- 5. 官杀混杂 / 比劫争财 / 财星坏印 ---
+  if (hasZhengGuan && hasSha) {
+    pushHit({
+      id: 'guansha-hunza',
+      title: '官杀混杂',
+      category: 'tenGod',
+      tone: 'neutral',
+      trigger: '原局正官与七杀并显',
+      verse: '官杀混杂须取清，去留舒配见真章。',
+      interpretation: '目标多元、压力与机会并存，宜聚焦主线方向（合留其一或印化食制），切忌多线分散。',
+      docTitle: '《传统盲派口诀辑录 · 十神与六亲断诀》',
+      docHref: DOC_CH1,
+    });
+  }
+
+  const biJieCount =
+    hasStemGod(pillars, ['biJian', 'jieCai']).length + hasMainBranchGod(pillars, ['biJian', 'jieCai']).length;
+  if (biJieCount >= 3 && hasCai && !hasShiShen && !hasShangGuan) {
+    pushHit({
+      id: 'bijie-zhengcai',
+      title: '比劫重重争财',
+      category: 'tenGod',
+      tone: 'caution',
+      trigger: `原局比劫显见 ${biJieCount} 处且见财星、缺食伤通关`,
+      verse: '比劫成群财无护，一生财帛易分张。',
+      interpretation: '人缘广但易为朋友或合作分利破耗，财务管理宜公私分明，慎做担保或盲目合伙。',
+      docTitle: '《传统盲派口诀辑录 · 十神与六亲断诀》',
+      docHref: DOC_CH1,
+    });
+  }
+
+  // --- 6. 地支六穿（六害） ---
+  const harms = interactions.filter((i) => i.typeKey === 'branchHarm');
+  if (harms.length > 0) {
+    const involvesDay = harms.some((h) => h.pillars.includes('day'));
+    const desc = harms.map((h) => h.targets.join('')).join('、');
+    pushHit({
+      id: 'branch-harm',
+      title: involvesDay ? '六穿入夫妻宫' : '原局见地支六穿',
+      category: 'interaction',
+      tone: 'caution',
+      trigger: `地支构成六穿：${desc}${involvesDay ? '（涉及日支夫妻宫）' : ''}`,
+      verse: involvesDay
+        ? '盲师重穿甚于冲，穿坏夫妻情意凉。'
+        : '盲师重穿甚于冲，暗伤根基最难防；穿去忌神亦做功，细辨宾主莫盲从。',
+      interpretation: involvesDay
+        ? '日支受穿易在亲密关系中积压隐性误会，宜多坦诚沟通、避免冷战与猜忌。'
+        : '六穿代表暗中消耗或突发掣肘，若穿中忌神反成去病，若穿中体神则需防细节疏漏。',
+      docTitle: '《传统盲派口诀辑录 · 刑冲穿绝与墓库断诀》',
+      docHref: DOC_CH3,
+    });
+  }
+
+  // --- 7. 地支六冲与宫位冲动 ---
+  const clashes = interactions.filter((i) => i.typeKey === 'branchClash');
+  if (clashes.length > 0) {
+    const dayClashed = clashes.some((c) => c.pillars.includes('day'));
+    const ymClashed = clashes.some((c) => c.pillars.includes('year') && c.pillars.includes('month'));
+    const desc = clashes.map((c) => c.targets.join('')).join('、');
+    pushHit({
+      id: 'branch-clash',
+      title: dayClashed ? '日支逢冲' : ymClashed ? '年月相冲' : '原局见地支六冲',
+      category: dayClashed ? 'marriage' : 'interaction',
+      tone: 'neutral',
+      trigger: `地支构成六冲：${desc}`,
+      verse: dayClashed
+        ? '最怕日支逢冲克，婚缘波折难久全；原局有冲待合来。'
+        : ymClashed
+          ? '年冲月令离乡井，冲去忌神反为福。'
+          : '冲去忌神反为福，冲破用神祸无穷。',
+      interpretation: dayClashed
+        ? '夫妻宫逢冲主居所或感情节奏易变动，双方各自保留适度空间、遇岁运合解则转稳。'
+        : ymClashed
+          ? '早年生活或发展多离开出生地，向外开拓往往更能打开局面。'
+          : '六冲主动象与变革，冲忌神则去病发越，冲用神则需以合通关化解。',
+      docTitle: '《传统盲派口诀辑录 · 刑冲穿绝与墓库断诀》',
+      docHref: DOC_CH3,
+    });
+  }
+
+  // --- 8. 地支三刑 ---
+  const punishes = interactions.filter((i) => i.typeKey === 'branchPunish');
+  if (punishes.length > 0) {
+    const desc = punishes.map((p) => p.targets.join('')).join('、');
+    pushHit({
+      id: 'branch-punish',
+      title: '原局见地支相刑',
+      category: 'interaction',
+      tone: 'caution',
+      trigger: `地支构成相刑：${desc}`,
+      verse: '有贵解刑化险夷，无制逢岁防病灾。',
+      interpretation: '相刑主内心纠结、规则磨合或劳碌折腾，行事宜重合规守约、戒骄戒躁。',
+      docTitle: '《传统盲派口诀辑录 · 刑冲穿绝与墓库断诀》',
+      docHref: DOC_CH3,
+    });
+  }
+
+  // --- 9. 墓库与开库 ---
+  const tombPillars = pillars.filter((p) => TOMB_BRANCHES.includes(p.branchKey));
+  if (tombPillars.length > 0) {
+    const tombClashed = clashes.some((c) =>
+      c.pillars.some((pk) => tombPillars.some((tp) => tp.key === pk)),
+    );
+    const tombNames = tombPillars.map((p) => `${PILLAR_LABEL[p.key]}${TOMB_ELEMENT[p.branchKey].name}`).join('、');
+    pushHit({
+      id: 'tomb-vault',
+      title: tombClashed ? '四墓库逢冲开库' : '原局带四墓库',
+      category: 'interaction',
+      tone: tombClashed ? 'auspicious' : 'neutral',
+      trigger: `${tombNames}${tombClashed ? '，且原局逢冲开库' : '（原局未冲，待岁运刑冲引动）'}`,
+      verse: tombClashed
+        ? '辰戌丑未四墓冲，库开财官各显功；身弱逢冲库难担，反主破耗与灾殃。'
+        : '墓库不开如锁闭，逢冲逢刑始发扬。',
+      interpretation: tombClashed
+        ? '原局已有冲开墓库之象，身强能担者易在财官积累上见突破，身弱者须先固根本。'
+        : '主善于蓄积与沉淀资源，平时偏内敛，逢岁运刑冲开库之年常有阶段性跃迁。',
+      docTitle: '《传统盲派口诀辑录 · 刑冲穿绝与墓库断诀》',
+      docHref: DOC_CH3,
+    });
+  }
+
+  // --- 10. 伏吟（两柱地支或干支完全相同） ---
+  const fuyinPairs: string[] = [];
+  for (let i = 0; i < pillars.length; i++) {
+    for (let j = i + 1; j < pillars.length; j++) {
+      if (pillars[i].ganZhi === pillars[j].ganZhi) {
+        fuyinPairs.push(`${PILLAR_LABEL[pillars[i].key]}与${PILLAR_LABEL[pillars[j].key]}同见「${pillars[i].ganZhi}」`);
+      }
+    }
+  }
+  if (fuyinPairs.length > 0) {
+    pushHit({
+      id: 'fuyin-natal',
+      title: '原局干支伏吟',
+      category: 'interaction',
+      tone: 'neutral',
+      trigger: fuyinPairs.join('；'),
+      verse: '反吟伏吟泣淋淋，若逢喜用伏吟地，反主重逢双喜临。',
+      interpretation: '伏吟主重复、延续与加深，遇喜用则加倍得力，遇忌神则同一类课题易反复出现。',
+      docTitle: '《传统盲派口诀辑录 · 刑冲穿绝与墓库断诀》',
+      docHref: DOC_CH3,
+    });
+  }
+
+  // --- 11. 四柱纯阳 / 四柱纯阴 ---
+  const allYang = pillars.every(
+    (p) => heavenlyStems[p.stemKey].yinYang === 'yang' && earthlyBranches[p.branchKey].yinYang === 'yang',
+  );
+  const allYin = pillars.every(
+    (p) => heavenlyStems[p.stemKey].yinYang === 'yin' && earthlyBranches[p.branchKey].yinYang === 'yin',
+  );
+  if (allYang || allYin) {
+    pushHit({
+      id: allYang ? 'pure-yang' : 'pure-yin',
+      title: allYang ? '四柱纯阳' : '四柱纯阴',
+      category: 'work',
+      tone: 'neutral',
+      trigger: allYang ? '四柱天干地支八字皆属阳' : '四柱天干地支八字皆属阴',
+      verse: '四柱纯阳心性刚，四柱纯阴意深藏。',
+      interpretation: allYang
+        ? '行事光明磊落、魄力足，但性格偏刚直，处世与婚恋宜多几分柔和包容。'
+        : '心思细腻沉静、耐力与洞察力强，遇事宜适度敞开心扉、避免过度内敛。',
+      docTitle: '《传统盲派口诀辑录 · 总纲与宾主做功要诀》',
+      docHref: DOC_CH0,
+    });
+  }
+
+  // --- 12. 婚姻宫十神与神煞（阴阳差错 / 孤鸾 / 日支空亡 / 坐正财正官） ---
+  const dayMainGod = dP.hiddenStems[0]?.tenGodKey;
+  if (!female && dayMainGod === 'zhengCai') {
+    pushHit({
+      id: 'male-day-zhengcai',
+      title: '男命日坐正财',
+      category: 'marriage',
+      tone: 'auspicious',
+      trigger: `乾造日支${dP.earthlyBranch}本气为正财，妻星得正位`,
+      verse: '日坐正财得内助，贤妻持家百事安。',
+      interpretation: '妻星坐夫妻宫正位，只要原局无重冲穿克，多主配偶务实顾家、情感稳定。',
+      docTitle: '《传统盲派口诀辑录 · 婚姻与男女命断诀》',
+      docHref: DOC_CH2,
+    });
+  } else if (female && dayMainGod === 'zhengGuan') {
+    pushHit({
+      id: 'female-day-zhengguan',
+      title: '女命日坐正官',
+      category: 'marriage',
+      tone: 'auspicious',
+      trigger: `坤造日支${dP.earthlyBranch}本气为正官，夫星得正位`,
+      verse: '日坐正官夫贵显，清纯一位最安稳。',
+      interpretation: '夫星坐夫妻宫正位，择偶重责任与规矩，若无伤官重克，多主家道端稳。',
+      docTitle: '《传统盲派口诀辑录 · 婚姻与男女命断诀》',
+      docHref: DOC_CH2,
+    });
+  }
+
+  const hasYinYangChaCuo = dP.shenSha.some((s) => s.key === 'yinYangChaCuo');
+  const hasGuLuan = dP.shenSha.some((s) => s.key === 'guLuan');
+  if (hasYinYangChaCuo || hasGuLuan) {
+    const names = [hasYinYangChaCuo ? '阴阳差错' : '', hasGuLuan ? '孤鸾煞' : ''].filter(Boolean).join('、');
+    pushHit({
+      id: 'marriage-sha',
+      title: `日柱带${names}`,
+      category: 'marriage',
+      tone: 'caution',
+      trigger: `日柱${dP.ganZhi}临${names}`,
+      verse: '阴阳差错日柱逢，婚前婚后多磨锋；凡遇此等婚姻煞，宜迟婚配莫匆匆。',
+      interpretation: '传统盲派提示婚恋磨合期较长或易与伴侣家境观念有别，重在充分了解、不宜仓促定缘。',
+      docTitle: '《传统盲派口诀辑录 · 婚姻与男女命断诀》',
+      docHref: DOC_CH2,
+    });
+  }
+
+  // --- 13. 魁罡 / 华盖 / 天乙贵人 / 日柱干支关系兜底 ---
+  if (KUI_GANG_GZ.has(dP.ganZhi)) {
+    pushHit({
+      id: 'kuigang-day',
+      title: '日临魁罡',
+      category: 'shensha',
+      tone: 'auspicious',
+      trigger: `日柱为${dP.ganZhi}（四魁罡之一）`,
+      verse: '魁罡四日庚辰戌，壬辰庚戌性刚方；聪明果断掌威权，最忌刑冲与破伤。',
+      interpretation: '性格刚毅果敢、是非分明，颇具决断与统御气度，最宜成势不破、忌刑冲杂乱。',
+      docTitle: '《传统盲派口诀辑录 · 神煞与日柱断诀》',
+      docHref: DOC_CH5,
+    });
+  }
+
+  const tianYiPillars = pillars.filter((p) => p.shenSha.some((s) => s.key === 'tianYiGuiRen'));
+  if (tianYiPillars.length > 0) {
+    pushHit({
+      id: 'tianyi-guiren',
+      title: '天乙贵人入命',
+      category: 'shensha',
+      tone: 'auspicious',
+      trigger: `${tianYiPillars.map((p) => PILLAR_LABEL[p.key]).join('、')}带天乙贵人`,
+      verse: '天乙贵人最尊崇，逢凶化吉贵人逢。',
+      interpretation: '关键节点易遇前辈、师友或外力相助，逢刑冲亦能得一定缓冲化解。',
+      docTitle: '《传统盲派口诀辑录 · 神煞与日柱断诀》',
+      docHref: DOC_CH5,
+    });
+  }
+
+  const huaGaiPillars = pillars.filter((p) => p.shenSha.some((s) => s.key === 'huaGai'));
+  if (huaGaiPillars.length > 0) {
+    pushHit({
+      id: 'huagai-star',
+      title: '华盖临命',
+      category: 'shensha',
+      tone: 'neutral',
+      trigger: `${huaGaiPillars.map((p) => PILLAR_LABEL[p.key]).join('、')}带华盖`,
+      verse: '华盖临命好清静，艺文宗教悟性长。',
+      interpretation: '审美、文史、哲学或专研悟性较佳，喜独处深思，适合深耕专业与精神创作。',
+      docTitle: '《传统盲派口诀辑录 · 神煞与日柱断诀》',
+      docHref: DOC_CH5,
+    });
+  }
+
+  // 始终附带一条日柱干支关系基础诀，确保任何命盘都有明确盲派日柱切入点
+  pushHit({
+    id: `day-rel-${dayRel}`,
+    title: `日柱${dayRelMap[dayRel].label}`,
+    category: 'shensha',
+    tone: 'neutral',
+    trigger: `日柱${dP.ganZhi}：天干${dP.heavenlyStem}（${dP.stemElement}）与地支${dP.earthlyBranch}（${dP.branchElement}）`,
+    verse: dayRelMap[dayRel].verse,
+    interpretation: dayRelMap[dayRel].desc,
+    docTitle: '《传统盲派口诀辑录 · 神煞与日柱断诀》',
+    docHref: DOC_CH5,
+  });
+
+  // 校验一下是否缺显性财官印等提示（不喧宾夺主）
+  void hasAnyGod;
+
+  return {
+    guestHostNote,
+    bodyUseNote,
+    dayPillarRelation,
+    hits,
+  };
+}

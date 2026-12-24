@@ -1,0 +1,258 @@
+/* Shared Rice-Paper Tool Workspace Styles — 与宣纸首页/八字排盘保持完全统一 */
+
+.xt-wrap {
+  width: min(64rem, 100%);
+  margin: 0 auto;
+  padding: clamp(1rem, 2.8vw, 1.85rem) clamp(0.85rem, 2.6vw, 1.4rem) 3rem;
+  color: var(--sl-color-gray-1);
+}
+
+.xt-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.2rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 1px solid var(--xx-border-strong);
+}
+
+.xt-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.xt-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.24rem 0.42rem;
+  border-radius: 0.28rem;
+  background: var(--xx-seal);
+  color: #fffaf4;
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.xt-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.38rem, 2.8vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--sl-color-white);
+}
+
+.xt-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.84rem;
+  color: var(--sl-color-gray-2);
+}
+
+.xt-header-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.xt-card {
+  padding: 1.05rem 1.15rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border-strong);
+  border-radius: 0.8rem;
+  box-shadow: var(--xx-shadow);
+}
+
+.xt-card + .xt-card {
+  margin-top: 0.95rem;
+}
+
+.xt-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.8rem;
+  border-bottom: 1px dashed var(--xx-border-strong);
+}
+
+.xt-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.xt-seg-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  padding: 0.2rem;
+  border-radius: 0.55rem;
+  background: var(--xx-surface-soft);
+  border: 1px solid var(--xx-border);
+}
+
+.xt-seg-btn {
+  padding: 0.34rem 0.78rem;
+  border-radius: 0.4rem;
+  border: none;
+  background: transparent;
+  color: var(--sl-color-gray-2);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.xt-seg-btn.is-active {
+  background: var(--xx-surface);
+  color: var(--xx-seal);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(58, 45, 30, 0.08);
+}
+
+.xt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface);
+  color: var(--sl-color-gray-1);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.xt-btn:hover {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal);
+}
+
+.xt-btn.is-primary {
+  background: var(--xx-seal);
+  border-color: var(--xx-seal);
+  color: #fffaf4;
+}
+
+.xt-btn.is-primary:hover {
+  filter: brightness(1.06);
+  color: #fffaf4;
+}
+
+.xt-btn.is-ghost {
+  background: transparent;
+}
+
+.xt-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.72rem;
+  align-items: end;
+}
+
+.xt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.xt-field label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+}
+
+.xt-field input,
+.xt-field select {
+  height: 2.25rem;
+  padding: 0 0.62rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  font-family: inherit;
+  font-size: 0.86rem;
+}
+
+.xt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  background: var(--xx-surface-soft);
+  color: var(--sl-color-gray-2);
+  border: 1px solid var(--xx-border);
+}
+
+.xt-badge.is-good {
+  background: var(--xx-auspicious-bg);
+  color: var(--xx-auspicious);
+  border-color: color-mix(in srgb, var(--xx-auspicious) 25%, transparent);
+}
+
+.xt-badge.is-warn {
+  background: var(--xx-inauspicious-bg);
+  color: var(--xx-inauspicious);
+  border-color: color-mix(in srgb, var(--xx-inauspicious) 25%, transparent);
+}
+
+.xt-badge.is-gold {
+  background: var(--xx-gold-soft);
+  color: var(--xx-gold);
+  border-color: color-mix(in srgb, var(--xx-gold) 30%, transparent);
+}
+
+.xt-doc-strip {
+  margin-top: 1.15rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.7rem;
+  background: var(--xx-surface-soft);
+  border: 1px solid var(--xx-border);
+  border-left: 3px solid var(--xx-gold);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  font-size: 0.82rem;
+}
+
+.xt-doc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.xt-doc-links a {
+  color: var(--xx-seal);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.xt-doc-links a:hover {
+  text-decoration: underline;
+}
+
+.xt-note {
+  margin-top: 1rem;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--sl-color-gray-3);
+}

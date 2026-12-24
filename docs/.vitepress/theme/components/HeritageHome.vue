@@ -247,8 +247,62 @@ onMounted(() => {
             {{ profile ? '编辑档案' : '填写档案' }}
           </button>
           <a v-if="personalDay" class="hx-link-btn" :href="personalDay.link">查看命盘 →</a>
+          <a class="hx-link-btn" href="/calendar">完整万年历 →</a>
           <button type="button" class="hx-link-btn" @click="copyToday">复制</button>
         </div>
+      </div>
+    </section>
+
+    <section class="hx-tools-section" aria-label="传统术数工具">
+      <div class="hx-section-head">
+        <span class="hx-section-title">术数工具</span>
+        <span class="hx-section-sub">纯前端离线推算 · 联动指南与古籍原文</span>
+      </div>
+      <div class="hx-tools-grid">
+        <a class="hx-tool-card" href="/calendar">
+          <div class="hx-tool-top">
+            <span class="hx-tool-seal">历</span>
+            <span class="hx-entry-arrow" aria-hidden="true">→</span>
+          </div>
+          <span class="hx-tool-title">万年历黄历</span>
+          <span class="hx-tool-desc">节气宜忌 · 十二时辰 · 个人流日</span>
+        </a>
+
+        <a class="hx-tool-card" href="/hehun">
+          <div class="hx-tool-top">
+            <span class="hx-tool-seal">合</span>
+            <span class="hx-entry-arrow" aria-hidden="true">→</span>
+          </div>
+          <span class="hx-tool-title">八字合婚</span>
+          <span class="hx-tool-desc">五行互补 · 夫妻宫 · 双人合盘</span>
+        </a>
+
+        <a class="hx-tool-card" href="/liuyao">
+          <div class="hx-tool-top">
+            <span class="hx-tool-seal">爻</span>
+            <span class="hx-entry-arrow" aria-hidden="true">→</span>
+          </div>
+          <span class="hx-tool-title">六爻纳甲</span>
+          <span class="hx-tool-desc">铜钱摇卦 · 世应伏神 · 联动卜典</span>
+        </a>
+
+        <a class="hx-tool-card" href="/meihua">
+          <div class="hx-tool-top">
+            <span class="hx-tool-seal">梅</span>
+            <span class="hx-entry-arrow" aria-hidden="true">→</span>
+          </div>
+          <span class="hx-tool-title">梅花易数</span>
+          <span class="hx-tool-desc">时间报数测字 · 本互变体用生克</span>
+        </a>
+
+        <a class="hx-tool-card" href="/chenggu">
+          <div class="hx-tool-top">
+            <span class="hx-tool-seal">骨</span>
+            <span class="hx-entry-arrow" aria-hidden="true">→</span>
+          </div>
+          <span class="hx-tool-title">称骨算命</span>
+          <span class="hx-tool-desc">袁天罡民俗歌诀 · 四项骨重浅解</span>
+        </a>
       </div>
     </section>
 

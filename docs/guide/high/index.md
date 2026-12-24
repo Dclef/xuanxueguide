@@ -23,4 +23,5 @@ title: 进阶实操导读
   <a class="xx-link-card" href="/guide/high/013_pinjian"><strong>贫贱凶夭 →</strong></a>
   <a class="xx-link-card" href="/guide/high/014_jibing"><strong>论疾病 →</strong></a>
   <a class="xx-link-card" href="/guide/high/015_xingqing"><strong>论性情 →</strong></a>
+  <a class="xx-link-card" href="/guide/high/016_mangpai"><strong>盲派入门：宾主与做功 →</strong></a>
 </div>
