@@ -379,6 +379,45 @@ body {
   filter: invert(1);
 }
 
+/* Giscus GitHub Discussions comment section */
+.xx-giscus-wrap {
+  margin-top: 2.4rem;
+  padding: 1.3rem 1.35rem 1.15rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-top: 2px solid var(--xx-gold);
+  border-radius: 0.75rem;
+  box-shadow: var(--xx-shadow);
+}
+
+.xx-giscus-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding-bottom: 0.7rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px dashed var(--xx-border);
+}
+
+.xx-giscus-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--vp-c-text-1);
+}
+
+.xx-giscus-sub {
+  font-size: 0.78rem;
+  color: var(--vp-c-text-3);
+}
+
+.xx-giscus-host {
+  min-height: 120px;
+}
+
 /* Hide VitePress default navbar on custom full-bleed / and /paiban pages?
    No — keeping our cohesive custom header OR hiding VPNavBar when layout is custom page!
    Actually using VitePress's native VPNavBar gives consistent search + mobile menu EVERYWHERE,
