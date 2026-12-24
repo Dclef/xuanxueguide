@@ -20,22 +20,48 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出仓库
+      - name: 检出玄学指南仓库
         uses: actions/checkout@v4
+
+      - name: 检出玄学原文仓库
+        uses: actions/checkout@v4
+        with:
+          repository: Dclef/xuanxuedocs
+          ref: main
+          path: _xuanxuedocs
 
       - name: 配置 Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            _xuanxuedocs/package-lock.json
 
-      - name: 安装依赖
+      - name: 安装玄学指南依赖
         run: npm ci
 
-      - name: 构建 VitePress 纯静态站点
+      - name: 安装玄学原文依赖
+        working-directory: _xuanxuedocs
+        run: npm ci
+
+      - name: 构建玄学指南站点
         run: npm run docs:build
 
-      - name: 上传 Pages 构建产物
+      - name: 构建玄学原文站点（/docs/）与 Pagefind 索引
+        working-directory: _xuanxuedocs
+        env:
+          DOCS_BASE: /docs/
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run docs:build
+
+      - name: 合并玄学原文产物至 /docs/
+        run: |
+          rm -rf docs/.vitepress/dist/docs
+          mv _xuanxuedocs/docs/.vitepress/dist docs/.vitepress/dist/docs
+
+      - name: 上传合并后的 Pages 构建产物
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs/.vitepress/dist

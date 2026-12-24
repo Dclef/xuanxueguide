@@ -203,13 +203,13 @@ onMounted(() => {
         <span class="hx-entry-desc">史论起源 · 实操断法 · 流程图</span>
       </a>
 
-      <a class="hx-entry-card" href="https://dclef.com/xuanxuedocs/" target="_blank" rel="noopener noreferrer">
+      <a class="hx-entry-card" href="/docs/" target="_self">
         <span class="hx-entry-top">
           <svg class="hx-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"></path>
             <path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"></path>
           </svg>
-          <span class="hx-entry-arrow" aria-hidden="true">↗</span>
+          <span class="hx-entry-arrow" aria-hidden="true">→</span>
         </span>
         <span class="hx-entry-title">玄学原文</span>
         <span class="hx-entry-desc">山医命相卜经 · 160 余部古籍</span>
