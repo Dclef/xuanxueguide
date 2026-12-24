@@ -3,7 +3,7 @@
 基于 **纯 VitePress 1.6 + Vue 3 + Mermaid** 构建的静态东方命理入门指南，内置仿问真八字专业细盘结构的纯前端 **八字排盘工作台**（`/paiban`）。
 
 - 线上站点：[https://xuanxue.dclef.com](https://xuanxue.dclef.com)
-- 古籍原文：[https://dclef.com/xuanxuedocs/](https://dclef.com/xuanxuedocs/)
+- 古籍原文：[https://xuanxue.dclef.com/docs/](https://xuanxue.dclef.com/docs/)（部署时自动拉取并合并 [Dclef/xuanxuedocs](https://github.com/Dclef/xuanxuedocs)）
 - 排盘引擎：[Dclef/bazi](https://github.com/Dclef/bazi)（MIT，内置于 `docs/.vitepress/theme/lib/bazi/`，已修复 `matchedDaYun.getXiaoYun()` 小运读取）
 
 ## 本地开发与构建

@@ -6,6 +6,7 @@ export default defineConfig({
   description: '简约清净的东方命理史论、实操指南与纯前端专业八字排盘工具',
   base: '/',
   cleanUrls: true,
+  ignoreDeadLinks: [/^\/docs(?:\/|$)/],
   sitemap: {
     hostname: 'https://xuanxue.dclef.com',
   },
@@ -48,7 +49,7 @@ gtag('config', 'G-MTZ658KRPR');`,
       { text: '首页', link: '/' },
       { text: '指南', link: '/guide/', activeMatch: '^/guide/' },
       { text: '排盘', link: '/paiban', activeMatch: '^/paiban' },
-      { text: '原文', link: 'https://dclef.com/xuanxuedocs/' },
+      { text: '原文', link: '/docs/', target: '_self' },
       { text: '赞助', link: '/support' },
     ],
     sidebar: {
