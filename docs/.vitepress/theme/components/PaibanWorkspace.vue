@@ -8,6 +8,7 @@ import {
   lookupTenGodRef,
 } from '../data/bazi-reference';
 import BaziRefModal from './BaziRefModal.vue';
+import ClassicalCaseMatcher from './ClassicalCaseMatcher.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
 import { earthlyBranches, heavenlyStems } from '../lib/bazi/data';
@@ -33,7 +34,7 @@ import {
 
 type InputMode = 'solar' | 'lunar' | 'pillars';
 type GenderCode = 'male' | 'female';
-type ViewTab = 'pro' | 'basic' | 'info';
+type ViewTab = 'pro' | 'basic' | 'cases' | 'info';
 type WxMode = 'score' | 'surface' | 'hidden';
 
 interface HistoryEntry {
@@ -487,6 +488,18 @@ function onSelectQuickRef(term: BaziTermReference) {
   activeRefContext.value = '';
 }
 
+function onApplyClassicalPillars(p: { y: string; m: string; d: string; h: string; label?: string }) {
+  mode.value = 'pillars';
+  pillarYear.value = p.y;
+  pillarMonth.value = p.m;
+  pillarDay.value = p.d;
+  pillarHour.value = p.h;
+  calculate(true);
+  viewTab.value = 'pro';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`已载入${p.label || '古籍命例'}：${p.y} ${p.m} ${p.d} ${p.h}`);
+}
+
 const infoKvPairs = computed<Array<[string, string]>>(() => {
   const c = chart.value;
   if (!c) return [];
@@ -865,6 +878,7 @@ onMounted(() => {
       <nav class="pb-view-tabs" aria-label="排盘视图">
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'pro'" @click="viewTab = 'pro'">专业细盘</button>
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'basic'" @click="viewTab = 'basic'">基本排盘</button>
+        <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'cases'" @click="viewTab = 'cases'">古籍案例</button>
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'info'" @click="viewTab = 'info'">基本信息</button>
       </nav>
 
@@ -1470,6 +1484,18 @@ onMounted(() => {
           </div>
         </div>
       </div>
+
+      <!-- VIEW 4 / Pro Bottom Section: 古籍四柱比对与日时断 -->
+      <ClassicalCaseMatcher
+        v-if="chart.pillarList.length === 4 && (viewTab === 'pro' || viewTab === 'cases')"
+        :year-gz="`${chart.pillarList[0].heavenlyStem}${chart.pillarList[0].earthlyBranch}`"
+        :month-gz="`${chart.pillarList[1].heavenlyStem}${chart.pillarList[1].earthlyBranch}`"
+        :day-gz="`${chart.pillarList[2].heavenlyStem}${chart.pillarList[2].earthlyBranch}`"
+        :hour-gz="`${chart.pillarList[3].heavenlyStem}${chart.pillarList[3].earthlyBranch}`"
+        :compact="viewTab === 'pro'"
+        @open-full="viewTab = 'cases'"
+        @apply-pillars="onApplyClassicalPillars"
+      />
     </template>
 
     <BaziRefModal
