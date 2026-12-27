@@ -3,6 +3,7 @@ import { Solar } from 'lunar-typescript';
 import { computed, onMounted, ref } from 'vue';
 import { bazi } from '../lib/bazi';
 import { heavenlyStems } from '../lib/bazi/data';
+import { fmtGz, fmtWeek, useUiLang } from '../lib/i18n';
 import { EL_SHORT } from '../lib/paiban-helpers';
 
 interface SavedProfile {
@@ -14,6 +15,7 @@ interface SavedProfile {
 }
 
 const PROFILE_KEY = 'xx_user_profile_v1';
+const { isEn, baziLang, lp, tr } = useUiLang();
 
 const profile = ref<SavedProfile | null>(null);
 const modalOpen = ref(false);
@@ -43,6 +45,7 @@ const todayInfo = computed(() => {
   const lunar = solar.getLunar();
   const month = solar.getMonth();
   const day = solar.getDay();
+  const year = solar.getYear();
   const week = solar.getWeekInChinese();
   const lunarStr = `${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`;
   const yearGz = lunar.getYearInGanZhi();
@@ -50,8 +53,19 @@ const todayInfo = computed(() => {
   const dayGz = lunar.getDayInGanZhi();
   const zhi = lunar.getZhiXing();
   const xiu = lunar.getXiu();
-  const yi = lunar.getDayYi().slice(0, 6).join('、') || '诸事平顺';
-  const ji = lunar.getDayJi().slice(0, 6).join('、') || '无特别禁忌';
+  const yi = lunar.getDayYi().slice(0, 6).join('、') || (isEn.value ? 'All auspicious' : '诸事平顺');
+  const ji = lunar.getDayJi().slice(0, 6).join('、') || (isEn.value ? 'None notable' : '无特别禁忌');
+
+  if (isEn.value) {
+    const enDate = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return {
+      title: `${enDate} · Lunar ${lunarStr}`,
+      gzLine: `${fmtWeek(week, true)} · ${fmtGz(yearGz, true)} · ${fmtGz(monthGz, true)} · ${fmtGz(dayGz, true)}`,
+      yi,
+      ji,
+      copyText: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} (${fmtWeek(week, true)}) Lunar ${lunarStr}\n${yearGz} / ${monthGz} / ${dayGz}\nAuspicious (宜): ${yi}\nAvoid (忌): ${ji}`,
+    };
+  }
   return {
     title: `${month} 月 ${day} 日 · ${lunarStr}`,
     gzLine: `周${week} · ${yearGz}年 ${monthGz}月 ${dayGz}日 · ${zhi}日 · ${xiu}宿`,
@@ -71,7 +85,7 @@ const personalDay = computed(() => {
       dateStr: `${p.solarDate} ${p.time}:00`,
       timeIndex: hourToTimeIndex(Number.isFinite(hh) ? hh : 12),
       gender: p.gender,
-      language: 'zh-CN',
+      language: baziLang.value,
       longitude: p.tstEnabled ? p.longitude : undefined,
       config: { trueSolarTime: Boolean(p.tstEnabled) },
     });
@@ -88,7 +102,7 @@ const personalDay = computed(() => {
       elClass: `wx-${elShort}`,
       dailyGz: hs.daily.ganZhi,
       dailyGod: hs.daily.tenGod,
-      link: `/paiban?${query}`,
+      link: `${lp('/paiban')}?${query}`,
     };
   } catch {
     return null;
@@ -118,22 +132,22 @@ function saveProfile() {
   profile.value = next;
   localStorage.setItem(PROFILE_KEY, JSON.stringify(next));
   modalOpen.value = false;
-  showToast('档案已保存');
+  showToast(tr('档案已保存', 'Profile saved'));
 }
 
 function clearProfile() {
   localStorage.removeItem(PROFILE_KEY);
   profile.value = null;
   modalOpen.value = false;
-  showToast('已清除档案');
+  showToast(tr('已清除档案', 'Profile cleared'));
 }
 
 async function copyToday() {
   try {
     await navigator.clipboard.writeText(todayInfo.value.copyText);
-    showToast('已复制今日干支');
+    showToast(tr('已复制今日干支', 'Copied today’s Pillars'));
   } catch {
-    showToast('无法访问剪贴板');
+    showToast(tr('无法访问剪贴板', 'Clipboard unavailable'));
   }
 }
 
@@ -169,17 +183,17 @@ onMounted(() => {
 
       <div class="hx-banner-inner">
         <div class="hx-title-row">
-          <h1 class="hx-title">玄学指南</h1>
-          <span class="hx-seal-vertical" aria-hidden="true">子平</span>
+          <h1 class="hx-title">{{ tr('玄学指南', 'Xuanxue Guide') }}</h1>
+          <span class="hx-seal-vertical" aria-hidden="true">{{ tr('子平', '八字') }}</span>
         </div>
-        <p class="hx-subtitle">命理史论 · 在线排盘 · 经典原文</p>
+        <p class="hx-subtitle">{{ tr('命理史论 · 在线排盘 · 经典原文', 'BaZi Theory · Chart Engine · Classical Texts') }}</p>
       </div>
     </section>
 
     <div class="hx-rule" aria-hidden="true"><span class="hx-diamond"></span></div>
 
-    <section class="hx-entries" aria-label="核心入口">
-      <a class="hx-entry-card" href="/paiban">
+    <section class="hx-entries" :aria-label="tr('核心入口', 'Core sections')">
+      <a class="hx-entry-card" :href="lp('/paiban')">
         <span class="hx-entry-top">
           <svg class="hx-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="2"></rect>
@@ -187,11 +201,11 @@ onMounted(() => {
           </svg>
           <span class="hx-entry-arrow" aria-hidden="true">→</span>
         </span>
-        <span class="hx-entry-title">八字排盘</span>
-        <span class="hx-entry-desc">专业细盘 · 真太阳时 · 大运流年</span>
+        <span class="hx-entry-title">{{ tr('八字排盘', 'BaZi Chart') }}</span>
+        <span class="hx-entry-desc">{{ tr('专业细盘 · 真太阳时 · 大运流年', 'Four Pillars · True Solar Time · Luck Cycles') }}</span>
       </a>
 
-      <a class="hx-entry-card" href="/guide/">
+      <a class="hx-entry-card" :href="lp('/guide/')">
         <span class="hx-entry-top">
           <svg class="hx-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
@@ -199,8 +213,8 @@ onMounted(() => {
           </svg>
           <span class="hx-entry-arrow" aria-hidden="true">→</span>
         </span>
-        <span class="hx-entry-title">阅读指南</span>
-        <span class="hx-entry-desc">史论起源 · 实操断法 · 流程图</span>
+        <span class="hx-entry-title">{{ tr('阅读指南', 'Study Guide') }}</span>
+        <span class="hx-entry-desc">{{ tr('史论起源 · 实操断法 · 流程图', 'Origins · Practical Reading · Flowcharts') }}</span>
       </a>
 
       <a class="hx-entry-card" href="/docs/" target="_self">
@@ -211,12 +225,12 @@ onMounted(() => {
           </svg>
           <span class="hx-entry-arrow" aria-hidden="true">→</span>
         </span>
-        <span class="hx-entry-title">玄学原文</span>
-        <span class="hx-entry-desc">山医命相卜经 · 160 余部古籍</span>
+        <span class="hx-entry-title">{{ tr('玄学原文', 'Classical Texts (ZH)') }}</span>
+        <span class="hx-entry-desc">{{ tr('山医命相卜经 · 160 余部古籍', '160+ archival Chinese classics') }}</span>
       </a>
     </section>
 
-    <section class="hx-today-card" aria-label="今日干支历法">
+    <section class="hx-today-card" :aria-label="tr('今日干支历法', 'Today in Chinese Calendar')">
       <img class="hx-watermark" src="/Bagua.svg" alt="" aria-hidden="true" />
       <div class="hx-today-head">
         <div class="hx-today-big">{{ todayInfo.title }}</div>
@@ -225,11 +239,11 @@ onMounted(() => {
 
       <div class="hx-yiji">
         <div class="hx-yiji-item">
-          <span class="hx-yiji-badge is-yi">宜</span>
+          <span class="hx-yiji-badge is-yi">{{ tr('宜', '宜') }}</span>
           <span class="hx-yiji-text">{{ todayInfo.yi }}</span>
         </div>
         <div class="hx-yiji-item">
-          <span class="hx-yiji-badge is-ji">忌</span>
+          <span class="hx-yiji-badge is-ji">{{ tr('忌', '忌') }}</span>
           <span class="hx-yiji-text">{{ todayInfo.ji }}</span>
         </div>
       </div>
@@ -238,70 +252,70 @@ onMounted(() => {
         <div class="hx-personal-line">
           <template v-if="personalDay">
             <span :class="personalDay.elClass">{{ personalDay.chineseDate }}</span>
-            · 个人流日 <strong>{{ personalDay.dailyGz }}（{{ personalDay.dailyGod }}）</strong>
+            · {{ tr('个人流日', 'Day Pillar') }} <strong>{{ personalDay.dailyGz }} ({{ personalDay.dailyGod }})</strong>
           </template>
-          <template v-else>填写出生档案后可显示个人流日</template>
+          <template v-else>{{ tr('填写出生档案后可显示个人流日', 'Save a birth profile to view your daily Ten God transit') }}</template>
         </div>
         <div class="hx-today-links">
           <button type="button" class="hx-link-btn" @click="openModal">
-            {{ profile ? '编辑档案' : '填写档案' }}
+            {{ profile ? tr('编辑档案', 'Edit Profile') : tr('填写档案', 'Set Profile') }}
           </button>
-          <a v-if="personalDay" class="hx-link-btn" :href="personalDay.link">查看命盘 →</a>
-          <a class="hx-link-btn" href="/calendar">完整万年历 →</a>
-          <button type="button" class="hx-link-btn" @click="copyToday">复制</button>
+          <a v-if="personalDay" class="hx-link-btn" :href="personalDay.link">{{ tr('查看命盘 →', 'View Chart →') }}</a>
+          <a class="hx-link-btn" :href="lp('/calendar')">{{ tr('完整万年历 →', 'Calendar →') }}</a>
+          <button type="button" class="hx-link-btn" @click="copyToday">{{ tr('复制', 'Copy') }}</button>
         </div>
       </div>
     </section>
 
-    <section class="hx-tools-section" aria-label="传统术数工具">
+    <section class="hx-tools-section" :aria-label="tr('传统术数工具', 'Classical Tools')">
       <div class="hx-section-head">
-        <span class="hx-section-title">术数工具</span>
-        <span class="hx-section-sub">纯前端离线推算 · 联动指南与古籍原文</span>
+        <span class="hx-section-title">{{ tr('术数工具', 'Divination & Tools') }}</span>
+        <span class="hx-section-sub">{{ tr('纯前端离线推算 · 联动指南与古籍原文', 'Runs locally in browser · no data uploaded') }}</span>
       </div>
       <div class="hx-tools-grid">
-        <a class="hx-tool-card" href="/calendar">
+        <a class="hx-tool-card" :href="lp('/calendar')">
           <div class="hx-tool-top">
             <span class="hx-tool-seal">历</span>
             <span class="hx-entry-arrow" aria-hidden="true">→</span>
           </div>
-          <span class="hx-tool-title">万年历黄历</span>
-          <span class="hx-tool-desc">节气宜忌 · 十二时辰 · 个人流日</span>
+          <span class="hx-tool-title">{{ tr('万年历黄历', 'Perpetual Calendar') }}</span>
+          <span class="hx-tool-desc">{{ tr('节气宜忌 · 十二时辰 · 个人流日', 'Solar terms · 12 hours · daily transit') }}</span>
         </a>
 
-        <a class="hx-tool-card" href="/hehun">
+        <a class="hx-tool-card" :href="lp('/hehun')">
           <div class="hx-tool-top">
             <span class="hx-tool-seal">合</span>
             <span class="hx-entry-arrow" aria-hidden="true">→</span>
           </div>
-          <span class="hx-tool-title">八字合婚</span>
-          <span class="hx-tool-desc">五行互补 · 夫妻宫 · 双人合盘</span>
+          <span class="hx-tool-title">{{ tr('八字合婚', 'BaZi Synastry') }}</span>
+          <span class="hx-tool-desc">{{ tr('五行互补 · 夫妻宫 · 双人合盘', 'Elements · spouse palace · dual chart') }}</span>
         </a>
 
-        <a class="hx-tool-card" href="/liuyao">
+        <a class="hx-tool-card" :href="lp('/liuyao')">
           <div class="hx-tool-top">
             <span class="hx-tool-seal">爻</span>
             <span class="hx-entry-arrow" aria-hidden="true">→</span>
           </div>
-          <span class="hx-tool-title">六爻纳甲</span>
-          <span class="hx-tool-desc">铜钱摇卦 · 世应伏神 · 联动卜典</span>
+          <span class="hx-tool-title">{{ tr('六爻纳甲', 'LiuYao Najia') }}</span>
+          <span class="hx-tool-desc">{{ tr('铜钱摇卦 · 世应伏神 · 联动卜典', '3-coin cast · Six Gods & Relatives') }}</span>
         </a>
 
-        <a class="hx-tool-card" href="/meihua">
+        <a class="hx-tool-card" :href="lp('/meihua')">
           <div class="hx-tool-top">
             <span class="hx-tool-seal">梅</span>
             <span class="hx-entry-arrow" aria-hidden="true">→</span>
           </div>
-          <span class="hx-tool-title">梅花易数</span>
-          <span class="hx-tool-desc">时间报数测字 · 本互变体用生克</span>
+          <span class="hx-tool-title">{{ tr('梅花易数', 'MeiHua YiShu') }}</span>
+          <span class="hx-tool-desc">{{ tr('时间报数测字 · 本互变体用生克', 'Time/number/text · Ti-Yong analysis') }}</span>
         </a>
 
-        <a class="hx-tool-card" href="/chenggu">
+        <a class="hx-tool-card" :href="lp('/chenggu')">
           <div class="hx-tool-top">
             <span class="hx-tool-seal">骨</span>
             <span class="hx-entry-arrow" aria-hidden="true">→</span>
           </div>
-          <span class="hx-tool-title">称骨算命</span>
-          <span class="hx-tool-desc">袁天罡民俗歌诀 · 四项骨重浅解</span>
+          <span class="hx-tool-title">{{ tr('称骨算命', 'Bone Weight') }}</span>
+          <span class="hx-tool-desc">{{ tr('袁天罡民俗歌诀 · 四项骨重浅解', 'ChengGu verses & plain gloss') }}</span>
         </a>
       </div>
     </section>
@@ -315,28 +329,28 @@ onMounted(() => {
       @click.self="modalOpen = false"
     >
       <form class="hx-modal" @submit.prevent="saveProfile">
-        <h2 id="hx-m-title">我的命造档案</h2>
+        <h2 id="hx-m-title">{{ tr('我的命造档案', 'My Birth Profile') }}</h2>
         <div class="hx-form-grid">
           <div class="hx-field">
-            <label for="hx-m-gender">性别</label>
+            <label for="hx-m-gender">{{ tr('性别', 'Gender') }}</label>
             <select id="hx-m-gender" v-model="formGender">
-              <option value="male">乾造（男）</option>
-              <option value="female">坤造（女）</option>
+              <option value="male">{{ tr('乾造（男）', 'Male (乾造)') }}</option>
+              <option value="female">{{ tr('坤造（女）', 'Female (坤造)') }}</option>
             </select>
           </div>
           <div class="hx-field">
-            <label for="hx-m-date">公历出生日期</label>
+            <label for="hx-m-date">{{ tr('公历出生日期', 'Birth Date (Solar)') }}</label>
             <input type="date" id="hx-m-date" v-model="formDate" min="1901-01-01" max="2099-12-31" required />
           </div>
           <div class="hx-field">
-            <label for="hx-m-time">出生时间</label>
+            <label for="hx-m-time">{{ tr('出生时间', 'Birth Time') }}</label>
             <input type="time" id="hx-m-time" v-model="formTime" required />
           </div>
         </div>
         <div class="hx-modal-actions">
-          <button type="button" class="hx-pill-btn" @click="clearProfile">清除</button>
-          <button type="button" class="hx-pill-btn" @click="modalOpen = false">取消</button>
-          <button type="submit" class="hx-pill-btn is-solid">保存</button>
+          <button type="button" class="hx-pill-btn" @click="clearProfile">{{ tr('清除', 'Clear') }}</button>
+          <button type="button" class="hx-pill-btn" @click="modalOpen = false">{{ tr('取消', 'Cancel') }}</button>
+          <button type="submit" class="hx-pill-btn is-solid">{{ tr('保存', 'Save') }}</button>
         </div>
       </form>
     </div>

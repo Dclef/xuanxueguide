@@ -3,6 +3,7 @@ import { Lunar, Solar } from 'lunar-typescript';
 import { computed, onMounted, ref } from 'vue';
 import { bazi } from '../lib/bazi';
 import { TRIPLE_COMBINES, earthlyBranches } from '../lib/bazi/data';
+import { fmtGz, fmtWeek, useUiLang } from '../lib/i18n';
 
 interface SavedProfile {
   solarDate: string;
@@ -26,7 +27,8 @@ interface DayCell {
 }
 
 const PROFILE_KEY = 'xx_user_profile_v1';
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
+const { isEn, baziLang, lp, tr } = useUiLang();
+const WEEKDAYS = computed(() => (isEn.value ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['一', '二', '三', '四', '五', '六', '日']));
 
 const now = new Date();
 const viewYear = ref(now.getFullYear());
@@ -116,19 +118,23 @@ const selectedDetail = computed(() => {
 
   return {
     ymd: selectedYmd.value,
-    solarTitle: `${y} 年 ${m} 月 ${d} 日`,
-    week: `星期${solar.getWeekInChinese()}`,
-    xingZuo: `${solar.getXingZuo()}座`,
-    lunarTitle: `农历 ${lunar.getYearInChinese()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
-    yearGz: `${lunar.getYearInGanZhi()}年（${lunar.getYearShengXiao()}）`,
-    monthGz: `${lunar.getMonthInGanZhi()}月`,
-    dayGz: `${lunar.getDayInGanZhi()}日`,
+    solarTitle: isEn.value
+      ? new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+      : `${y} 年 ${m} 月 ${d} 日`,
+    week: fmtWeek(solar.getWeekInChinese(), isEn.value),
+    xingZuo: isEn.value ? `${solar.getXingZuo()} (星座)` : `${solar.getXingZuo()}座`,
+    lunarTitle: isEn.value
+      ? `Lunar ${lunar.getYearInChinese()} · ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`
+      : `农历 ${lunar.getYearInChinese()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
+    yearGz: isEn.value ? `${fmtGz(lunar.getYearInGanZhi(), true)} (${lunar.getYearShengXiao()})` : `${lunar.getYearInGanZhi()}年（${lunar.getYearShengXiao()}）`,
+    monthGz: isEn.value ? fmtGz(lunar.getMonthInGanZhi(), true) : `${lunar.getMonthInGanZhi()}月`,
+    dayGz: isEn.value ? fmtGz(lunar.getDayInGanZhi(), true) : `${lunar.getDayInGanZhi()}日`,
     dayNaYin: lunar.getDayNaYin(),
-    zhiXing: `${lunar.getZhiXing()}执位`,
-    tianShen: `${lunar.getDayTianShen()}（${lunar.getDayTianShenType()} · ${lunar.getDayTianShenLuck()}）`,
+    zhiXing: isEn.value ? `${lunar.getZhiXing()} Day (执位)` : `${lunar.getZhiXing()}执位`,
+    tianShen: `${lunar.getDayTianShen()} · ${lunar.getDayTianShenLuck()}`,
     tianShenLuck: lunar.getDayTianShenLuck(),
-    xiu: `${lunar.getXiu()}${lunar.getZheng()}${lunar.getAnimal()}（${lunar.getXiuLuck()}）`,
-    chongSha: `冲${lunar.getDayChongDesc()} · 煞${lunar.getDaySha()}`,
+    xiu: `${lunar.getXiu()}${lunar.getZheng()}${lunar.getAnimal()} (${lunar.getXiuLuck()})`,
+    chongSha: isEn.value ? `Clash ${lunar.getDayChongDesc()} · Sha ${lunar.getDaySha()}` : `冲${lunar.getDayChongDesc()} · 煞${lunar.getDaySha()}`,
     pengZu: `${lunar.getPengZuGan()}；${lunar.getPengZuZhi()}`,
     taiShen: lunar.getDayPositionTai(),
     caiShen: lunar.getDayPositionCaiDesc(),
@@ -140,8 +146,8 @@ const selectedDetail = computed(() => {
     jiShen: lunar.getDayJiShen(),
     xiongSha: lunar.getDayXiongSha(),
     jieQi: lunar.getJieQi(),
-    prevJieQi: `${lunar.getPrevJieQi(true).getName()}（${lunar.getPrevJieQi(true).getSolar().toYmd()}）`,
-    nextJieQi: `${lunar.getNextJieQi(true).getName()}（${lunar.getNextJieQi(true).getSolar().toYmd()}）`,
+    prevJieQi: `${lunar.getPrevJieQi(true).getName()} (${lunar.getPrevJieQi(true).getSolar().toYmd()})`,
+    nextJieQi: `${lunar.getNextJieQi(true).getName()} (${lunar.getNextJieQi(true).getSolar().toYmd()})`,
     times,
   };
 });
@@ -162,7 +168,7 @@ const personalTransit = computed(() => {
       dateStr: `${p.solarDate} ${p.time}:00`,
       timeIndex: hourToTimeIndex(Number.isFinite(hh) ? hh : 12),
       gender: p.gender,
-      language: 'zh-CN',
+      language: baziLang.value,
       longitude: p.tstEnabled ? p.longitude : undefined,
       config: { trueSolarTime: Boolean(p.tstEnabled) },
     });
@@ -175,20 +181,20 @@ const personalTransit = computed(() => {
       TRIPLE_COMBINES.some(
         (tc) => tc.branches.includes(natalDayBranchKey) && tc.branches.includes(dailyBranchKey),
       );
-    let dayBranchRel = '平稳无刑冲';
-    if (natalDayBranch.sixCombine.branch === dailyBranchKey) dayBranchRel = '与日支六合（气机顺遂）';
-    else if (natalDayBranch.clash === dailyBranchKey) dayBranchRel = '与日支六冲（防变动急躁）';
-    else if (natalDayBranch.harm === dailyBranchKey) dayBranchRel = '与日支六穿（沟通宜留白）';
-    else if (isTriple) dayBranchRel = '与日支半合（助力增强）';
+    let dayBranchRel = tr('平稳无刑冲', 'Steady (no clash or combine)');
+    if (natalDayBranch.sixCombine.branch === dailyBranchKey) dayBranchRel = tr('与日支六合（气机顺遂）', 'Six-Combine with Day Branch (harmonious)');
+    else if (natalDayBranch.clash === dailyBranchKey) dayBranchRel = tr('与日支六冲（防变动急躁）', 'Six-Clash with Day Branch (expect shifts)');
+    else if (natalDayBranch.harm === dailyBranchKey) dayBranchRel = tr('与日支六穿（沟通宜留白）', 'Six-Harm with Day Branch (mind communication)');
+    else if (isTriple) dayBranchRel = tr('与日支半合（助力增强）', 'Half-Combine with Day Branch (supportive)');
 
     return {
       natal: chart.chineseDate,
-      dayMaster: `${chart.dayMaster}${chart.dayMasterElement}（${chart.fiveElements.strength}）`,
+      dayMaster: `${chart.dayMaster}${chart.dayMasterElement} (${chart.fiveElements.strength})`,
       dailyGz: horo.daily.ganZhi,
       dailyGod: horo.daily.tenGod,
       monthlyGz: horo.monthly.ganZhi,
       dayBranchRel,
-      paibanLink: `/paiban?solar=${encodeURIComponent(p.solarDate)}&time=${encodeURIComponent(p.time)}&gender=${p.gender}`,
+      paibanLink: `${lp('/paiban')}?solar=${encodeURIComponent(p.solarDate)}&time=${encodeURIComponent(p.time)}&gender=${p.gender}`,
     };
   } catch {
     return null;
@@ -232,7 +238,9 @@ function runConvert() {
       const [y, m, d] = parseYmd(convSolar.value);
       const solar = Solar.fromYmd(y, m, d);
       const lunar = solar.getLunar();
-      convResult.value = `公历 ${solar.toYmd()} 对应农历 ${lunar.getYearInChinese()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}（${lunar.getYearInGanZhi()}年 ${lunar.getMonthInGanZhi()}月 ${lunar.getDayInGanZhi()}日）`;
+      convResult.value = isEn.value
+        ? `Solar ${solar.toYmd()} = Lunar ${lunar.getYearInChinese()} ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()} (${fmtGz(lunar.getYearInGanZhi(), true)} / ${fmtGz(lunar.getMonthInGanZhi(), true)} / ${fmtGz(lunar.getDayInGanZhi(), true)})`
+        : `公历 ${solar.toYmd()} 对应农历 ${lunar.getYearInChinese()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}（${lunar.getYearInGanZhi()}年 ${lunar.getMonthInGanZhi()}月 ${lunar.getDayInGanZhi()}日）`;
       selectedYmd.value = solar.toYmd();
       viewYear.value = y;
       viewMonth.value = m;
@@ -240,13 +248,17 @@ function runConvert() {
       const mVal = convLunarLeap.value ? -Math.abs(convLunarMonth.value) : Math.abs(convLunarMonth.value);
       const lunar = Lunar.fromYmd(convLunarYear.value, mVal, convLunarDay.value);
       const solar = lunar.getSolar();
-      convResult.value = `农历 ${lunar.getYearInChinese()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()} 对应公历 ${solar.toYmd()}（星期${solar.getWeekInChinese()}）`;
+      convResult.value = isEn.value
+        ? `Lunar ${lunar.getYearInChinese()} ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()} = Solar ${solar.toYmd()} (${fmtWeek(solar.getWeekInChinese(), true)})`
+        : `农历 ${lunar.getYearInChinese()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()} 对应公历 ${solar.toYmd()}（星期${solar.getWeekInChinese()}）`;
       selectedYmd.value = solar.toYmd();
       viewYear.value = solar.getYear();
       viewMonth.value = solar.getMonth();
     }
   } catch (err) {
-    convResult.value = `日期转换失败，请检查输入的年月与闰月是否存在（${err instanceof Error ? err.message : '无效日期'}）`;
+    convResult.value = isEn.value
+      ? `Conversion failed — verify the date and leap month (${err instanceof Error ? err.message : 'invalid date'})`
+      : `日期转换失败，请检查输入的年月与闰月是否存在（${err instanceof Error ? err.message : '无效日期'}）`;
   }
 }
 
@@ -276,37 +288,37 @@ onMounted(() => {
     <header class="xt-header">
       <div>
         <div class="xt-title-row">
-          <span class="xt-seal">历法</span>
-          <h1 class="xt-title">万年历与每日黄历</h1>
+          <span class="xt-seal">{{ tr('历法', '历') }}</span>
+          <h1 class="xt-title">{{ tr('万年历与每日黄历', 'Perpetual Calendar & Almanac') }}</h1>
         </div>
-        <p class="xt-subtitle">干支历法 · 二十四节气 · 十二时辰吉凶 · 结合个人生辰流日</p>
+        <p class="xt-subtitle">{{ tr('干支历法 · 二十四节气 · 十二时辰吉凶 · 结合个人生辰流日', 'Stem-Branch calendar · 24 solar terms · 12 double-hours · personal transit') }}</p>
       </div>
       <div class="xt-header-links">
-        <a class="xt-btn" href="/paiban">八字排盘 →</a>
-        <a class="xt-btn" href="/hehun">八字合婚 →</a>
+        <a class="xt-btn" :href="lp('/paiban')">{{ tr('八字排盘 →', 'BaZi Chart →') }}</a>
+        <a class="xt-btn" :href="lp('/hehun')">{{ tr('八字合婚 →', 'Synastry →') }}</a>
       </div>
     </header>
 
     <div class="cal-layout">
       <!-- 左侧：月历网格 -->
-      <section class="xt-card cal-grid-card" aria-label="万年历月历">
+      <section class="xt-card cal-grid-card" :aria-label="tr('万年历月历', 'Monthly calendar')">
         <div class="cal-toolbar">
           <div class="cal-nav-btns">
-            <button type="button" class="xt-btn cal-arrow-btn" aria-label="上月" @click="prevMonth">‹</button>
+            <button type="button" class="xt-btn cal-arrow-btn" :aria-label="tr('上月', 'Previous month')" @click="prevMonth">‹</button>
             <div class="cal-ym-pick">
-              <input v-model.number="viewYear" type="number" min="1900" max="2100" aria-label="年份" />
-              <span>年</span>
-              <select v-model.number="viewMonth" aria-label="月份">
-                <option v-for="m in 12" :key="m" :value="m">{{ m }} 月</option>
+              <input v-model.number="viewYear" type="number" min="1900" max="2100" :aria-label="tr('年份', 'Year')" />
+              <span>{{ tr('年', '/') }}</span>
+              <select v-model.number="viewMonth" :aria-label="tr('月份', 'Month')">
+                <option v-for="m in 12" :key="m" :value="m">{{ isEn ? m : `${m} 月` }}</option>
               </select>
             </div>
-            <button type="button" class="xt-btn cal-arrow-btn" aria-label="下月" @click="nextMonth">›</button>
+            <button type="button" class="xt-btn cal-arrow-btn" :aria-label="tr('下月', 'Next month')" @click="nextMonth">›</button>
           </div>
-          <button type="button" class="xt-btn is-primary cal-today-btn" @click="goToday">今</button>
+          <button type="button" class="xt-btn is-primary cal-today-btn" @click="goToday">{{ tr('今', 'Today') }}</button>
         </div>
 
         <div class="cal-weekdays">
-          <span v-for="w in WEEKDAYS" :key="w" :class="{ 'is-wk': w === '六' || w === '日' }">周{{ w }}</span>
+          <span v-for="(w, wi) in WEEKDAYS" :key="w" :class="{ 'is-wk': wi >= 5 }">{{ isEn ? w : `周${w}` }}</span>
         </div>
 
         <div class="cal-days">
@@ -332,19 +344,19 @@ onMounted(() => {
         </div>
 
         <div class="cal-jieqi-bar">
-          <span>上一节气：<strong>{{ selectedDetail.prevJieQi }}</strong></span>
-          <span>下一节气：<strong>{{ selectedDetail.nextJieQi }}</strong></span>
+          <span>{{ tr('上一节气：', 'Prev term: ') }}<strong>{{ selectedDetail.prevJieQi }}</strong></span>
+          <span>{{ tr('下一节气：', 'Next term: ') }}<strong>{{ selectedDetail.nextJieQi }}</strong></span>
         </div>
       </section>
 
       <!-- 右侧：选中日期黄历详情 -->
-      <section class="xt-card cal-detail-card" aria-label="当日黄历详情">
+      <section class="xt-card cal-detail-card" :aria-label="tr('当日黄历详情', 'Daily almanac')">
         <div class="cal-hero">
           <div>
             <div class="cal-hero-date">{{ selectedDetail.solarTitle }} · {{ selectedDetail.week }}</div>
             <div class="cal-hero-lunar">{{ selectedDetail.lunarTitle }} · {{ selectedDetail.xingZuo }}</div>
             <div class="cal-hero-gz">
-              {{ selectedDetail.yearGz }} · {{ selectedDetail.monthGz }} · <strong>{{ selectedDetail.dayGz }}</strong>（{{ selectedDetail.dayNaYin }}）
+              {{ selectedDetail.yearGz }} · {{ selectedDetail.monthGz }} · <strong>{{ selectedDetail.dayGz }}</strong> ({{ selectedDetail.dayNaYin }})
             </div>
           </div>
           <div class="cal-hero-badges">
@@ -359,22 +371,22 @@ onMounted(() => {
         <div class="cal-personal-box">
           <template v-if="personalTransit">
             <div class="cal-p-top">
-              <strong>个人流日联动</strong>
-              <a :href="personalTransit.paibanLink">查看命盘 →</a>
+              <strong>{{ tr('个人流日联动', 'Personal Daily Transit') }}</strong>
+              <a :href="personalTransit.paibanLink">{{ tr('查看命盘 →', 'View Chart →') }}</a>
             </div>
             <p class="cal-p-line">
-              本命 <code>{{ personalTransit.natal }}</code>（{{ personalTransit.dayMaster }}）
+              {{ tr('本命', 'Natal') }} <code>{{ personalTransit.natal }}</code> ({{ personalTransit.dayMaster }})
             </p>
             <p class="cal-p-line">
-              当日流日 <strong>{{ personalTransit.dailyGz }}（{{ personalTransit.dailyGod }}）</strong> · {{ personalTransit.dayBranchRel }}
+              {{ tr('当日流日', 'Day Transit') }} <strong>{{ personalTransit.dailyGz }} ({{ personalTransit.dailyGod }})</strong> · {{ personalTransit.dayBranchRel }}
             </p>
           </template>
           <template v-else>
             <div class="cal-p-top">
-              <strong>个人流日联动</strong>
-              <a href="/paiban">去排盘设为档案 →</a>
+              <strong>{{ tr('个人流日联动', 'Personal Daily Transit') }}</strong>
+              <a :href="lp('/paiban')">{{ tr('去排盘设为档案 →', 'Set Profile in BaZi Chart →') }}</a>
             </div>
-            <p class="cal-p-line">保存出生档案后，此处自动显示当日流日十神与日支冲合。</p>
+            <p class="cal-p-line">{{ tr('保存出生档案后，此处自动显示当日流日十神与日支冲合。', 'Save your birth profile to display daily Ten God transits and Day Branch interactions.') }}</p>
           </template>
         </div>
 
@@ -382,39 +394,39 @@ onMounted(() => {
         <div class="cal-yiji">
           <div class="cal-yiji-row">
             <span class="hx-yiji-badge is-yi">宜</span>
-            <span>{{ selectedDetail.yi.join('、') || '诸事平顺' }}</span>
+            <span>{{ selectedDetail.yi.join('、') || tr('诸事平顺', 'All auspicious') }}</span>
           </div>
           <div class="cal-yiji-row">
             <span class="hx-yiji-badge is-ji">忌</span>
-            <span>{{ selectedDetail.ji.join('、') || '无特别禁忌' }}</span>
+            <span>{{ selectedDetail.ji.join('、') || tr('无特别禁忌', 'None notable') }}</span>
           </div>
         </div>
 
         <!-- 关键黄历要素（极简无框分隔） -->
         <div class="cal-meta-grid">
-          <div class="cal-meta-item"><span>冲煞</span><strong>{{ selectedDetail.chongSha }}</strong></div>
-          <div class="cal-meta-item"><span>二十八宿</span><strong>{{ selectedDetail.xiu }}</strong></div>
-          <div class="cal-meta-item"><span>财 / 喜 / 福神</span><strong>{{ selectedDetail.caiShen }} · {{ selectedDetail.xiShen }} · {{ selectedDetail.fuShen }}</strong></div>
-          <div class="cal-meta-item"><span>胎神占方</span><strong>{{ selectedDetail.taiShen }}</strong></div>
+          <div class="cal-meta-item"><span>{{ tr('冲煞', 'Clash & Sha') }}</span><strong>{{ selectedDetail.chongSha }}</strong></div>
+          <div class="cal-meta-item"><span>{{ tr('二十八宿', '28 Mansions') }}</span><strong>{{ selectedDetail.xiu }}</strong></div>
+          <div class="cal-meta-item"><span>{{ tr('财 / 喜 / 福神', 'Wealth / Joy / Fortune') }}</span><strong>{{ selectedDetail.caiShen }} · {{ selectedDetail.xiShen }} · {{ selectedDetail.fuShen }}</strong></div>
+          <div class="cal-meta-item"><span>{{ tr('胎神占方', 'Fetal Deity') }}</span><strong>{{ selectedDetail.taiShen }}</strong></div>
         </div>
 
         <details class="xt-disclosure">
-          <summary>彭祖百忌与吉神凶煞</summary>
+          <summary>{{ tr('彭祖百忌与吉神凶煞', 'PengZu Taboos & Day Spirits (ZH)') }}</summary>
           <div class="xt-disclosure-body cal-meta-grid" style="margin-top:0.25rem">
-            <div class="cal-meta-item is-full"><span>彭祖百忌</span><strong>{{ selectedDetail.pengZu }}</strong></div>
-            <div class="cal-meta-item is-full"><span>吉神宜趋</span><strong>{{ selectedDetail.jiShen.join('、') || '无' }}</strong></div>
-            <div class="cal-meta-item is-full"><span>凶煞宜忌</span><strong>{{ selectedDetail.xiongSha.join('、') || '无' }}</strong></div>
+            <div class="cal-meta-item is-full"><span>{{ tr('彭祖百忌', 'PengZu Taboos') }}</span><strong>{{ selectedDetail.pengZu }}</strong></div>
+            <div class="cal-meta-item is-full"><span>{{ tr('吉神宜趋', 'Auspicious Spirits') }}</span><strong>{{ selectedDetail.jiShen.join('、') || '—' }}</strong></div>
+            <div class="cal-meta-item is-full"><span>{{ tr('凶煞宜忌', 'Unfavorable Spirits') }}</span><strong>{{ selectedDetail.xiongSha.join('、') || '—' }}</strong></div>
           </div>
         </details>
       </section>
     </div>
 
     <!-- 下方工具区：分页签切换，杜绝垂直堆叠 -->
-    <section class="xt-card cal-lower-card" aria-label="时辰吉凶与日期换算">
+    <section class="xt-card cal-lower-card" :aria-label="tr('时辰吉凶与日期换算', 'Hours & Date Converter')">
       <div class="xt-card-head">
-        <div class="xt-seg-group" role="tablist" aria-label="历法附表切换">
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': lowerTab === 'hours' }" @click="lowerTab = 'hours'">十二时辰吉凶</button>
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': lowerTab === 'convert' }" @click="lowerTab = 'convert'">公历 ⇄ 农历换算</button>
+        <div class="xt-seg-group" role="tablist" :aria-label="tr('历法附表切换', 'Calendar views')">
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': lowerTab === 'hours' }" @click="lowerTab = 'hours'">{{ tr('十二时辰吉凶', '12 Double-Hours') }}</button>
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': lowerTab === 'convert' }" @click="lowerTab = 'convert'">{{ tr('公历 ⇄ 农历换算', 'Solar ⇄ Lunar') }}</button>
         </div>
         <span v-if="lowerTab === 'hours'" class="cal-lower-date">{{ selectedDetail.ymd }}</span>
       </div>
@@ -422,54 +434,54 @@ onMounted(() => {
       <div v-if="lowerTab === 'hours'" class="cal-hours-grid">
         <div v-for="t in selectedDetail.times" :key="t.gz" class="cal-hour-cell">
           <div class="cal-hour-top">
-            <strong>{{ t.zhi }}时 · {{ t.gz }}</strong>
-            <span class="cal-luck-tag" :class="t.luck === '吉' ? 'is-good' : 'is-warn'">{{ t.luck }}</span>
+            <strong>{{ t.zhi }} · {{ isEn ? fmtGz(t.gz, true) : t.gz }}</strong>
+            <span class="cal-luck-tag" :class="t.luck === '吉' ? 'is-good' : 'is-warn'">{{ isEn ? (t.luck === '吉' ? '吉' : '凶') : t.luck }}</span>
           </div>
           <div class="cal-hour-range">{{ t.range }} · {{ t.tianShen }}</div>
-          <div class="cal-hour-yi">宜：{{ t.yi }}</div>
+          <div class="cal-hour-yi">{{ tr('宜：', '宜 ') }}{{ t.yi }}</div>
         </div>
       </div>
 
       <div v-else>
         <div class="cal-conv-mode">
-          <button type="button" class="xt-btn" :class="{ 'is-primary': convMode === 's2l' }" @click="convMode = 's2l'">公历转农历</button>
-          <button type="button" class="xt-btn" :class="{ 'is-primary': convMode === 'l2s' }" @click="convMode = 'l2s'">农历转公历</button>
+          <button type="button" class="xt-btn" :class="{ 'is-primary': convMode === 's2l' }" @click="convMode = 's2l'">{{ tr('公历转农历', 'Solar → Lunar') }}</button>
+          <button type="button" class="xt-btn" :class="{ 'is-primary': convMode === 'l2s' }" @click="convMode = 'l2s'">{{ tr('农历转公历', 'Lunar → Solar') }}</button>
         </div>
 
         <div v-if="convMode === 's2l'" class="xt-form-row">
           <div class="xt-field">
-            <label for="conv-solar">公历日期</label>
+            <label for="conv-solar">{{ tr('公历日期', 'Solar Date') }}</label>
             <input id="conv-solar" v-model="convSolar" type="date" />
           </div>
-          <button type="button" class="xt-btn is-primary" @click="runConvert">换算并定位日历</button>
+          <button type="button" class="xt-btn is-primary" @click="runConvert">{{ tr('换算并定位日历', 'Convert & Jump') }}</button>
         </div>
         <div v-else class="xt-form-row">
           <div class="xt-field">
-            <label for="conv-ly">农历年</label>
+            <label for="conv-ly">{{ tr('农历年', 'Lunar Year') }}</label>
             <input id="conv-ly" v-model.number="convLunarYear" type="number" min="1900" max="2100" />
           </div>
           <div class="xt-field">
-            <label for="conv-lm">农历月</label>
+            <label for="conv-lm">{{ tr('农历月', 'Lunar Month') }}</label>
             <input id="conv-lm" v-model.number="convLunarMonth" type="number" min="1" max="12" />
           </div>
           <div class="xt-field">
-            <label for="conv-ld">农历日</label>
+            <label for="conv-ld">{{ tr('农历日', 'Lunar Day') }}</label>
             <input id="conv-ld" v-model.number="convLunarDay" type="number" min="1" max="30" />
           </div>
           <div class="xt-field">
-            <label for="conv-leap">闰月</label>
+            <label for="conv-leap">{{ tr('闰月', 'Leap Month') }}</label>
             <select id="conv-leap" v-model="convLunarLeap">
-              <option :value="false">平月</option>
-              <option :value="true">闰月</option>
+              <option :value="false">{{ tr('平月', 'Regular') }}</option>
+              <option :value="true">{{ tr('闰月', 'Leap') }}</option>
             </select>
           </div>
-          <button type="button" class="xt-btn is-primary" @click="runConvert">换算并定位日历</button>
+          <button type="button" class="xt-btn is-primary" @click="runConvert">{{ tr('换算并定位日历', 'Convert & Jump') }}</button>
         </div>
         <p v-if="convResult" class="cal-conv-res">{{ convResult }}</p>
       </div>
     </section>
 
-    <p class="xt-note">历法与节气采用纯前端离线推算，黄历宜忌仅供传统文化学习与民俗参考。</p>
+    <p class="xt-note">{{ tr('历法与节气采用纯前端离线推算，黄历宜忌仅供传统文化学习与民俗参考。', 'Calendar and solar terms are computed offline in browser; almanac notes are for traditional culture reference only.') }}</p>
   </main>
 </template>
 

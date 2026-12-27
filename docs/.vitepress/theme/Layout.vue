@@ -3,10 +3,12 @@ import DefaultTheme from 'vitepress/theme';
 import { useData, useRoute, onContentUpdated } from 'vitepress';
 import { nextTick, onMounted, watch } from 'vue';
 import GiscusComment from './components/GiscusComment.vue';
+import { useUiLang } from './lib/i18n';
 
 const { Layout } = DefaultTheme;
 const { isDark } = useData();
 const route = useRoute();
+const { isEn } = useUiLang();
 
 function getThemeVars() {
   if (!isDark.value) {
@@ -84,7 +86,7 @@ async function renderMermaidBlocks(forceExisting = false) {
     fig.dataset.mermaidSource = source;
     fig.innerHTML =
       '<div class="xx-mermaid-stage"></div>' +
-      '<figcaption class="xx-mermaid-caption">流程图 · 支持宣纸/墨石主题自动适配</figcaption>';
+      `<figcaption class="xx-mermaid-caption">${isEn.value ? 'Flowchart · Auto-adapts to Rice Paper / Obsidian theme' : '流程图 · 支持宣纸/墨石主题自动适配'}</figcaption>`;
     wrap.replaceWith(fig);
     targets.push({ card: fig, source });
   });
@@ -105,7 +107,7 @@ async function renderMermaidBlocks(forceExisting = false) {
       card.classList.add('is-error');
       const stage = card.querySelector<HTMLElement>('.xx-mermaid-stage');
       if (stage) {
-        stage.innerHTML = '<p class="xx-mermaid-err">流程图脚本加载失败，请刷新页面重试。</p>';
+        stage.innerHTML = `<p class="xx-mermaid-err">${isEn.value ? 'Failed to load diagram script. Please refresh.' : '流程图脚本加载失败，请刷新页面重试。'}</p>`;
       }
     });
     return;
@@ -131,8 +133,8 @@ async function renderMermaidBlocks(forceExisting = false) {
     } catch (err) {
       if (!card.isConnected) continue;
       card.classList.add('is-error');
-      const msg = err instanceof Error ? err.message : '语法解析失败';
-      stage.innerHTML = `<pre>${source.replaceAll('<', '&lt;')}</pre><p class="xx-mermaid-err">流程图渲染失败：${msg.replaceAll('<', '&lt;')}</p>`;
+      const msg = err instanceof Error ? err.message : (isEn.value ? 'Syntax error' : '语法解析失败');
+      stage.innerHTML = `<pre>${source.replaceAll('<', '&lt;')}</pre><p class="xx-mermaid-err">${isEn.value ? 'Diagram render failed: ' : '流程图渲染失败：'}${msg.replaceAll('<', '&lt;')}</p>`;
     }
   }
 }

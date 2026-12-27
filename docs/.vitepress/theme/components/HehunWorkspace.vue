@@ -4,6 +4,7 @@ import { bazi } from '../lib/bazi';
 import type { IFunctionalAstrolabe, SynastryRelationType, SynastryReport } from '../lib/bazi';
 import { earthlyBranches, heavenlyStems } from '../lib/bazi/data';
 import { EL_SHORT } from '../lib/paiban-helpers';
+import { fmtEl, shichenOptions13, useUiLang } from '../lib/i18n';
 
 interface PersonInput {
   name: string;
@@ -19,12 +20,13 @@ interface PersonInput {
 }
 
 const PROFILE_KEY = 'xx_user_profile_v1';
+const { isEn, baziLang, lp, tr } = useUiLang();
 
 const relationType = ref<SynastryRelationType>('marriage');
 const errorMsg = ref('');
 
 const personA = reactive<PersonInput>({
-  name: '甲方',
+  name: isEn.value ? 'Person A' : '甲方',
   mode: 'solar',
   gender: 'male',
   solarDate: '1994-06-18',
@@ -37,7 +39,7 @@ const personA = reactive<PersonInput>({
 });
 
 const personB = reactive<PersonInput>({
-  name: '乙方',
+  name: isEn.value ? 'Person B' : '乙方',
   mode: 'solar',
   gender: 'female',
   solarDate: '1996-11-08',
@@ -53,21 +55,7 @@ const chartA = ref<IFunctionalAstrolabe | null>(null);
 const chartB = ref<IFunctionalAstrolabe | null>(null);
 const report = ref<SynastryReport | null>(null);
 
-const SHICHEN_OPTS = [
-  '早子 (00:00–00:59)',
-  '丑时 (01:00–02:59)',
-  '寅时 (03:00–04:59)',
-  '卯时 (05:00–06:59)',
-  '辰时 (07:00–08:59)',
-  '巳时 (09:00–10:59)',
-  '午时 (11:00–12:59)',
-  '未时 (13:00–14:59)',
-  '申时 (15:00–16:59)',
-  '酉时 (17:00–18:59)',
-  '戌时 (19:00–20:59)',
-  '亥时 (21:00–22:59)',
-  '晚子 (23:00–23:59)',
-];
+const shichenOpts = computed(() => shichenOptions13(isEn.value));
 
 function hourToTimeIndex(hour: number): number {
   if (hour === 0) return 0;
@@ -83,7 +71,7 @@ function buildChart(p: PersonInput): IFunctionalAstrolabe {
       dateStr: `${p.solarDate} ${p.time || '12:00'}:00`,
       timeIndex: hourToTimeIndex(Number.isFinite(hh) ? hh : 12),
       gender: p.gender,
-      language: 'zh-CN',
+      language: baziLang.value,
     });
   }
   return bazi.byLunar(
@@ -92,7 +80,7 @@ function buildChart(p: PersonInput): IFunctionalAstrolabe {
     p.gender,
     p.lunarLeap,
     true,
-    'zh-CN',
+    baziLang.value,
   );
 }
 
@@ -105,11 +93,11 @@ function calculate() {
     chartB.value = b;
     report.value = bazi.analyzeSynastry(a, b, {
       relationType: relationType.value,
-      nameA: personA.name || '甲方',
-      nameB: personB.name || '乙方',
+      nameA: personA.name || tr('甲方', 'Person A'),
+      nameB: personB.name || tr('乙方', 'Person B'),
     });
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '排盘失败，请检查出生日期是否有效';
+    errorMsg.value = err instanceof Error ? err.message : tr('排盘失败，请检查出生日期是否有效', 'Failed to generate chart. Please verify birth dates.');
   }
 }
 
@@ -175,97 +163,97 @@ onMounted(() => {
     <header class="xt-header">
       <div>
         <div class="xt-title-row">
-          <span class="xt-seal">合盘</span>
-          <h1 class="xt-title">八字合婚 · 双人合盘</h1>
+          <span class="xt-seal">{{ tr('合盘', '合婚') }}</span>
+          <h1 class="xt-title">{{ tr('八字合婚 · 双人合盘', 'BaZi Synastry & Compatibility') }}</h1>
         </div>
-        <p class="xt-subtitle">由自研 bazi API 驱动 · 五行喜用互补 · 日主十神 · 夫妻宫契合 · 四柱交叉刑冲合会</p>
+        <p class="xt-subtitle">{{ tr('由自研 bazi API 驱动 · 五行喜用互补 · 日主十神 · 夫妻宫契合 · 四柱交叉刑冲合会', 'Elemental balance · Day Master Ten Gods · Spouse Palace · Cross-chart interactions') }}</p>
       </div>
       <div class="xt-header-links">
-        <a class="xt-btn" href="/paiban">单人八字排盘 →</a>
-        <a class="xt-btn" href="/docs/传统盲派口诀辑录/002婚姻与男女命断诀" target="_self">婚姻口诀原文 ↗</a>
+        <a class="xt-btn" :href="lp('/paiban')">{{ tr('单人八字排盘 →', 'Single BaZi Chart →') }}</a>
+        <a class="xt-btn" href="/docs/传统盲派口诀辑录/002婚姻与男女命断诀" target="_self">{{ tr('婚姻口诀原文 ↗', 'Marriage Verses (ZH) ↗') }}</a>
       </div>
     </header>
 
     <!-- 输入区 -->
     <section class="xt-card">
       <div class="xt-card-head">
-        <div class="xt-seg-group" role="tablist" aria-label="合盘关系类型">
+        <div class="xt-seg-group" role="tablist" :aria-label="tr('合盘关系类型', 'Relationship type')">
           <button
             type="button"
             class="xt-seg-btn"
             :class="{ 'is-active': relationType === 'marriage' }"
             @click="switchRelation('marriage')"
-          >姻缘合婚</button>
+          >{{ tr('姻缘合婚', 'Marriage') }}</button>
           <button
             type="button"
             class="xt-seg-btn"
             :class="{ 'is-active': relationType === 'partner' }"
             @click="switchRelation('partner')"
-          >事业合伙</button>
+          >{{ tr('事业合伙', 'Business Partner') }}</button>
           <button
             type="button"
             class="xt-seg-btn"
             :class="{ 'is-active': relationType === 'friend' }"
             @click="switchRelation('friend')"
-          >知交挚友</button>
+          >{{ tr('知交挚友', 'Friendship') }}</button>
         </div>
       </div>
 
       <div class="hh-input-grid">
         <div v-for="(person, idx) in [personA, personB]" :key="idx" class="hh-person-box">
           <div class="hh-person-head">
-            <strong>{{ idx === 0 ? '甲方命造' : '乙方命造' }}</strong>
+            <strong>{{ idx === 0 ? tr('甲方命造', 'Person A') : tr('乙方命造', 'Person B') }}</strong>
             <div class="xt-seg-group">
-              <button type="button" class="xt-seg-btn" :class="{ 'is-active': person.mode === 'solar' }" @click="person.mode = 'solar'">公历</button>
-              <button type="button" class="xt-seg-btn" :class="{ 'is-active': person.mode === 'lunar' }" @click="person.mode = 'lunar'">农历</button>
+              <button type="button" class="xt-seg-btn" :class="{ 'is-active': person.mode === 'solar' }" @click="person.mode = 'solar'">{{ tr('公历', 'Solar') }}</button>
+              <button type="button" class="xt-seg-btn" :class="{ 'is-active': person.mode === 'lunar' }" @click="person.mode = 'lunar'">{{ tr('农历', 'Lunar') }}</button>
             </div>
           </div>
 
           <div class="hh-fields">
             <div class="xt-field">
-              <label>称谓</label>
-              <input v-model="person.name" type="text" maxlength="10" />
+              <label>{{ tr('称谓', 'Name') }}</label>
+              <input v-model="person.name" type="text" maxlength="16" />
             </div>
             <div class="xt-field">
-              <label>性别</label>
+              <label>{{ tr('性别', 'Gender') }}</label>
               <select v-model="person.gender">
-                <option value="male">男（乾造）</option>
-                <option value="female">女（坤造）</option>
+                <option value="male">{{ tr('男（乾造）', 'Male (乾造)') }}</option>
+                <option value="female">{{ tr('女（坤造）', 'Female (坤造)') }}</option>
               </select>
             </div>
             <template v-if="person.mode === 'solar'">
               <div class="xt-field">
-                <label>出生公历</label>
+                <label>{{ tr('出生公历', 'Birth Date') }}</label>
                 <input v-model="person.solarDate" type="date" />
               </div>
               <div class="xt-field">
-                <label>出生时间</label>
+                <label>{{ tr('出生时间', 'Birth Time') }}</label>
                 <input v-model="person.time" type="time" />
               </div>
             </template>
             <template v-else>
               <div class="xt-field">
-                <label>农历年</label>
+                <label>{{ tr('农历年', 'Lunar Year') }}</label>
                 <input v-model.number="person.lunarYear" type="number" min="1900" max="2100" />
               </div>
               <div class="xt-field">
-                <label>农历月 / 日</label>
+                <label>{{ tr('农历月 / 日', 'Month / Day') }}</label>
                 <div class="hh-md-inline">
-                  <input v-model.number="person.lunarMonth" type="number" min="1" max="12" aria-label="月" />
-                  <input v-model.number="person.lunarDay" type="number" min="1" max="30" aria-label="日" />
+                  <input v-model.number="person.lunarMonth" type="number" min="1" max="12" aria-label="Month" />
+                  <input v-model.number="person.lunarDay" type="number" min="1" max="30" aria-label="Day" />
                 </div>
               </div>
               <div class="xt-field">
-                <label>时辰</label>
+                <label>{{ tr('时辰', 'Hour') }}</label>
                 <select v-model.number="person.lunarHour">
-                  <option v-for="(lbl, hi) in SHICHEN_OPTS" :key="lbl" :value="hi">{{ lbl }}</option>
+                  <option v-for="(lbl, hi) in shichenOpts" :key="lbl" :value="hi">{{ lbl }}</option>
                 </select>
               </div>
               <div class="xt-field">
-                <label>是否闰月</label>
+                <label>{{ tr('是否闰月', 'Leap Month') }}</label>
                 <select v-model="person.lunarLeap">
-                  <option :value="false">平月</option>
-                  <option :value="true">闰月</option>
+                  <option :value="false">{{ tr('平月', 'Regular') }}</option>
+                  <option :value="true">{{ tr('闰月', 'Leap') }}</option>
                 </select>
               </div>
             </template>
@@ -274,9 +262,9 @@ onMounted(() => {
       </div>
 
       <div class="hh-submit-row">
-        <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadMyProfileToA">带入档案至甲方</button>
-        <button v-if="report" type="button" class="xt-btn is-ghost" @click="resetReport">清空报告</button>
-        <button type="button" class="xt-btn is-primary hh-submit-btn" @click="calculate">立即合盘分析</button>
+        <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadMyProfileToA">{{ tr('带入档案至甲方', 'Load My Profile as A') }}</button>
+        <button v-if="report" type="button" class="xt-btn is-ghost" @click="resetReport">{{ tr('清空报告', 'Clear') }}</button>
+        <button type="button" class="xt-btn is-primary hh-submit-btn" @click="calculate">{{ tr('立即合盘分析', 'Analyze Compatibility') }}</button>
       </div>
 
       <p v-if="errorMsg" class="hh-err" role="alert">{{ errorMsg }}</p>
@@ -288,20 +276,37 @@ onMounted(() => {
       <section class="xt-card hh-summary-card">
         <div class="hh-score-ring" :class="scoreToneClass">
           <div class="hh-score-num">{{ report.totalScore }}</div>
-          <div class="hh-score-grade">{{ report.grade }}</div>
+          <div class="hh-score-grade">
+            {{
+              isEn
+                ? ({ 上等契合: 'Excellent Match', 良缘相合: 'Strong Match', 平和可修: 'Balanced Match', 磨合考验: 'Growth Needed' }[report.grade] || report.grade)
+                : report.grade
+            }}
+          </div>
         </div>
         <div class="hh-summary-body">
           <div class="hh-summary-tags">
-            <span class="xt-badge is-gold">{{ report.relationLabel }}</span>
-            <span class="xt-badge">{{ personA.name }}见{{ personB.name }}：{{ report.dayMasterAtoB }}</span>
-            <span class="xt-badge">{{ personB.name }}见{{ personA.name }}：{{ report.dayMasterBtoA }}</span>
+            <span class="xt-badge is-gold">
+              {{
+                isEn
+                  ? ({ 姻缘合婚: 'Marriage', 事业合伙: 'Business', 知交挚友: 'Friendship' }[report.relationLabel] || report.relationLabel)
+                  : report.relationLabel
+              }}
+            </span>
+            <span class="xt-badge">{{ personA.name }} → {{ personB.name }}: {{ report.dayMasterAtoB }}</span>
+            <span class="xt-badge">{{ personB.name }} → {{ personA.name }}: {{ report.dayMasterBtoA }}</span>
           </div>
-          <p class="hh-overview">{{ report.overview }}</p>
+          <p class="hh-overview">
+            <template v-if="isEn">
+              {{ personA.name }} ({{ chartA.pillars.day.ganZhi }}) &amp; {{ personB.name }} ({{ chartB.pillars.day.ganZhi }}) score <strong>{{ report.totalScore }}/100</strong> for {{ { marriage: 'Marriage', partner: 'Business', friend: 'Friendship' }[report.relationType] }}. <span style="opacity:.8">(Detailed classical notes below are in ZH.)</span>
+            </template>
+            <template v-else>{{ report.overview }}</template>
+          </p>
           <div class="hh-pillars-compare">
             <div class="hh-chart-strip">
               <div class="hh-strip-head">
-                <span class="hh-who">{{ personA.name }}（{{ chartA.yinYang }} · {{ chartA.zodiac }}）</span>
-                <span class="hh-fav">喜用：{{ chartA.fiveElements.favorableElements.join('、') || '中和' }}</span>
+                <span class="hh-who">{{ personA.name }} ({{ chartA.yinYang }} · {{ chartA.zodiac }})</span>
+                <span class="hh-fav">{{ tr('喜用：', 'Favorable: ') }}{{ chartA.fiveElements.favorableElements.map((e) => fmtEl(e, isEn)).join(isEn ? ', ' : '、') || tr('中和', 'Balanced') }}</span>
               </div>
               <div class="hh-4p">
                 <span v-for="(p, i) in chartA.pillarList" :key="p.key" class="hh-p-chip">
@@ -312,8 +317,8 @@ onMounted(() => {
             </div>
             <div class="hh-chart-strip">
               <div class="hh-strip-head">
-                <span class="hh-who">{{ personB.name }}（{{ chartB.yinYang }} · {{ chartB.zodiac }}）</span>
-                <span class="hh-fav">喜用：{{ chartB.fiveElements.favorableElements.join('、') || '中和' }}</span>
+                <span class="hh-who">{{ personB.name }} ({{ chartB.yinYang }} · {{ chartB.zodiac }})</span>
+                <span class="hh-fav">{{ tr('喜用：', 'Favorable: ') }}{{ chartB.fiveElements.favorableElements.map((e) => fmtEl(e, isEn)).join(isEn ? ', ' : '、') || tr('中和', 'Balanced') }}</span>
               </div>
               <div class="hh-4p">
                 <span v-for="(p, i) in chartB.pillarList" :key="p.key" class="hh-p-chip">
@@ -329,15 +334,27 @@ onMounted(() => {
       <!-- 核心结论与五维度（渐进展开，不再一股脑堆长列表） -->
       <section class="xt-card">
         <div class="xt-card-head">
-          <h2 class="xt-card-title">五大维度量化拆解</h2>
-          <span class="hh-hint-sm">点击维度展开细则</span>
+          <h2 class="xt-card-title">{{ tr('五大维度量化拆解', 'Five-Dimension Breakdown') }}</h2>
+          <span class="hh-hint-sm">{{ tr('点击维度展开细则', 'Tap a dimension for details') }}</span>
         </div>
         <div class="hh-dim-list">
           <details v-for="dim in report.dimensions" :key="dim.key" class="hh-dim-item">
             <summary class="hh-dim-summary">
               <div class="hh-dim-top">
-                <strong>{{ dim.title }}</strong>
-                <span class="hh-dim-meta">权重 {{ Math.round(dim.weight * 100) }}% · <strong>{{ dim.score }} 分</strong></span>
+                <strong>
+                  {{
+                    isEn
+                      ? ({
+                          elements: 'Five-Element Complementarity',
+                          dayMaster: 'Day Master & Ten Gods',
+                          spousePalace: relationType === 'marriage' ? 'Spouse Palace (Day Branch)' : 'Day Branch Harmony',
+                          pillars: 'Cross-Chart Interactions',
+                          luckSync: 'Decadal Luck Alignment',
+                        }[dim.key] || dim.title)
+                      : dim.title
+                  }}
+                </strong>
+                <span class="hh-dim-meta">{{ tr('权重', 'Weight') }} {{ Math.round(dim.weight * 100) }}% · <strong>{{ dim.score }} {{ tr('分', 'pts') }}</strong></span>
               </div>
               <div class="hh-bar-track">
                 <div class="hh-bar-fill" :style="{ width: `${dim.score}%` }"></div>
@@ -351,17 +368,17 @@ onMounted(() => {
         </div>
 
         <details class="xt-disclosure" open>
-          <summary>契合亮点与相处建议</summary>
+          <summary>{{ tr('契合亮点与相处建议', 'Highlights & Relationship Guidance') }}</summary>
           <div class="xt-disclosure-body hh-advice-block">
-            <h4>优势亮点</h4>
+            <h4>{{ tr('优势亮点', 'Strengths') }}</h4>
             <ul>
               <li v-for="(h, i) in report.highlights" :key="`h${i}`">{{ h }}</li>
             </ul>
-            <h4>磨合留意</h4>
+            <h4>{{ tr('磨合留意', 'Watchouts') }}</h4>
             <ul>
               <li v-for="(c, i) in report.cautions" :key="`c${i}`">{{ c }}</li>
             </ul>
-            <h4>经营建议</h4>
+            <h4>{{ tr('经营建议', 'Suggestions') }}</h4>
             <ul>
               <li v-for="(a, i) in report.advice" :key="`a${i}`">{{ a }}</li>
             </ul>
@@ -369,35 +386,35 @@ onMounted(() => {
         </details>
 
         <details class="xt-disclosure">
-          <summary>四柱交叉刑冲合会（{{ report.crossInteractions.length }} 处）</summary>
+          <summary>{{ tr(`四柱交叉刑冲合会（${report.crossInteractions.length} 处）`, `Cross-Chart Interactions (${report.crossInteractions.length})`) }}</summary>
           <div class="xt-disclosure-body">
             <div v-if="report.crossInteractions.length" class="hh-inter-tags">
               <span v-for="(it, idx) in report.crossInteractions" :key="idx" class="hh-inter-pill">
                 <strong>{{ it.type }}</strong> · {{ it.description }}
               </span>
             </div>
-            <p v-else class="hh-empty">两盘四柱间无显著干支刑冲合会，互动平和稳定。</p>
+            <p v-else class="hh-empty">{{ tr('两盘四柱间无显著干支刑冲合会，互动平和稳定。', 'No major clashes or combinations found between the two charts.') }}</p>
           </div>
         </details>
       </section>
     </template>
 
-    <section v-else class="xt-card xt-empty-stage" aria-label="等待合盘">
+    <section v-else class="xt-card xt-empty-stage" :aria-label="tr('等待合盘', 'Awaiting submission')">
       <div class="xt-empty-glyph" aria-hidden="true">合</div>
-      <h2 class="xt-empty-title">待录双造 · 合盘未启</h2>
-      <p class="xt-empty-desc">录入甲乙双方生辰信息并选定关系类型，点击「立即合盘分析」后方呈五维度量化合盘报告。</p>
+      <h2 class="xt-empty-title">{{ tr('待录双造 · 合盘未启', 'Enter Both Birth Charts') }}</h2>
+      <p class="xt-empty-desc">{{ tr('录入甲乙双方生辰信息并选定关系类型，点击「立即合盘分析」后方呈五维度量化合盘报告。', 'Fill in Person A and Person B, choose a relationship mode, and click Analyze Compatibility.') }}</p>
     </section>
 
     <div class="xt-doc-strip">
-      <span>结合经典典籍深入理解夫妻宫与合婚原理：</span>
+      <span>{{ tr('结合经典典籍深入理解夫妻宫与合婚原理：', 'Further reading on Spouse Palace & synastry:') }}</span>
       <div class="xt-doc-links">
-        <a href="/guide/high/011_nv">玄学指南 · 论女命 →</a>
-        <a href="/guide/high/006_hecong">玄学指南 · 论刑冲克合害 →</a>
-        <a href="/docs/传统盲派口诀辑录/002婚姻与男女命断诀" target="_self">传统盲派婚姻口诀 ↗</a>
+        <a :href="lp('/guide/high/011_nv')">{{ tr('玄学指南 · 论女命 →', 'Guide · Female Charts →') }}</a>
+        <a :href="lp('/guide/high/006_hecong')">{{ tr('玄学指南 · 论刑冲克合害 →', 'Guide · Interactions →') }}</a>
+        <a href="/docs/传统盲派口诀辑录/002婚姻与男女命断诀" target="_self">{{ tr('传统盲派婚姻口诀 ↗', 'Marriage Verses (ZH) ↗') }}</a>
       </div>
     </div>
 
-    <p class="xt-note">所有测算均在本地浏览器完成，不上传任何生辰隐私；合盘结论仅供相处沟通与文化参考。</p>
+    <p class="xt-note">{{ tr('所有测算均在本地浏览器完成，不上传任何生辰隐私；合盘结论仅供相处沟通与文化参考。', 'All calculations run locally in your browser; synastry notes are for cultural reflection only.') }}</p>
   </main>
 </template>
 

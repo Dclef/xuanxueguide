@@ -2823,9 +2823,92 @@ body:has(.pb-main) .VPLocalNav {
   flex-shrink: 0;
 }
 
+/* English locale desktop & mobile column/wrapping adjustments */
+html[lang^='en'] .pb-ref-dl-row {
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 0.9rem;
+}
+
+html[lang^='en'] .pb-wx-row {
+  grid-template-columns: 3.1rem 1fr 3.6rem 3.2rem;
+}
+
+html[lang^='en'] .pb-pro-table .pb-term-btn {
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: center;
+  max-width: 100%;
+  line-height: 1.18;
+}
+
+html[lang^='en'] .pb-pro-table .pb-term-btn.is-nayin {
+  font-size: 0.67rem;
+  padding: 0.08rem 0.14rem;
+}
+
+html[lang^='en'] .pb-pro-table .pb-term-btn.is-stage {
+  font-size: 0.71rem;
+  padding: 0.06rem 0.14rem;
+}
+
 @media (max-width: 640px) {
   .pb-pro-teasers {
     grid-template-columns: 1fr;
     gap: 0.52rem;
+  }
+
+  html[lang^='en'] .pb-ref-dl-row {
+    grid-template-columns: 1fr;
+    gap: 0.12rem;
+  }
+
+  html[lang^='en'] .pb-pro-table col.pb-c-label {
+    width: 2.7rem;
+  }
+
+  html[lang^='en'] .pb-pro-table.is-7col {
+    min-width: 30.5rem;
+  }
+
+  html[lang^='en'] .pb-pro-table .pb-term-btn {
+    overflow-wrap: anywhere;
+  }
+
+  html[lang^='en'] .pb-pro-table .pb-term-btn.is-nayin {
+    font-size: 0.58rem;
+    padding: 0.06rem 0.06rem;
+    line-height: 1.15;
+  }
+
+  html[lang^='en'] .pb-pro-table .pb-term-btn.is-stage {
+    font-size: 0.56rem;
+    letter-spacing: -0.02em;
+    padding: 0.04rem 0.02rem;
+    white-space: nowrap;
+  }
+
+  html[lang^='en'] .pb-pro-table .pb-term-btn.is-ss {
+    font-size: 0.58rem;
+    line-height: 1.15;
+  }
+
+  html[lang^='en'] .pb-matrix-row {
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+  }
+
+  html[lang^='en'] .pb-mcell {
+    min-width: 2.95rem;
+  }
+
+  html[lang^='en'] .pb-notes-key {
+    min-width: 4.9rem;
+  }
+
+  html[lang^='en'] .pb-util-row .pb-btn {
+    font-size: 0.68rem;
+  }
+
+  html[lang^='en'] .pb-view-tab {
+    font-size: 0.68rem;
   }
 }

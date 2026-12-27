@@ -92,11 +92,12 @@ function clampScore(v: number): number {
 }
 
 function zhToElementKey(label: string): FiveElementKey | null {
-  if (label.includes('木')) return 'woodElement';
-  if (label.includes('火')) return 'fireElement';
-  if (label.includes('土')) return 'earthElement';
-  if (label.includes('金')) return 'metalElement';
-  if (label.includes('水')) return 'waterElement';
+  const lower = label.toLowerCase();
+  if (label.includes('木') || lower.includes('wood')) return 'woodElement';
+  if (label.includes('火') || lower.includes('fire')) return 'fireElement';
+  if (label.includes('土') || lower.includes('earth')) return 'earthElement';
+  if (label.includes('金') || lower.includes('metal')) return 'metalElement';
+  if (label.includes('水') || lower.includes('water')) return 'waterElement';
   return null;
 }
 

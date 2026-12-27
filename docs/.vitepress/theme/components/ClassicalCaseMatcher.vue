@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { fmtGz, useUiLang } from '../lib/i18n';
 
 interface ClassicalCase {
   y: string;
@@ -58,6 +59,8 @@ const emit = defineEmits<{
   (e: 'apply-pillars', pillars: { y: string; m: string; d: string; h: string; label?: string }): void;
 }>();
 
+const { isEn, tr } = useUiLang();
+
 const loading = ref(true);
 const loadErr = ref('');
 const allCases = ref<ClassicalCase[]>([]);
@@ -115,10 +118,10 @@ const allScoredMatches = computed<MatchedCase[]>(() => {
     const score =
       hitCount * 100 + (hitD ? 30 : 0) + (hitM ? 22 : 0) + (hitH ? 18 : 0) + (hitY ? 10 : 0);
     const hitLabels: string[] = [];
-    if (hitY) hitLabels.push('年柱同');
-    if (hitM) hitLabels.push('月柱同');
-    if (hitD) hitLabels.push('日柱同');
-    if (hitH) hitLabels.push('时柱同');
+    if (hitY) hitLabels.push(tr('年柱同', 'Year'));
+    if (hitM) hitLabels.push(tr('月柱同', 'Month'));
+    if (hitD) hitLabels.push(tr('日柱同', 'Day'));
+    if (hitH) hitLabels.push(tr('时柱同', 'Hour'));
     out.push({ item, hitY, hitM, hitD, hitH, hitCount, score, hitLabels });
   }
   out.sort((a, b) => b.score - a.score);
@@ -171,10 +174,10 @@ function applyPreset(preset: 'all' | 'all4' | 'dh' | 'md' | 'd' | 'h' | 'm' | 'y
 
 const activeFilterSummary = computed(() => {
   const parts: string[] = [];
-  if (reqY.value) parts.push(`年柱 ${props.yearGz}`);
-  if (reqM.value) parts.push(`月柱 ${props.monthGz}`);
-  if (reqD.value) parts.push(`日柱 ${props.dayGz}`);
-  if (reqH.value) parts.push(`时柱 ${props.hourGz}`);
+  if (reqY.value) parts.push(`${tr('年柱', 'Year')} ${props.yearGz}`);
+  if (reqM.value) parts.push(`${tr('月柱', 'Month')} ${props.monthGz}`);
+  if (reqD.value) parts.push(`${tr('日柱', 'Day')} ${props.dayGz}`);
+  if (reqH.value) parts.push(`${tr('时柱', 'Hour')} ${props.hourGz}`);
   return parts.join(' + ');
 });
 
@@ -187,7 +190,7 @@ onMounted(async () => {
       fetch('/data/pillar-classics.json'),
     ]);
     if (!casesRes.ok || !rishiRes.ok || !qtRes.ok) {
-      throw new Error('数据加载失败');
+      throw new Error('data fetch failed');
     }
     allCases.value = (await casesRes.json()) as ClassicalCase[];
     rishiMap.value = (await rishiRes.json()) as Record<string, RishiEntry>;
@@ -196,7 +199,10 @@ onMounted(async () => {
       pillarClassics.value = (await pcRes.json()) as PillarClassicsPayload;
     }
   } catch {
-    loadErr.value = '古籍案例索引加载失败，请刷新重试。';
+    loadErr.value = tr(
+      '古籍案例索引加载失败，请刷新重试。',
+      'Failed to load classical case index. Please refresh and retry.',
+    );
   } finally {
     loading.value = false;
   }
@@ -204,33 +210,39 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="pb-card pb-card-pad pb-classic-section" aria-label="古籍同柱案例与原典断语参考">
+  <section class="pb-card pb-card-pad pb-classic-section" :aria-label="tr('古籍同柱案例与原典断语参考', 'Classical chart matches and source readings')">
     <div class="pb-classic-head">
       <div>
         <h2 class="pb-classic-title">
-          古籍四柱比对与原典断语
+          {{ tr('古籍四柱比对与原典断语', 'Classical Cases & Source Readings') }}
           <span v-if="!loading && allCases.length" class="pb-classic-count">
-            {{ allCases.length }} 则四柱古例 · 4 部典籍按柱直查
+            {{ isEn ? `${allCases.length} archival charts · 4 classics indexed (ZH)` : `${allCases.length} 则四柱古例 · 4 部典籍按柱直查` }}
           </span>
         </h2>
         <p class="pb-classic-sub">
-          按当前命盘
-          <strong>{{ yearGz }} · {{ monthGz }} · {{ dayGz }} · {{ hourGz }}</strong>
-          自动检索日时断语、月令专论，并筛选<strong>两柱及以上相同</strong>的古籍四柱原例
+          <template v-if="isEn">
+            Matching <strong>{{ fmtGz(yearGz, true) }} · {{ fmtGz(monthGz, true) }} · {{ fmtGz(dayGz, true) }} · {{ fmtGz(hourGz, true) }}</strong>
+            against classical Day-Hour judgments, Monthly Command essays, and historical charts sharing <strong>2+ pillars</strong>. Excerpts remain in original Chinese (ZH).
+          </template>
+          <template v-else>
+            按当前命盘
+            <strong>{{ yearGz }} · {{ monthGz }} · {{ dayGz }} · {{ hourGz }}</strong>
+            自动检索日时断语、月令专论，并筛选<strong>两柱及以上相同</strong>的古籍四柱原例
+          </template>
         </p>
       </div>
       <div class="pb-classic-head-right">
-        <span v-if="matchStats.exact4 > 0" class="pb-match-stat is-exact">四柱全同 {{ matchStats.exact4 }} 例</span>
-        <span v-if="matchStats.three > 0" class="pb-match-stat is-high">三柱同 {{ matchStats.three }} 例</span>
-        <span v-if="matchStats.two > 0" class="pb-match-stat is-mid">两柱同 {{ matchStats.two }} 例</span>
-        <span v-if="!loading && matchStats.total === 0" class="pb-match-stat">两柱及以上 0 例</span>
+        <span v-if="matchStats.exact4 > 0" class="pb-match-stat is-exact">{{ isEn ? `4/4 Match: ${matchStats.exact4}` : `四柱全同 ${matchStats.exact4} 例` }}</span>
+        <span v-if="matchStats.three > 0" class="pb-match-stat is-high">{{ isEn ? `3/4 Match: ${matchStats.three}` : `三柱同 ${matchStats.three} 例` }}</span>
+        <span v-if="matchStats.two > 0" class="pb-match-stat is-mid">{{ isEn ? `2/4 Match: ${matchStats.two}` : `两柱同 ${matchStats.two} 例` }}</span>
+        <span v-if="!loading && matchStats.total === 0" class="pb-match-stat">{{ tr('两柱及以上 0 例', '0 matches (2+ pillars)') }}</span>
         <button v-if="compact" type="button" class="pb-hint-pill" @click="emit('open-full')">
-          完整筛选 ({{ matchStats.total }}) →
+          {{ isEn ? `Full Filter (${matchStats.total}) →` : `完整筛选 (${matchStats.total}) →` }}
         </button>
       </div>
     </div>
 
-    <p v-if="loading" class="pb-empty" style="margin:0.8rem 0">正在比对古籍库中的四柱原例与原典断语…</p>
+    <p v-if="loading" class="pb-empty" style="margin:0.8rem 0">{{ tr('正在比对古籍库中的四柱原例与原典断语…', 'Matching classical cases and original readings…') }}</p>
     <p v-else-if="loadErr" class="pb-error">{{ loadErr }}</p>
 
     <template v-else>
@@ -242,8 +254,8 @@ onMounted(async () => {
         <div v-if="currentRishi" class="pb-reading-box">
           <div class="pb-reading-head">
             <div class="pb-reading-badges">
-              <span class="pb-reading-tag is-seal">日柱 + 时柱断</span>
-              <span class="pb-reading-pillar">{{ dayGz }}日 {{ hourGz }}时</span>
+              <span class="pb-reading-tag is-seal">{{ tr('日柱 + 时柱断', 'Day + Hour (ZH)') }}</span>
+              <span class="pb-reading-pillar">{{ isEn ? `${dayGz} / ${hourGz}` : `${dayGz}日 ${hourGz}时` }}</span>
             </div>
             <a
               class="pb-ref-quote-link"
@@ -251,7 +263,7 @@ onMounted(async () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              《三命通会》全文 ↗
+              {{ tr('《三命通会》全文 ↗', 'Sanming Tonghui (ZH) ↗') }}
             </a>
           </div>
           <div class="pb-reading-source">《三命通会》· {{ currentRishi.chapter }}</div>
@@ -261,8 +273,8 @@ onMounted(async () => {
         <div v-if="currentQiongtong" class="pb-reading-box">
           <div class="pb-reading-head">
             <div class="pb-reading-badges">
-              <span class="pb-reading-tag is-navy">日干 + 月令调候</span>
-              <span class="pb-reading-pillar">{{ dayGz[0] }}日 · {{ monthGz[1] }}月</span>
+              <span class="pb-reading-tag is-navy">{{ tr('日干 + 月令调候', 'Climate Balance (ZH)') }}</span>
+              <span class="pb-reading-pillar">{{ isEn ? `${dayGz[0]} · ${monthGz[1]}` : `${dayGz[0]}日 · ${monthGz[1]}月` }}</span>
             </div>
             <a
               class="pb-ref-quote-link"
@@ -270,7 +282,7 @@ onMounted(async () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              《穷通宝鉴》全文 ↗
+              {{ tr('《穷通宝鉴》全文 ↗', 'Qiongtong Baojian (ZH) ↗') }}
             </a>
           </div>
           <div class="pb-reading-source">《穷通宝鉴》· {{ currentQiongtong.chapter }}</div>
@@ -280,8 +292,8 @@ onMounted(async () => {
         <div v-if="showExtraReadings && currentSanmingYue" class="pb-reading-box">
           <div class="pb-reading-head">
             <div class="pb-reading-badges">
-              <span class="pb-reading-tag is-gold">月支得日干吉凶</span>
-              <span class="pb-reading-pillar">{{ monthGz[1] }}月 · {{ dayGz[0] }}日</span>
+              <span class="pb-reading-tag is-gold">{{ tr('月支得日干吉凶', 'Month Branch (ZH)') }}</span>
+              <span class="pb-reading-pillar">{{ isEn ? `${monthGz[1]} · ${dayGz[0]}` : `${monthGz[1]}月 · ${dayGz[0]}日` }}</span>
             </div>
             <a
               class="pb-ref-quote-link"
@@ -289,7 +301,7 @@ onMounted(async () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              《三命通会·卷四》↗
+              {{ tr('《三命通会·卷四》↗', 'Sanming Vol. 4 (ZH) ↗') }}
             </a>
           </div>
           <div class="pb-reading-source">《三命通会 · 卷四 · 论十二月支得日干吉凶》</div>
@@ -299,8 +311,8 @@ onMounted(async () => {
         <div v-if="showExtraReadings && currentBaziYueling" class="pb-reading-box">
           <div class="pb-reading-head">
             <div class="pb-reading-badges">
-              <span class="pb-reading-tag is-jade">月令日干专论</span>
-              <span class="pb-reading-pillar">{{ dayGz[0] }}日生{{ monthGz[1] }}月</span>
+              <span class="pb-reading-tag is-jade">{{ tr('月令日干专论', 'Monthly Command (ZH)') }}</span>
+              <span class="pb-reading-pillar">{{ isEn ? `${dayGz[0]} in ${monthGz[1]}` : `${dayGz[0]}日生${monthGz[1]}月` }}</span>
             </div>
             <a
               class="pb-ref-quote-link"
@@ -308,7 +320,7 @@ onMounted(async () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              《八字月令》全文 ↗
+              {{ tr('《八字月令》全文 ↗', 'Bazi Yueling (ZH) ↗') }}
             </a>
           </div>
           <div class="pb-reading-source">《八字月令》· {{ currentBaziYueling.chapter }}</div>
@@ -324,23 +336,25 @@ onMounted(async () => {
         >
           {{
             showAllReadingsInCompact
-              ? '收起月令补充原典 ↑'
-              : `展开其余 ${extraReadingsCount} 部月令原典（《三命通会·卷四》《八字月令》）↓`
+              ? tr('收起月令补充原典 ↑', 'Hide Extra Monthly Classics ↑')
+              : isEn
+                ? `Show ${extraReadingsCount} More Monthly Readings (ZH) ↓`
+                : `展开其余 ${extraReadingsCount} 部月令原典（《三命通会·卷四》《八字月令》）↓`
           }}
         </button>
       </div>
 
       <!-- Interactive Pillar Filter Bar -->
       <div class="pb-pillar-filter-bar">
-        <div class="pb-pillar-toggles" role="group" aria-label="按年/月/日/时柱筛选古籍案例">
-          <span class="pb-pf-label">按柱必含：</span>
+        <div class="pb-pillar-toggles" role="group" :aria-label="tr('按年/月/日/时柱筛选古籍案例', 'Filter classical cases by pillar')">
+          <span class="pb-pf-label">{{ tr('按柱必含：', 'Must match:') }}</span>
           <button
             type="button"
             class="pb-pillar-chip"
             :class="{ 'is-active': reqY }"
             @click="reqY = !reqY"
           >
-            年柱 <b>{{ yearGz }}</b>
+            {{ tr('年柱', 'Year') }} <b>{{ yearGz }}</b>
           </button>
           <button
             type="button"
@@ -348,7 +362,7 @@ onMounted(async () => {
             :class="{ 'is-active': reqM }"
             @click="reqM = !reqM"
           >
-            月柱 <b>{{ monthGz }}</b>
+            {{ tr('月柱', 'Month') }} <b>{{ monthGz }}</b>
           </button>
           <button
             type="button"
@@ -356,7 +370,7 @@ onMounted(async () => {
             :class="{ 'is-active': reqD }"
             @click="reqD = !reqD"
           >
-            日柱 <b>{{ dayGz }}</b>
+            {{ tr('日柱', 'Day') }} <b>{{ dayGz }}</b>
           </button>
           <button
             type="button"
@@ -364,15 +378,15 @@ onMounted(async () => {
             :class="{ 'is-active': reqH }"
             @click="reqH = !reqH"
           >
-            时柱 <b>{{ hourGz }}</b>
+            {{ tr('时柱', 'Hour') }} <b>{{ hourGz }}</b>
           </button>
         </div>
 
         <div class="pb-pillar-presets">
-          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !hasRequiredFilter }" @click="applyPreset('all')">两柱及以上</button>
-          <button type="button" class="pb-preset-btn" :class="{ 'is-active': reqY && reqM && reqD && reqH }" @click="applyPreset('all4')">四柱全同</button>
-          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && !reqM && reqD && reqH }" @click="applyPreset('dh')">同日+时</button>
-          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && reqM && reqD && !reqH }" @click="applyPreset('md')">同月+日</button>
+          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !hasRequiredFilter }" @click="applyPreset('all')">{{ tr('两柱及以上', '2+ Pillars') }}</button>
+          <button type="button" class="pb-preset-btn" :class="{ 'is-active': reqY && reqM && reqD && reqH }" @click="applyPreset('all4')">{{ tr('四柱全同', 'All 4') }}</button>
+          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && !reqM && reqD && reqH }" @click="applyPreset('dh')">{{ tr('同日+时', 'Day+Hour') }}</button>
+          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && reqM && reqD && !reqH }" @click="applyPreset('md')">{{ tr('同月+日', 'Mo+Day') }}</button>
         </div>
       </div>
 
@@ -389,7 +403,13 @@ onMounted(async () => {
                 class="pb-cc-tier"
                 :class="m.hitCount >= 3 ? 'is-exact' : 'is-mid'"
               >
-                {{ m.hitCount === 4 ? '四柱全同' : m.hitCount === 3 ? '三柱同' : '两柱同' }}
+                {{
+                  m.hitCount === 4
+                    ? tr('四柱全同', '4/4 Match')
+                    : m.hitCount === 3
+                      ? tr('三柱同', '3/4 Match')
+                      : tr('两柱同', '2/4 Match')
+                }}
               </span>
               <span v-for="hl in m.hitLabels" :key="hl" class="pb-cc-hit-tag">{{ hl }}</span>
               <span v-if="m.item.lbl" class="pb-cc-person">{{ m.item.lbl }}</span>
@@ -397,18 +417,18 @@ onMounted(async () => {
             <span class="pb-cc-book">《{{ m.item.book }}》· {{ m.item.ch }}</span>
           </div>
 
-          <div class="pb-cc-pillars" aria-label="古例四柱">
+          <div class="pb-cc-pillars" :aria-label="tr('古例四柱', 'Classical case pillars')">
             <span class="pb-cc-gz" :class="{ 'is-match': m.hitY }">
-              <small>年</small>{{ m.item.y }}
+              <small>{{ tr('年', 'Y') }}</small>{{ m.item.y }}
             </span>
             <span class="pb-cc-gz" :class="{ 'is-match': m.hitM }">
-              <small>月</small>{{ m.item.m }}
+              <small>{{ tr('月', 'M') }}</small>{{ m.item.m }}
             </span>
             <span class="pb-cc-gz" :class="{ 'is-match': m.hitD }">
-              <small>日</small>{{ m.item.d }}
+              <small>{{ tr('日', 'D') }}</small>{{ m.item.d }}
             </span>
             <span class="pb-cc-gz" :class="{ 'is-match': m.hitH }">
-              <small>时</small>{{ m.item.h }}
+              <small>{{ tr('时', 'H') }}</small>{{ m.item.h }}
             </span>
           </div>
 
@@ -418,10 +438,10 @@ onMounted(async () => {
             <button
               type="button"
               class="pb-cc-action"
-              title="将此古籍命例的四柱载入当前排盘工作台"
-              @click="emit('apply-pillars', { y: m.item.y, m: m.item.m, d: m.item.d, h: m.item.h, label: m.item.lbl || `《${m.item.book}》古例` })"
+              :title="tr('将此古籍命例的四柱载入当前排盘工作台', 'Load these four pillars into the BaZi chart workspace')"
+              @click="emit('apply-pillars', { y: m.item.y, m: m.item.m, d: m.item.d, h: m.item.h, label: m.item.lbl || `《${m.item.book}》${tr('古例', 'case')}` })"
             >
-              排此古例
+              {{ tr('排此古例', 'Load Chart') }}
             </button>
             <a
               class="pb-ref-quote-link"
@@ -429,7 +449,7 @@ onMounted(async () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              阅读原文 ↗
+              {{ tr('阅读原文 ↗', 'Source (ZH) ↗') }}
             </a>
           </div>
         </article>
@@ -437,26 +457,37 @@ onMounted(async () => {
 
       <div v-else class="pb-cc-empty">
         <p v-if="hasRequiredFilter">
-          已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见同时满足
-          <strong>{{ activeFilterSummary }}</strong>
-          且两柱及以上相同的命造。
+          <template v-if="isEn">
+            Among {{ allCases.length }} indexed classical charts, none share 2+ pillars while matching
+            <strong>{{ activeFilterSummary }}</strong>.
+          </template>
+          <template v-else>
+            已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见同时满足
+            <strong>{{ activeFilterSummary }}</strong>
+            且两柱及以上相同的命造。
+          </template>
         </p>
         <p v-else>
-          已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见与当前命盘<strong>两柱及以上相同</strong>的古例（单柱偶合已过滤）。可直接参考上方四部典籍的日时断语与月令专论。
+          <template v-if="isEn">
+            Among {{ allCases.length }} indexed classical charts, none share <strong>2+ pillars</strong> with this chart (single-pillar coincidences are filtered out). Refer to the four classic source readings above.
+          </template>
+          <template v-else>
+            已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见与当前命盘<strong>两柱及以上相同</strong>的古例（单柱偶合已过滤）。可直接参考上方四部典籍的日时断语与月令专论。
+          </template>
         </p>
         <button v-if="hasRequiredFilter && matchStats.total > 0" type="button" class="pb-hint-pill" @click="clearFilters">
-          切回全部两柱及以上古例（{{ matchStats.total }} 例）
+          {{ isEn ? `Show all 2+ pillar matches (${matchStats.total})` : `切回全部两柱及以上古例（${matchStats.total} 例）` }}
         </button>
       </div>
 
       <div v-if="!compact && filteredMatches.length > visibleLimit" class="pb-cc-more">
         <button type="button" class="pb-btn" @click="visibleLimit += 12">
-          加载更多古籍案例（剩余 {{ filteredMatches.length - visibleLimit }} 例）
+          {{ isEn ? `Load More Cases (${filteredMatches.length - visibleLimit} left)` : `加载更多古籍案例（剩余 ${filteredMatches.length - visibleLimit} 例）` }}
         </button>
       </div>
       <div v-else-if="compact && filteredMatches.length > 4" class="pb-cc-more">
         <button type="button" class="pb-btn" @click="emit('open-full')">
-          查看全部 {{ filteredMatches.length }} 则古籍匹配案例 →
+          {{ isEn ? `View All ${filteredMatches.length} Matched Cases →` : `查看全部 ${filteredMatches.length} 则古籍匹配案例 →` }}
         </button>
       </div>
     </template>

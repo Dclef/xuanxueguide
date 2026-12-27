@@ -9,6 +9,7 @@ import {
   lookupShenShaRef,
   lookupTenGodRef,
 } from '../data/bazi-reference';
+import { fmtBaziTerm, fmtBaziTermBi, useUiLang } from '../lib/i18n';
 
 export interface ExtraClassicNote {
   title: string;
@@ -30,38 +31,46 @@ const emit = defineEmits<{
   (e: 'select', term: BaziTermReference): void;
 }>();
 
+const { isEn, lp, tr } = useUiLang();
+
+const modalTitle = computed(() => {
+  if (!props.term) return '';
+  if (!isEn.value) return props.term.title || props.term.key;
+  return fmtBaziTermBi(props.term.key, true);
+});
+
 const derivationLabel = computed(() => {
-  if (!props.term) return '取法定义';
+  if (!props.term) return tr('取法定义', 'Definition');
   switch (props.term.kind) {
     case 'tenGod':
-      return '取法定义';
+      return tr('取法定义', 'Definition (ZH)');
     case 'shenSha':
-      return '查法口诀';
+      return tr('查法口诀', 'Rule (ZH)');
     case 'changSheng':
-      return '宫位推法';
+      return tr('宫位推法', 'Derivation (ZH)');
     case 'naYin':
-      return '纳音归属';
+      return tr('纳音归属', 'Classification (ZH)');
   }
 });
 
 const careerLabel = computed(() => {
-  if (!props.term) return '现实映射';
-  if (props.term.kind === 'tenGod') return '事业六亲';
-  if (props.term.kind === 'naYin') return '论命定位';
-  return '现实映射';
+  if (!props.term) return tr('现实映射', 'Life Mapping');
+  if (props.term.kind === 'tenGod') return tr('事业六亲', 'Career & Kin (ZH)');
+  if (props.term.kind === 'naYin') return tr('论命定位', 'Role in Reading (ZH)');
+  return tr('现实映射', 'Life Mapping (ZH)');
 });
 
 const quickLabel = computed(() => {
   if (!props.term) return '';
   switch (props.term.kind) {
     case 'tenGod':
-      return '切换查看其他十神：';
+      return tr('切换查看其他十神：', 'Switch Ten God:');
     case 'shenSha':
-      return '本盘神煞速览：';
+      return tr('本盘神煞速览：', 'Chart Auxiliary Stars:');
     case 'changSheng':
-      return '十二长生速览：';
+      return tr('十二长生速览：', '12 Growth Stages:');
     case 'naYin':
-      return '本盘纳音速览：';
+      return tr('本盘纳音速览：', 'Chart NaYin:');
   }
 });
 
@@ -117,23 +126,35 @@ onBeforeUnmount(() => {
       class="pb-ref-backdrop"
       role="dialog"
       aria-modal="true"
-      :aria-label="`${term.title || term.key}释义与古籍参考`"
+      :aria-label="isEn ? `${modalTitle} reference` : `${term.title || term.key}释义与古籍参考`"
       @click.self="emit('close')"
     >
       <article class="pb-ref-modal">
         <header class="pb-ref-head">
           <div class="pb-ref-title-wrap">
             <div class="pb-ref-badges">
-              <span class="pb-ref-badge" :class="`is-${term.tone}`">{{ term.badge }}</span>
+              <span class="pb-ref-badge" :class="`is-${term.tone}`">
+                {{
+                  isEn
+                    ? term.kind === 'tenGod'
+                      ? 'Ten God'
+                      : term.kind === 'shenSha'
+                        ? 'Auxiliary Star'
+                        : term.kind === 'changSheng'
+                          ? 'Growth Stage'
+                          : 'NaYin'
+                    : term.badge
+                }}
+              </span>
               <span v-if="contextLabel" class="pb-ref-context">{{ contextLabel }}</span>
             </div>
-            <h2 class="pb-ref-title">{{ term.title || term.key }}</h2>
-            <p v-if="term.alias" class="pb-ref-alias">{{ term.alias }}</p>
+            <h2 class="pb-ref-title">{{ modalTitle }}</h2>
+            <p v-if="term.alias" class="pb-ref-alias">{{ isEn ? `Source note (ZH): ${term.alias}` : term.alias }}</p>
           </div>
           <button
             type="button"
             class="pb-ref-close"
-            aria-label="关闭说明弹窗"
+            :aria-label="tr('关闭说明弹窗', 'Close reference dialog')"
             @click="emit('close')"
           >
             ✕
@@ -149,7 +170,7 @@ onBeforeUnmount(() => {
               <dd>{{ term.derivation }}</dd>
             </div>
             <div class="pb-ref-dl-row">
-              <dt>命理象意</dt>
+              <dt>{{ tr('命理象意', 'Symbolism (ZH)') }}</dt>
               <dd>{{ term.meaning }}</dd>
             </div>
             <div v-if="term.careerOrLife" class="pb-ref-dl-row">
@@ -157,11 +178,11 @@ onBeforeUnmount(() => {
               <dd>{{ term.careerOrLife }}</dd>
             </div>
             <div v-if="term.pillarTips" class="pb-ref-dl-row">
-              <dt>四柱落位</dt>
+              <dt>{{ tr('四柱落位', 'Pillar Placement (ZH)') }}</dt>
               <dd>{{ term.pillarTips }}</dd>
             </div>
             <div class="pb-ref-dl-row">
-              <dt>喜忌参断</dt>
+              <dt>{{ tr('喜忌参断', 'Favorable / Avoid (ZH)') }}</dt>
               <dd>{{ term.favorable }}</dd>
             </div>
           </dl>
@@ -169,11 +190,11 @@ onBeforeUnmount(() => {
           <section
             v-if="extraNote || term.classics.length"
             class="pb-ref-classics"
-            aria-label="古籍原文参考"
+            :aria-label="tr('古籍原文参考', 'Classical source quotes')"
           >
             <div class="pb-ref-sec-title">
               <span class="pb-ref-sec-dot" aria-hidden="true"></span>
-              古籍原文参考
+              {{ tr('古籍原文参考', 'Classical Source Quotes (ZH)') }}
             </div>
             <div class="pb-ref-quote-list">
               <div v-if="extraNote" class="pb-ref-quote-card is-highlight">
@@ -185,7 +206,7 @@ onBeforeUnmount(() => {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {{ extraNote.linkLabel || '阅读原文 ↗' }}
+                    {{ extraNote.linkLabel || tr('阅读原文 ↗', 'Source (ZH) ↗') }}
                   </a>
                 </div>
                 <blockquote class="pb-ref-quote-text">“{{ extraNote.text }}”</blockquote>
@@ -200,7 +221,7 @@ onBeforeUnmount(() => {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    阅读原文 ↗
+                    {{ tr('阅读原文 ↗', 'Source (ZH) ↗') }}
                   </a>
                 </div>
                 <blockquote class="pb-ref-quote-text">“{{ c.quote }}”</blockquote>
@@ -219,22 +240,29 @@ onBeforeUnmount(() => {
                 :class="{ 'is-active': name === term.key }"
                 @click="selectQuick(name)"
               >
-                {{ name }}
+                {{ isEn ? `${fmtBaziTerm(name, true)}` : name }}
               </button>
             </div>
           </section>
         </div>
 
         <footer class="pb-ref-foot">
-          <span class="pb-ref-note">子平论命须以月令格局与全局五行喜忌为本，单星、纳音、长生与神煞皆作辅参。</span>
+          <span class="pb-ref-note">
+            {{
+              tr(
+                '子平论命须以月令格局与全局五行喜忌为本，单星、纳音、长生与神煞皆作辅参。',
+                'In ZiPing analysis, the Monthly Command and global Five-Element balance are primary; single stars, NaYin, growth stages, and ShenSha serve only as secondary references.',
+              )
+            }}
+          </span>
           <a
             v-if="term.guideHref"
             class="pb-ref-guide-link"
-            :href="term.guideHref"
+            :href="lp(term.guideHref)"
             target="_blank"
             rel="noopener noreferrer"
           >
-            {{ term.guideLabel || '查看入门指南' }} →
+            {{ isEn ? 'Read Guide' : term.guideLabel || '查看入门指南' }} →
           </a>
         </footer>
       </article>

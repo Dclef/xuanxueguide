@@ -299,7 +299,7 @@ export function getDayMasterStrengthLabel(chart: IFunctionalAstrolabe): string {
   return `${chart.dayMaster}${chart.dayMasterElement} · ${chart.fiveElements.strength}`;
 }
 
-export function formatSolarTermDistance(chart: IFunctionalAstrolabe): string {
+export function formatSolarTermDistance(chart: IFunctionalAstrolabe, isEn = false): string {
   const parseTs = (s: string) => new Date(s.replace(' ', 'T')).getTime();
   const base = parseTs(chart.rawDates.trueSolarDateTime);
   const prev = parseTs(chart.solarTerms.prevJieDate);
@@ -311,7 +311,9 @@ export function formatSolarTermDistance(chart: IFunctionalAstrolabe): string {
     const hrs = Math.max(0, Math.floor(ms / 3600000));
     const d = Math.floor(hrs / 24);
     const h = hrs % 24;
-    return `${d}天${h}小时`;
+    return isEn ? `${d}d ${h}h` : `${d}天${h}小时`;
   };
-  return `出生于${chart.solarTerms.prevJie}后 ${fmt(base - prev)}，${chart.solarTerms.nextJie}前 ${fmt(next - base)}`;
+  return isEn
+    ? `${fmt(base - prev)} after ${chart.solarTerms.prevJie}, ${fmt(next - base)} before ${chart.solarTerms.nextJie}`
+    : `出生于${chart.solarTerms.prevJie}后 ${fmt(base - prev)}，${chart.solarTerms.nextJie}前 ${fmt(next - base)}`;
 }

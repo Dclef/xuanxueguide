@@ -7,8 +7,10 @@ import {
   type LiuYaoChart,
   type YaoValue,
 } from '../lib/liuyao';
+import { fmtBranch, fmtEl, fmtGz, fmtLiuQin, fmtSixGod, fmtYaoPos, useUiLang } from '../lib/i18n';
 
 type CastMode = 'coin' | 'manual' | 'time';
+const { isEn, lp, tr } = useUiLang();
 
 const mode = ref<CastMode>('coin');
 const question = ref('');
@@ -18,23 +20,60 @@ const lastCoins = ref<[2 | 3, 2 | 3, 2 | 3]>([3, 2, 3]);
 const manualValues = ref<YaoValue[]>([7, 8, 9, 7, 8, 7]);
 const chart = ref<LiuYaoChart | null>(null);
 
-const YAO_OPTIONS: Array<{ val: YaoValue; label: string; short: string }> = [
-  { val: 7, label: '少阳（— 静）', short: '少阳' },
-  { val: 8, label: '少阴（- - 静）', short: '少阴' },
-  { val: 9, label: '老阳（O 动变阴）', short: '老阳动' },
-  { val: 6, label: '老阴（X 动变阳）', short: '老阴动' },
-];
+const yaoOptions = computed<Array<{ val: YaoValue; label: string }>>(() => [
+  { val: 7, label: tr('少阳（— 静）', 'Young Yang (— static)') },
+  { val: 8, label: tr('少阴（- - 静）', 'Young Yin (- - static)') },
+  { val: 9, label: tr('老阳（O 动变阴）', 'Old Yang (○ moves to Yin)') },
+  { val: 6, label: tr('老阴（X 动变阳）', 'Old Yin (× moves to Yang)') },
+]);
 
-const TOPIC_MAP: Record<string, { god: string; tip: string }> = {
-  世应: { god: '世爻 / 应爻', tip: '综合问事以世爻代表自己、应爻代表对方或所求之事，看世应生克与旺衰。' },
-  财帛: { god: '妻财', tip: '求财营谋以妻财为用神，喜子孙发动生财、忌兄弟劫财。' },
-  功名: { god: '官鬼', tip: '求职升迁、考试仕途常以官鬼与父母并看，喜财生官、忌子孙伤官。' },
-  学业: { god: '父母', tip: '文书考学、签约置业以父母为用神，喜官鬼相生、忌妻财克父母。' },
-  姻缘: { god: '妻财 / 官鬼', tip: '男占婚以妻财为用、女占婚以官鬼为用，兼看世应相生相合与否。' },
-  康宁: { god: '子孙 / 官鬼', tip: '问健康平安喜子孙旺相（福神解忧），忌官鬼持世或动克世爻。' },
+const TOPIC_MAP: Record<string, { labelEn: string; god: string; godEn: string; tip: string; tipEn: string }> = {
+  世应: {
+    labelEn: 'Self / Other (世应)',
+    god: '世爻 / 应爻',
+    godEn: 'Shi / Ying Lines',
+    tip: '综合问事以世爻代表自己、应爻代表对方或所求之事，看世应生克与旺衰。',
+    tipEn: 'For general queries, Shi (世) represents you and Ying (应) represents the other party or situation.',
+  },
+  财帛: {
+    labelEn: 'Wealth (财帛)',
+    god: '妻财',
+    godEn: 'Wealth Line (妻财)',
+    tip: '求财营谋以妻财为用神，喜子孙发动生财、忌兄弟劫财。',
+    tipEn: 'Wealth (妻财) is the Focus Spirit; moving Offspring (子孙) supports it while Siblings (兄弟) drain it.',
+  },
+  功名: {
+    labelEn: 'Career (功名)',
+    god: '官鬼',
+    godEn: 'Officer Line (官鬼)',
+    tip: '求职升迁、考试仕途常以官鬼与父母并看，喜财生官、忌子孙伤官。',
+    tipEn: 'Officer (官鬼) and Parents (父母) are examined together; Wealth feeds Officer, while Offspring counters it.',
+  },
+  学业: {
+    labelEn: 'Study / Docs (学业)',
+    god: '父母',
+    godEn: 'Parents Line (父母)',
+    tip: '文书考学、签约置业以父母为用神，喜官鬼相生、忌妻财克父母。',
+    tipEn: 'Parents (父母) governs exams, contracts, and documents; Officer feeds it while Wealth counters it.',
+  },
+  姻缘: {
+    labelEn: 'Marriage (姻缘)',
+    god: '妻财 / 官鬼',
+    godEn: 'Wealth / Officer',
+    tip: '男占婚以妻财为用、女占婚以官鬼为用，兼看世应相生相合与否。',
+    tipEn: 'Traditionally Wealth (妻财) for men and Officer (官鬼) for women, alongside Shi–Ying harmony.',
+  },
+  康宁: {
+    labelEn: 'Health (康宁)',
+    god: '子孙 / 官鬼',
+    godEn: 'Offspring / Officer',
+    tip: '问健康平安喜子孙旺相（福神解忧），忌官鬼持世或动克世爻。',
+    tipEn: 'Strong Offspring (子孙) brings relief and recovery; watch whether Officer (官鬼) clashes or weighs on Shi.',
+  },
 };
 
 const POS_NAMES = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
+const POS_SHORT_EN = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 
 function elClass(el: string): string {
   if (el === '木') return 'wx-wood';
@@ -86,7 +125,6 @@ function castByTimeNow() {
 
 const displayLines = computed(() => {
   if (!chart.value) return [];
-  // 自上爻(5)至初爻(0)传统由上往下展示
   return [...chart.value.lines].reverse();
 });
 
@@ -98,110 +136,112 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
     <header class="xt-header">
       <div>
         <div class="xt-title-row">
-          <span class="xt-seal">纳甲</span>
-          <h1 class="xt-title">六爻纳甲排盘</h1>
+          <span class="xt-seal">{{ tr('纳甲', '六爻') }}</span>
+          <h1 class="xt-title">{{ tr('六爻纳甲排盘', 'LiuYao Najia Divination') }}</h1>
         </div>
-        <p class="xt-subtitle">京房八宫纳甲 · 铜钱摇卦 / 手动指定 / 时间起卦 · 六亲六神世应伏神空亡</p>
+        <p class="xt-subtitle">{{ tr('京房八宫纳甲 · 铜钱摇卦 / 手动指定 / 时间起卦 · 六亲六神世应伏神空亡', 'Jing Fang Eight-Palace Najia · 3-Coin / Manual / Time · Six Gods & Relatives') }}</p>
       </div>
       <div class="xt-header-links">
-        <a class="xt-btn" href="/meihua">梅花易数 →</a>
-        <a class="xt-btn" href="/docs/增删卜易/" target="_self">《增删卜易》原文 ↗</a>
+        <a class="xt-btn" :href="lp('/meihua')">{{ tr('梅花易数 →', 'MeiHua YiShu →') }}</a>
+        <a class="xt-btn" href="/docs/增删卜易/" target="_self">{{ tr('《增删卜易》原文 ↗', 'Zengshan Buyi (ZH) ↗') }}</a>
       </div>
     </header>
 
     <!-- 起卦操作台 -->
     <section class="xt-card">
       <div class="xt-card-head">
-        <div class="xt-seg-group" role="tablist" aria-label="六爻起卦方式">
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'coin' }" @click="mode = 'coin'">铜钱摇卦</button>
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'manual' }" @click="mode = 'manual'">手动录卦</button>
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'time' }" @click="mode = 'time'">时间起卦</button>
+        <div class="xt-seg-group" role="tablist" :aria-label="tr('六爻起卦方式', 'Casting method')">
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'coin' }" @click="mode = 'coin'">{{ tr('铜钱摇卦', '3-Coin Toss') }}</button>
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'manual' }" @click="mode = 'manual'">{{ tr('手动录卦', 'Manual Entry') }}</button>
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': mode === 'time' }" @click="mode = 'time'">{{ tr('时间起卦', 'By Time') }}</button>
         </div>
 
         <div class="ly-topic-pick">
-          <label for="ly-topic">用神参考</label>
+          <label for="ly-topic">{{ tr('用神参考', 'Focus Spirit') }}</label>
           <select id="ly-topic" v-model="yongShenTopic">
-            <option v-for="k in Object.keys(TOPIC_MAP)" :key="k" :value="k">{{ k }}</option>
+            <option v-for="(info, k) in TOPIC_MAP" :key="k" :value="k">{{ isEn ? info.labelEn : k }}</option>
           </select>
         </div>
       </div>
 
       <div class="xt-field" style="margin-bottom:0.85rem">
-        <label for="ly-q">所占事项（仅本地显示，不上传）</label>
-        <input id="ly-q" v-model="question" type="text" placeholder="默念所问之事，如：近期推进是否顺遂" />
+        <label for="ly-q">{{ tr('所占事项（仅本地显示，不上传）', 'Question (stored locally only, never uploaded)') }}</label>
+        <input id="ly-q" v-model="question" type="text" :placeholder="tr('默念所问之事，如：近期推进是否顺遂', 'Optional note on your question')" />
       </div>
 
       <!-- 模式 1：铜钱摇卦 -->
       <div v-if="mode === 'coin'" class="ly-coin-stage">
-        <div class="ly-coins-row" aria-label="三枚铜钱">
+        <div class="ly-coins-row" :aria-label="tr('三枚铜钱', 'Three coins')">
           <div
             v-for="(c, i) in lastCoins"
             :key="i"
             class="ly-coin"
             :class="tossedValues.length === 0 ? 'is-idle' : (c === 3 ? 'is-front' : 'is-back')"
           >
-            <span class="ly-coin-inner">{{ tossedValues.length === 0 ? '卜' : (c === 3 ? '字' : '花') }}</span>
+            <span class="ly-coin-inner">{{ tossedValues.length === 0 ? '卜' : (c === 3 ? tr('字', 'H') : tr('花', 'T')) }}</span>
           </div>
         </div>
         <div class="ly-coin-progress">
           <span v-for="i in 6" :key="i" class="ly-step-dot" :class="{ 'is-done': tossedValues.length >= i }">
-            {{ POS_NAMES[i - 1] }}{{ tossedValues[i - 1] ? `(${tossedValues[i - 1]})` : '' }}
+            {{ isEn ? POS_SHORT_EN[i - 1] : POS_NAMES[i - 1] }}{{ tossedValues[i - 1] ? `(${tossedValues[i - 1]})` : '' }}
           </span>
         </div>
         <div class="ly-coin-btns">
           <button type="button" class="xt-btn is-primary" @click="tossOnce">
-            {{ tossedValues.length < 6 ? `摇第 ${tossedValues.length + 1} 爻` : '重摇第一爻' }}
+            {{ tossedValues.length < 6
+              ? (isEn ? `Toss Line ${tossedValues.length + 1}` : `摇第 ${tossedValues.length + 1} 爻`)
+              : tr('重摇第一爻', 'Start Over') }}
           </button>
-          <button type="button" class="xt-btn" @click="tossAllSix">一键摇满六爻</button>
+          <button type="button" class="xt-btn" @click="tossAllSix">{{ tr('一键摇满六爻', 'Auto-Toss All 6') }}</button>
         </div>
-        <button v-if="tossedValues.length || chart" type="button" class="xt-btn is-ghost ly-reset-link" @click="resetCoins">清空重摇</button>
+        <button v-if="tossedValues.length || chart" type="button" class="xt-btn is-ghost ly-reset-link" @click="resetCoins">{{ tr('清空重摇', 'Clear') }}</button>
       </div>
 
       <!-- 模式 2：手动录卦 -->
       <div v-else-if="mode === 'manual'" class="ly-manual-stage">
         <div class="ly-manual-grid">
           <div v-for="idx in [5, 4, 3, 2, 1, 0]" :key="idx" class="xt-field">
-            <label>{{ POS_NAMES[idx] }}</label>
+            <label>{{ fmtYaoPos(POS_NAMES[idx], isEn) }}</label>
             <select v-model.number="manualValues[idx]">
-              <option v-for="opt in YAO_OPTIONS" :key="opt.val" :value="opt.val">{{ opt.label }}</option>
+              <option v-for="opt in yaoOptions" :key="opt.val" :value="opt.val">{{ opt.label }}</option>
             </select>
           </div>
         </div>
         <div class="ly-action-bar">
-          <button type="button" class="xt-btn is-primary" @click="castManual">装卦排盘</button>
-          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
+          <button type="button" class="xt-btn is-primary" @click="castManual">{{ tr('装卦排盘', 'Generate Hexagram') }}</button>
+          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">{{ tr('清空卦象', 'Clear') }}</button>
         </div>
       </div>
 
       <!-- 模式 3：时间起卦 -->
       <div v-else class="ly-time-stage">
-        <p class="ly-time-desc">以当前农历年支、月、日、时支按先天八卦数起卦，并自动取独动爻。</p>
+        <p class="ly-time-desc">{{ tr('以当前农历年支、月、日、时支按先天八卦数起卦，并自动取独动爻。', 'Casts hexagram using current Lunar year, month, day, and hour numbers.') }}</p>
         <div class="ly-action-bar">
-          <button type="button" class="xt-btn is-primary" @click="castByTimeNow">以当前时刻起卦</button>
-          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
+          <button type="button" class="xt-btn is-primary" @click="castByTimeNow">{{ tr('以当前时刻起卦', 'Cast Using Now') }}</button>
+          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">{{ tr('清空卦象', 'Clear') }}</button>
         </div>
       </div>
     </section>
 
     <!-- 排盘结果 -->
-    <section v-if="chart" class="xt-card" aria-label="六爻装卦结果">
+    <section v-if="chart" class="xt-card" :aria-label="tr('六爻装卦结果', 'LiuYao chart')">
       <div class="ly-res-head">
         <div class="ly-res-meta">
           <div class="ly-hex-title">
             <strong>{{ chart.mainHex.fullName }}</strong>
-            <span class="xt-badge is-gold">{{ chart.mainHex.palace }}宫·{{ chart.mainHex.palaceElement }}</span>
+            <span class="xt-badge is-gold">{{ chart.mainHex.palace }}{{ tr('宫·', ' · ') }}{{ fmtEl(chart.mainHex.palaceElement, isEn) }}</span>
             <span v-if="chart.mainHex.special" class="xt-badge is-warn">{{ chart.mainHex.special }}卦</span>
             <template v-if="chart.changedHex">
-              <span class="ly-arrow">之</span>
+              <span class="ly-arrow">{{ tr('之', '→') }}</span>
               <strong>{{ chart.changedHex.fullName }}</strong>
             </template>
           </div>
           <div class="ly-gz-line">
-            {{ chart.castTimeStr }} · {{ chart.yearGz }} <strong>{{ chart.monthGz }}</strong> <strong>{{ chart.dayGz }}</strong> {{ chart.hourGz }} · 日空 <strong>{{ chart.kongWang.join('') }}</strong>
+            {{ chart.castTimeStr }} · {{ fmtGz(chart.yearGz, isEn) }} <strong>{{ fmtGz(chart.monthGz, isEn) }}</strong> <strong>{{ fmtGz(chart.dayGz, isEn) }}</strong> {{ fmtGz(chart.hourGz, isEn) }} · {{ tr('日空', 'Void') }} <strong>{{ chart.kongWang.join('') }}</strong>
           </div>
-          <div v-if="question.trim()" class="ly-q-line">占问：{{ question.trim() }}</div>
+          <div v-if="question.trim()" class="ly-q-line">{{ tr('占问：', 'Query: ') }}{{ question.trim() }}</div>
         </div>
-        <button type="button" class="xt-btn is-ghost ly-clear-btn" @click="resetCoins">清空</button>
+        <button type="button" class="xt-btn is-ghost ly-clear-btn" @click="resetCoins">{{ tr('清空', 'Clear') }}</button>
       </div>
 
       <!-- 桌面端：传统六爻装卦表 -->
@@ -209,27 +249,27 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
         <table class="ly-table">
           <thead>
             <tr>
-              <th>六神</th>
-              <th>伏神</th>
-              <th>本卦（{{ chart.mainHex.fullName }}）</th>
-              <th>卦象</th>
-              <th>世应 / 标记</th>
-              <th v-if="chart.changedHex">变卦（{{ chart.changedHex.fullName }}）</th>
+              <th>{{ tr('六神', 'Six Gods') }}</th>
+              <th>{{ tr('伏神', 'Hidden') }}</th>
+              <th>{{ tr('本卦', 'Original') }} ({{ chart.mainHex.fullName }})</th>
+              <th>{{ tr('卦象', 'Lines') }}</th>
+              <th>{{ tr('世应 / 标记', 'Markers') }}</th>
+              <th v-if="chart.changedHex">{{ tr('变卦', 'Changed') }} ({{ chart.changedHex.fullName }})</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="line in displayLines" :key="line.index" :class="{ 'is-moving-row': line.isMoving }">
-              <td class="ly-god">{{ line.sixGod }}</td>
+              <td class="ly-god">{{ fmtSixGod(line.sixGod, isEn) }}</td>
               <td class="ly-fushen">
                 <span v-if="line.fuShen" :class="elClass(line.fuShen.element)">
-                  {{ line.fuShen.liuQin }}{{ line.fuShen.branch }}{{ line.fuShen.element }}
+                  {{ isEn ? `${fmtLiuQin(line.fuShen.liuQin, true)} ${fmtBranch(line.fuShen.branch, true)}` : `${line.fuShen.liuQin}${line.fuShen.branch}${line.fuShen.element}` }}
                 </span>
                 <span v-else class="ly-muted">—</span>
               </td>
               <td class="ly-main-yao">
-                <span class="ly-pos">{{ line.positionLabel }}</span>
+                <span class="ly-pos">{{ isEn ? POS_SHORT_EN[line.index] : line.positionLabel }}</span>
                 <strong :class="elClass(line.element)">
-                  {{ line.liuQin }} {{ line.stem }}{{ line.branch }}{{ line.element }}
+                  {{ isEn ? `${fmtLiuQin(line.liuQin, true)} ${fmtGz(line.stem + line.branch, true)}` : `${line.liuQin} ${line.stem}${line.branch}${line.element}` }}
                 </strong>
               </td>
               <td class="ly-bar-cell">
@@ -245,20 +285,20 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
               </td>
               <td class="ly-tags-cell">
                 <div class="ly-tags-inner">
-                  <span v-if="line.isShi" class="xt-badge is-warn">世</span>
-                  <span v-if="line.isYing" class="xt-badge is-gold">应</span>
-                  <span v-if="line.isKong" class="xt-badge">空</span>
-                  <span v-if="line.isYuePo" class="xt-badge is-warn">月破</span>
-                  <span v-if="line.isRiChong" class="xt-badge is-good">{{ line.isMoving ? '日冲' : '暗动/日破' }}</span>
+                  <span v-if="line.isShi" class="xt-badge is-warn">{{ tr('世', 'Shi 世') }}</span>
+                  <span v-if="line.isYing" class="xt-badge is-gold">{{ tr('应', 'Ying 应') }}</span>
+                  <span v-if="line.isKong" class="xt-badge">{{ tr('空', 'Void 空') }}</span>
+                  <span v-if="line.isYuePo" class="xt-badge is-warn">{{ tr('月破', 'Broken 破') }}</span>
+                  <span v-if="line.isRiChong" class="xt-badge is-good">{{ line.isMoving ? tr('日冲', 'Day Clash') : tr('暗动/日破', 'Hidden Move') }}</span>
                 </div>
               </td>
               <td v-if="chart.changedHex" class="ly-changed-cell">
                 <template v-if="line.changed">
                   <strong :class="elClass(line.changed.element)">
-                    → {{ line.changed.liuQin }} {{ line.changed.stem }}{{ line.changed.branch }}{{ line.changed.element }}
+                    → {{ isEn ? `${fmtLiuQin(line.changed.liuQin, true)} ${fmtGz(line.changed.stem + line.changed.branch, true)}` : `${line.changed.liuQin} ${line.changed.stem}${line.changed.branch}${line.changed.element}` }}
                   </strong>
                 </template>
-                <span v-else class="ly-muted">静</span>
+                <span v-else class="ly-muted">{{ tr('静', '—') }}</span>
               </td>
             </tr>
           </tbody>
@@ -266,22 +306,22 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
       </div>
 
       <!-- 手机端：零横向滚动紧凑六爻盘 -->
-      <div class="ly-mobile-lines" aria-label="六爻装卦手机视图">
+      <div class="ly-mobile-lines" :aria-label="tr('六爻装卦手机视图', 'Mobile hexagram lines')">
         <div v-for="line in displayLines" :key="`m-${line.index}`" class="ly-m-row" :class="{ 'is-moving-row': line.isMoving }">
           <span class="ly-m-god">{{ line.sixGod }}</span>
           <div class="ly-m-info">
             <div class="ly-m-main">
-              <strong :class="elClass(line.element)">{{ line.liuQin }}{{ line.branch }}{{ line.element }}</strong>
-              <span class="ly-m-pos">{{ line.positionLabel }}</span>
-              <span v-if="line.isShi" class="xt-badge is-warn">世</span>
-              <span v-if="line.isYing" class="xt-badge is-gold">应</span>
-              <span v-if="line.isKong" class="xt-badge">空</span>
-              <span v-if="line.isYuePo" class="xt-badge is-warn">月破</span>
-              <span v-if="line.isRiChong" class="xt-badge is-good">{{ line.isMoving ? '日冲' : '暗动' }}</span>
+              <strong :class="elClass(line.element)">{{ isEn ? `${fmtLiuQin(line.liuQin, true)} ${line.branch}` : `${line.liuQin}${line.branch}${line.element}` }}</strong>
+              <span class="ly-m-pos">{{ isEn ? POS_SHORT_EN[line.index] : line.positionLabel }}</span>
+              <span v-if="line.isShi" class="xt-badge is-warn">{{ tr('世', 'Shi') }}</span>
+              <span v-if="line.isYing" class="xt-badge is-gold">{{ tr('应', 'Ying') }}</span>
+              <span v-if="line.isKong" class="xt-badge">{{ tr('空', 'Void') }}</span>
+              <span v-if="line.isYuePo" class="xt-badge is-warn">{{ tr('月破', 'Broken') }}</span>
+              <span v-if="line.isRiChong" class="xt-badge is-good">{{ line.isMoving ? tr('日冲', 'Clash') : tr('暗动', 'Active') }}</span>
             </div>
             <div v-if="line.fuShen || line.changed" class="ly-m-sub">
-              <span v-if="line.fuShen" :class="elClass(line.fuShen.element)">伏：{{ line.fuShen.liuQin }}{{ line.fuShen.branch }}{{ line.fuShen.element }}</span>
-              <strong v-if="line.changed" :class="elClass(line.changed.element)">变：{{ line.changed.liuQin }}{{ line.changed.branch }}{{ line.changed.element }}</strong>
+              <span v-if="line.fuShen" :class="elClass(line.fuShen.element)">{{ tr('伏：', 'Hid: ') }}{{ line.fuShen.liuQin }}{{ line.fuShen.branch }}{{ line.fuShen.element }}</span>
+              <strong v-if="line.changed" :class="elClass(line.changed.element)">{{ tr('变：', 'Chg: ') }}{{ line.changed.liuQin }}{{ line.changed.branch }}{{ line.changed.element }}</strong>
             </div>
           </div>
           <div class="ly-bar ly-m-bar" :class="{ 'is-yang': line.isYang, 'is-yin': !line.isYang, 'is-moving': line.isMoving }">
@@ -298,14 +338,14 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 
       <!-- 卦辞与渐进展开读盘提示 -->
       <div class="ly-guaci-block">
-        <span class="ly-guaci-lbl">《周易》{{ chart.mainHex.fullName }}卦辞</span>
+        <span class="ly-guaci-lbl">{{ tr(`《周易》${chart.mainHex.fullName}卦辞`, `I Ching Judgment (ZH) · ${chart.mainHex.fullName}`) }}</span>
         <p class="ly-guaci-text">{{ chart.mainHex.guaCi }}</p>
       </div>
 
       <details class="xt-disclosure">
-        <summary>取用参考与断卦提要（{{ yongShenTopic }}）</summary>
+        <summary>{{ tr(`取用参考与断卦提要（${yongShenTopic}）`, `Focus Spirit & Reading Notes (${activeTopicInfo.labelEn})`) }}</summary>
         <div class="xt-disclosure-body">
-          <p class="ly-topic-tip"><strong>取用（{{ activeTopicInfo.god }}）：</strong>{{ activeTopicInfo.tip }}</p>
+          <p class="ly-topic-tip"><strong>{{ tr(`取用（${activeTopicInfo.god}）：`, `Focus (${activeTopicInfo.godEn}): `) }}</strong>{{ tr(activeTopicInfo.tip, activeTopicInfo.tipEn) }}</p>
           <ul class="ly-tip-list">
             <li v-for="(tip, idx) in chart.summaryTips" :key="idx">{{ tip }}</li>
           </ul>
@@ -313,24 +353,24 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
       </details>
     </section>
 
-    <section v-else class="xt-card xt-empty-stage" aria-label="等待起卦">
+    <section v-else class="xt-card xt-empty-stage" :aria-label="tr('等待起卦', 'Awaiting cast')">
       <div class="xt-empty-glyph" aria-hidden="true">卦</div>
-      <h2 class="xt-empty-title">待君起卦 · 卦象未生</h2>
-      <p class="xt-empty-desc">静心默念所问之事，在上方摇满六爻、手动录卦或点击「以当前时刻起卦」后，此处方呈本变卦象与纳甲六亲。</p>
+      <h2 class="xt-empty-title">{{ tr('待君起卦 · 卦象未生', 'Awaiting Your Cast') }}</h2>
+      <p class="xt-empty-desc">{{ tr('静心默念所问之事，在上方摇满六爻、手动录卦或点击「以当前时刻起卦」后，此处方呈本变卦象与纳甲六亲。', 'Hold your question in mind, toss six lines, enter manually, or cast by time above to reveal the hexagram.') }}</p>
     </section>
 
     <!-- 联动玄学原文六爻古籍 -->
     <div class="xt-doc-strip">
-      <span>延伸精读「玄学原文 · 卜部」六爻典籍：</span>
+      <span>{{ tr('延伸精读「玄学原文 · 卜部」六爻典籍：', 'Classical LiuYao archives (Chinese):') }}</span>
       <div class="xt-doc-links">
-        <a href="/docs/增删卜易/" target="_self">《增删卜易》 ↗</a>
-        <a href="/docs/卜筮正宗/" target="_self">《卜筮正宗》 ↗</a>
-        <a href="/docs/黄金策/" target="_self">《黄金策》 ↗</a>
-        <a href="/docs/断易天机/" target="_self">《断易天机》 ↗</a>
+        <a href="/docs/增删卜易/" target="_self">{{ tr('《增删卜易》 ↗', 'Zengshan Buyi ↗') }}</a>
+        <a href="/docs/卜筮正宗/" target="_self">{{ tr('《卜筮正宗》 ↗', 'Bushi Zhengzong ↗') }}</a>
+        <a href="/docs/黄金策/" target="_self">{{ tr('《黄金策》 ↗', 'Huangjin Ce ↗') }}</a>
+        <a href="/docs/断易天机/" target="_self">{{ tr('《断易天机》 ↗', 'Duanyi Tianji ↗') }}</a>
       </div>
     </div>
 
-    <p class="xt-note">遵循京房八宫纳甲与传统古法装卦，纯前端运行，仅供易学传统文化学习参考。</p>
+    <p class="xt-note">{{ tr('遵循京房八宫纳甲与传统古法装卦，纯前端运行，仅供易学传统文化学习参考。', 'Implements Jing Fang Eight-Palace Najia purely in the browser for traditional study and reflection.') }}</p>
   </main>
 </template>
 

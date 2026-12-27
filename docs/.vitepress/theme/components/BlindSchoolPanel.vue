@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { bazi } from '../lib/bazi';
 import type { BlindRuleCategory, IFunctionalAstrolabe } from '../lib/bazi';
+import { useUiLang } from '../lib/i18n';
 
 const props = defineProps<{
   chart: IFunctionalAstrolabe;
@@ -12,6 +13,7 @@ const emit = defineEmits<{
   (e: 'open-full'): void;
 }>();
 
+const { isEn, lp, tr } = useUiLang();
 const activeCat = ref<'all' | BlindRuleCategory>('all');
 
 const summary = computed(() => bazi.matchBlindSchool(props.chart));
@@ -32,42 +34,42 @@ const visibleHits = computed(() => {
   return props.compact ? list.slice(0, 4) : list;
 });
 
-const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
-  { key: 'all', label: '全部命中' },
-  { key: 'work', label: '格局做功' },
-  { key: 'tenGod', label: '十神六亲' },
-  { key: 'marriage', label: '婚姻宫位' },
-  { key: 'interaction', label: '刑冲穿墓' },
-  { key: 'shensha', label: '神煞日柱' },
-];
+const catOptions = computed<Array<{ key: 'all' | BlindRuleCategory; label: string }>>(() => [
+  { key: 'all', label: tr('全部命中', 'All Matched') },
+  { key: 'work', label: tr('格局做功', 'Work Done') },
+  { key: 'tenGod', label: tr('十神六亲', 'Ten Gods') },
+  { key: 'marriage', label: tr('婚姻宫位', 'Marriage') },
+  { key: 'interaction', label: tr('刑冲穿墓', 'Clashes & Tombs') },
+  { key: 'shensha', label: tr('神煞日柱', 'Stars & Day') },
+]);
 </script>
 
 <template>
-  <section class="pb-card bs-section" aria-label="盲派口诀自动匹配">
+  <section class="pb-card bs-section" :aria-label="tr('盲派口诀自动匹配', 'Blind School verses')">
     <header class="bs-head">
       <div class="bs-title-group">
-        <span class="bs-seal">盲诀</span>
+        <span class="bs-seal">{{ tr('盲诀', '盲派') }}</span>
         <div>
-          <h3 class="bs-title">传统盲派口诀匹配</h3>
+          <h3 class="bs-title">{{ tr('传统盲派口诀匹配', 'Blind School Verse Matching') }}</h3>
           <p class="bs-sub">
-            {{ summary.dayPillarRelation }} · 本盘共命中 <strong>{{ summary.hits.length }}</strong> 条公版口诀
+            {{ summary.dayPillarRelation }} · {{ isEn ? `${summary.hits.length} classical verses matched` : `本盘共命中 ${summary.hits.length} 条公版口诀` }}
           </p>
         </div>
       </div>
       <div class="bs-head-links">
-        <a class="pb-doc-link" href="/guide/high/016_mangpai">盲派入门指南 →</a>
-        <a class="pb-doc-link" href="/docs/传统盲派口诀辑录/" target="_self">口诀原文全卷 ↗</a>
+        <a class="pb-doc-link" :href="lp('/guide/high/016_mangpai')">{{ tr('盲派入门指南 →', 'Blind School Guide →') }}</a>
+        <a class="pb-doc-link" href="/docs/传统盲派口诀辑录/" target="_self">{{ tr('口诀原文全卷 ↗', 'Source Verses (ZH) ↗') }}</a>
       </div>
     </header>
 
     <div class="bs-overview">
-      <p><strong>宾主格局：</strong>{{ summary.guestHostNote }}</p>
-      <p><strong>体用基调：</strong>{{ summary.bodyUseNote }}</p>
+      <p><strong>{{ tr('宾主格局：', 'Guest & Host (ZH): ') }}</strong>{{ summary.guestHostNote }}</p>
+      <p><strong>{{ tr('体用基调：', 'Body & Use (ZH): ') }}</strong>{{ summary.bodyUseNote }}</p>
     </div>
 
-    <div v-if="!compact" class="bs-filters" role="tablist" aria-label="按类别筛选盲派口诀">
+    <div v-if="!compact" class="bs-filters" role="tablist" :aria-label="tr('按类别筛选盲派口诀', 'Filter verses by category')">
       <button
-        v-for="cat in CAT_OPTIONS"
+        v-for="cat in catOptions"
         :key="cat.key"
         type="button"
         class="bs-filter-btn"
@@ -85,7 +87,7 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
           <span class="bs-hit-cat">{{ hit.categoryLabel }}</span>
           <h4 class="bs-hit-title">{{ hit.title }}</h4>
         </div>
-        <div class="bs-hit-trigger">触发依据：{{ hit.trigger }}</div>
+        <div class="bs-hit-trigger">{{ tr('触发依据：', 'Trigger (ZH): ') }}{{ hit.trigger }}</div>
         <blockquote class="bs-hit-verse">「{{ hit.verse }}」</blockquote>
         <p class="bs-hit-desc">{{ hit.interpretation }}</p>
         <div class="bs-hit-foot">
@@ -93,11 +95,11 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
         </div>
       </article>
     </div>
-    <p v-else class="bs-empty">当前分类暂无命中口诀，可切换查看其它分类。</p>
+    <p v-else class="bs-empty">{{ tr('当前分类暂无命中口诀，可切换查看其它分类。', 'No verses matched in this category.') }}</p>
 
     <footer v-if="compact && summary.hits.length > visibleHits.length" class="bs-more-bar">
       <button type="button" class="pb-btn" @click="emit('open-full')">
-        展开全部 {{ summary.hits.length }} 条命中口诀 →
+        {{ isEn ? `View all ${summary.hits.length} verses →` : `展开全部 ${summary.hits.length} 条命中口诀 →` }}
       </button>
     </footer>
   </section>

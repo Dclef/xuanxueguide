@@ -1,0 +1,94 @@
+---
+title: "Blind School Basics: Guest & Host, Body & Use, and Work Done"
+---
+
+# Blind School Basics: Guest & Host, Body & Use, and Work Done
+
+Alongside traditional Ziping (子平) destiny analysis, folk blind masters developed a distinct system centered on **palace positions, imagery, Guest & Host (宾主), and Work Done (做功)**—commonly known as **Blind School BaZi (盲派命理)**. It does not reject Ziping's Yin–Yang and Five-Element foundations; instead, in live chart reading, it focuses first on **overall momentum and Work Done efficiency**, and then pinpoints **timing (*yingqi*, 应期) and concrete life imagery**.
+
+<div class="xx-guide-cta">
+  <span>Apply this chapter's methodology inside the chart calculator to view auto-matched Blind School verses and classical citations:</span>
+  <a href="/en/paiban">Open Online BaZi Chart →</a>
+</div>
+
+## 1. Core Differences Between Ziping and Blind School
+
+Traditional Ziping texts (such as *Ziping Zhenquan* 《子平真诠》 and *Di Tian Sui* 《滴天髓》) typically move along: *Cast Four Pillars -> Judge Strength -> Determine Structure -> Select Useful God -> Inspect Luck Cycles*. The Blind School emphasizes three parallel threads: **Palace Ownership (Guest & Host / 宾主)**, **Ten-God Roles (Body & Use / 体用)**, and **Stem–Branch Control & Transformation (Work Done / 做功)**:
+
+```mermaid
+flowchart LR
+  A["Four Pillars Natal Chart (四柱原局)"] --> B["Divide Guest & Host: Year/Month = Guest, Day/Hour = Host"]
+  A --> C["Distinguish Body & Use: Resource/Lu/Friend-Rob = Body, Wealth/Officer-Killings = Use"]
+  B --> D["Examine Work Done: Combine-Control / Clash / Punishment-Pierce / Open Vault"]
+  C --> D
+  D --> E["Determine Life Level & Concrete Imagery"]
+  E --> F["Pinpoint Timing via Major Luck & Annual Pillars"]
+```
+
+| Dimension | Traditional Ziping | Traditional Blind School Focus |
+| --- | --- | --- |
+| Primary Entry Point | Monthly Command (月令提纲), Day Master strength, balance & climate (*tiaohou*) | Guest & Host palaces, Body & Use boundary, Work Done efficiency |
+| Key Interactions | Supporting/suppressing/draining, structure success vs. failure | Restraining/transforming, binding to keep, clashing open, piercing down (*chuandao*), opening/closing Tomb vaults |
+| Special Emphasis | Eight Regular Structures, guarding the Useful God | Branch **Six Piercings / Six Harms (六穿 / 六害)**, **Four Tomb Vaults (四墓库)**, **Prosperity Star (*Lushen*, 禄神)**, **Fu Yin & Fan Yin (伏吟反吟)** |
+| Luck-Cycle Reading | Whether favorable/Useful Gods arrive | Natal imagery waiting for luck to trigger (combined waits to be clashed, clashed waits to be combined, Tomb waits to be opened, Void waits to be filled) |
+
+## 2. Four Core Concepts
+
+### 1. Guest & Host (宾主): Whose Resource Belongs to Whom
+
+Blind School divides the Four Pillars cleanly into **Host** and **Guest** positions:
+
+- **Host Position (主位 — Day Pillar & Hour Pillar)**: Represents the native themselves, spouse palace, children palace, later-life destination, and resources the native genuinely owns and controls.
+- **Guest Position (宾位 — Year Pillar & Month Pillar)**: Represents ancestors, parents, external platforms, social environment, and other people's resources.
+
+::: tip Core Guest & Host Verse
+"Year and Month are Guests dwelling in the outer court; Day and Hour are Hosts guarding the inner hall. When Guests come to the Host, great accomplishment comes easily; when the Host chases the Guests, effort weighs heavy."
+
+When Wealth and Officer in the Guest positions flow into the Host position via combinations, generation, or entering the Host's vault, things generally come smoothly and effortlessly. Conversely, if a Host Body star is pierced or attacked by a Guest character, life tends toward toil or being constrained by outside forces.
+:::
+
+### 2. Body & Use (体用): Tools vs. Goals
+
+- **Body (体 — self and foundation)**: Day Master, Friend (比肩), Rob Wealth (劫财), Direct Resource (正印), Indirect Resource (偏印), and Prosperity Star (*Lushen*, 禄神). **Body should be protected—it fears being pierced down or clashed open most.**
+- **Use (用 — pursued goals)**: Direct Wealth (正财), Indirect Wealth (偏财), Direct Officer (正官), and Seven Killings (七杀). **Use must have a clear destination—either combined into the Host position or effectively controlled/transformed.**
+- **Neutral Tools (Eating God & Hurting Officer / 食神、伤官)**: Represent talent and output, acting as Work Done instruments to "generate Wealth" or "restrain Killings."
+
+### 3. Common Modes of Work Done (做功)
+
+1. **Control Work Done (制用做功)**: e.g., Eating God restraining Killings, Hurting Officer controlling Officer, Friend/Rob controlling Wealth (weigh Guest vs. Host and how cleanly control succeeds).
+2. **Transformation Work Done (化用做功)**: e.g., Killings generating Resource, Officer generating Resource, Hurting Officer wearing Resource—using Resource to convert external pressure for personal use.
+3. **Combination Work Done (合用做功)**: The Day Master or Host position combines and captures Wealth or Officer (via Five Stem Combinations, Six Branch Combinations, or Three Harmony Frames), pulling Guest resources into the Host court.
+4. **Tomb Vault Work Done (墓库做功)**: Chen, Xu, Chou, and Wei (辰戌丑未) are the Four Tomb Vaults. Wealth and Officer stored inside a vault welcome timely punishment or clash to open the vault—avoiding weak Day Masters unable to hold it, or reverse clashes that shatter the Body.
+
+### 4. Piercings (穿 / 害) and Tomb Vaults (墓库)
+
+A Blind School maxim warns: **"Blind masters fear Piercing even more than Clashing—hidden damage to the root is hardest to guard against."** The Six Piercings (Zi–Wei 子未, Chou–Wu 丑午, Yin–Si 寅巳, Mao–Chen 卯辰, Shen–Hai 申亥, You–Xu 酉戌) carry imagery of concealed erosion and sudden obstruction:
+
+- If a Piercing knocks down the **Prosperity Star (禄神)** or the **Spouse Palace (Day Branch)**, pay close attention to health, foundational stability, and marriage.
+- If a Piercing strikes away a natal **Unfavorable God (忌神)** or useless mixed Qi, it can instead turn into constructive "disease-clearing" Work Done.
+
+## 3. Four-Step Practical Reading Workflow
+
+1. **Establish the Host foundation first**: Check whether the Day Branch (Spouse Palace) and Hour Pillar (destination) sit on Prosperity (*Lu*), Resource, Wealth, or Officer—and check for Void (*Kongwang*), clashes, or piercings.
+2. **Read Body & Use interaction**: Scan for clean Work Done paths—such as "Eating God feeding Wealth," "Hurting Officer wearing Resource," "Blade riding Killings," or "Killings feeding Resource"—versus breaking conflicts like "Owl God snatching Eating God," "Hurting Officer meeting Officer without Resource," or "Wealth breaking Resource."
+3. **Locate Punishments, Clashes, Piercings, and Vaults**: Pinpoint Six Clashes, Six Piercings, Three Punishments, Fu Yin, and the Four Tomb Vaults, distinguishing "shattering the Host" from "opening a Wealth/Officer vault."
+4. **Synthesize Timing (*Yingqi*) with Luck Cycles**: A natal combination awaits a clash year; a clash awaits a combination year; a closed vault awaits a clash to open; a Void awaits a filling year. Never judge a year solely from its standalone surface characters apart from the natal chart.
+
+## 4. Further Classical Reading
+
+Search and read the organized public-domain Blind School verses in the Classical Texts section:
+
+<div class="xx-card-grid">
+  <a class="xx-link-card" href="/docs/传统盲派口诀辑录/" target="_self">
+    <strong>Collected Traditional Blind School Verses (6 Volumes) →</strong>
+    <span>Guest & Host foundations, Ten Gods & Six Relatives, marriage, punishments/clashes/piercings, luck timing, and Symbolic Stars / Day Pillars</span>
+  </a>
+  <a class="xx-link-card" href="/docs/三命通会/" target="_self">
+    <strong>Sanming Tonghui (《三命通会》) →</strong>
+    <span>Ming-dynasty compendium cross-referencing Symbolic Stars and Day-Hour readings</span>
+  </a>
+  <a class="xx-link-card" href="/en/paiban">
+    <strong>Online BaZi Chart →</strong>
+    <span>Automatically match traditional Blind School verses to your chart with classical citations</span>
+  </a>
+</div>

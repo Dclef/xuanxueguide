@@ -301,6 +301,14 @@
   content: '收起';
 }
 
+html[lang^='en'] .xt-disclosure > summary::after {
+  content: 'Expand';
+}
+
+html[lang^='en'] .xt-disclosure[open] > summary::after {
+  content: 'Collapse';
+}
+
 .xt-disclosure-body {
   padding: 0.25rem 0 0.5rem;
 }
