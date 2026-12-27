@@ -1,9 +1,9 @@
-/* Shared Rice-Paper Tool Workspace Styles — 与宣纸首页/八字排盘保持完全统一 */
+/* Shared Rice-Paper Tool Workspace Styles — 宣纸留白 · 去框降噪 · 渐进展开 */
 
 .xt-wrap {
-  width: min(64rem, 100%);
+  width: min(60rem, 100%);
   margin: 0 auto;
-  padding: clamp(1rem, 2.8vw, 1.85rem) clamp(0.85rem, 2.6vw, 1.4rem) 3rem;
+  padding: clamp(0.95rem, 2.8vw, 1.85rem) clamp(0.85rem, 2.6vw, 1.4rem) 3rem;
   color: var(--sl-color-gray-1);
 }
 
@@ -12,63 +12,85 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.75rem 1.2rem;
-  padding-bottom: 0.9rem;
-  margin-bottom: 1.15rem;
-  border-bottom: 1px solid var(--xx-border-strong);
+  gap: 0.65rem 1.2rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 1px solid var(--xx-border);
 }
 
 .xt-title-row {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
 .xt-seal {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.24rem 0.42rem;
+  padding: 0.22rem 0.42rem;
   border-radius: 0.28rem;
   background: var(--xx-seal);
   color: #fffaf4;
   font-family: var(--font-serif);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.08em;
+  flex-shrink: 0;
 }
 
 .xt-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.38rem, 2.8vw, 1.75rem);
+  font-size: clamp(1.32rem, 2.8vw, 1.72rem);
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--sl-color-white);
+  line-height: 1.2;
 }
 
 .xt-subtitle {
-  margin: 0.25rem 0 0;
-  font-size: 0.84rem;
+  margin: 0.28rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
   color: var(--sl-color-gray-2);
 }
 
 .xt-header-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.55rem;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.xt-header-links .xt-btn {
+  padding: 0.26rem 0.1rem;
+  border: none;
+  background: transparent;
+  color: var(--xx-seal);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.xt-header-links .xt-btn:hover {
+  text-decoration: underline;
+  color: var(--xx-seal);
 }
 
 .xt-card {
-  padding: 1.05rem 1.15rem;
+  padding: clamp(0.95rem, 2.4vw, 1.25rem);
   background: var(--xx-surface);
-  border: 1px solid var(--xx-border-strong);
-  border-radius: 0.8rem;
-  box-shadow: var(--xx-shadow);
+  border: 1px solid var(--xx-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 4px 18px rgba(58, 45, 30, 0.045);
+}
+
+.dark .xt-card {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
 }
 
 .xt-card + .xt-card {
-  margin-top: 0.95rem;
+  margin-top: 0.9rem;
 }
 
 .xt-card-head {
@@ -76,24 +98,25 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 0.9rem;
+  gap: 0.55rem 0.9rem;
   padding-bottom: 0.65rem;
   margin-bottom: 0.8rem;
-  border-bottom: 1px dashed var(--xx-border-strong);
+  border-bottom: 1px dashed var(--xx-border);
 }
 
 .xt-card-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.04rem;
+  font-size: 1.02rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
   color: var(--sl-color-white);
 }
 
 .xt-seg-group {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.32rem;
+  flex-wrap: nowrap;
+  gap: 0.18rem;
   padding: 0.2rem;
   border-radius: 0.55rem;
   background: var(--xx-surface-soft);
@@ -101,7 +124,7 @@
 }
 
 .xt-seg-btn {
-  padding: 0.34rem 0.78rem;
+  padding: 0.36rem 0.8rem;
   border-radius: 0.4rem;
   border: none;
   background: transparent;
@@ -109,24 +132,26 @@
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .xt-seg-btn.is-active {
   background: var(--xx-surface);
   color: var(--xx-seal);
   font-weight: 700;
-  box-shadow: 0 1px 4px rgba(58, 45, 30, 0.08);
+  box-shadow: 0 1px 4px rgba(58, 45, 30, 0.09);
 }
 
 .xt-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0.42rem 0.9rem;
-  border-radius: 0.48rem;
+  gap: 0.32rem;
+  min-height: 2.25rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--xx-border-strong);
   background: var(--xx-surface);
   color: var(--sl-color-gray-1);
@@ -134,8 +159,9 @@
   font-size: 0.83rem;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
 .xt-btn:hover {
@@ -150,17 +176,26 @@
 }
 
 .xt-btn.is-primary:hover {
-  filter: brightness(1.06);
+  opacity: 0.92;
   color: #fffaf4;
 }
 
 .xt-btn.is-ghost {
   background: transparent;
+  border-color: transparent;
+  color: var(--sl-color-gray-2);
+  padding-inline: 0.55rem;
+}
+
+.xt-btn.is-ghost:hover {
+  background: var(--xx-surface-soft);
+  border-color: transparent;
+  color: var(--xx-seal);
 }
 
 .xt-form-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: 0.72rem;
   align-items: end;
 }
@@ -168,7 +203,7 @@
 .xt-field {
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 0.3rem;
 }
 
 .xt-field label {
@@ -179,14 +214,25 @@
 
 .xt-field input,
 .xt-field select {
-  height: 2.25rem;
-  padding: 0 0.62rem;
-  border-radius: 0.45rem;
+  width: 100%;
+  min-width: 0;
+  height: 2.4rem;
+  padding: 0 0.65rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--xx-border-strong);
   background: var(--sl-color-bg);
   color: var(--sl-color-white);
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.xt-field input:focus,
+.xt-field select:focus {
+  outline: none;
+  border-color: var(--xx-seal);
+  box-shadow: 0 0 0 2px var(--xx-seal-soft);
 }
 
 .xt-badge {
@@ -194,56 +240,95 @@
   align-items: center;
   padding: 0.14rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 600;
   background: var(--xx-surface-soft);
   color: var(--sl-color-gray-2);
-  border: 1px solid var(--xx-border);
+  border: 1px solid transparent;
+  white-space: nowrap;
 }
 
 .xt-badge.is-good {
   background: var(--xx-auspicious-bg);
   color: var(--xx-auspicious);
-  border-color: color-mix(in srgb, var(--xx-auspicious) 25%, transparent);
 }
 
 .xt-badge.is-warn {
   background: var(--xx-inauspicious-bg);
   color: var(--xx-inauspicious);
-  border-color: color-mix(in srgb, var(--xx-inauspicious) 25%, transparent);
 }
 
 .xt-badge.is-gold {
   background: var(--xx-gold-soft);
   color: var(--xx-gold);
-  border-color: color-mix(in srgb, var(--xx-gold) 30%, transparent);
+}
+
+/* Serene borderless disclosure block inside a card */
+.xt-disclosure {
+  border-top: 1px dashed var(--xx-border);
+  margin-top: 0.85rem;
+  padding-top: 0.15rem;
+}
+
+.xt-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.62rem 0.1rem;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sl-color-white);
+  user-select: none;
+}
+
+.xt-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.xt-disclosure > summary::after {
+  content: '展开';
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--xx-seal);
+}
+
+.xt-disclosure[open] > summary::after {
+  content: '收起';
+}
+
+.xt-disclosure-body {
+  padding: 0.25rem 0 0.5rem;
 }
 
 .xt-doc-strip {
   margin-top: 1.15rem;
-  padding: 0.85rem 1rem;
-  border-radius: 0.7rem;
-  background: var(--xx-surface-soft);
-  border: 1px solid var(--xx-border);
-  border-left: 3px solid var(--xx-gold);
+  padding: 0.78rem 0.2rem 0;
+  border-top: 1px dashed var(--xx-border-strong);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem 1rem;
-  font-size: 0.82rem;
+  gap: 0.5rem 1rem;
+  font-size: 0.81rem;
+  color: var(--sl-color-gray-2);
 }
 
 .xt-doc-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.45rem 1rem;
 }
 
 .xt-doc-links a {
   color: var(--xx-seal);
   font-weight: 600;
   text-decoration: none;
+  padding: 0.15rem 0;
 }
 
 .xt-doc-links a:hover {
@@ -256,15 +341,15 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: clamp(2rem, 4.5vw, 3rem) 1.25rem;
-  background: var(--xx-surface-soft);
-  border-style: dashed;
+  padding: clamp(1.9rem, 4.2vw, 2.8rem) 1.25rem;
+  background: transparent;
+  border: 1px dashed var(--xx-border-strong);
   box-shadow: none;
 }
 
 .xt-empty-glyph {
-  width: 2.85rem;
-  height: 2.85rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 50%;
   border: 1px solid var(--xx-border-strong);
   background: var(--xx-surface);
@@ -272,32 +357,71 @@
   display: grid;
   place-items: center;
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.72rem;
 }
 
 .xt-empty-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--sl-color-white);
 }
 
 .xt-empty-desc {
-  margin: 0.42rem 0 0;
-  max-width: 30rem;
-  font-size: 0.83rem;
+  margin: 0.4rem 0 0;
+  max-width: 28rem;
+  font-size: 0.82rem;
   line-height: 1.65;
   color: var(--sl-color-gray-2);
 }
 
 .xt-note {
-  margin-top: 1rem;
+  margin-top: 1.15rem;
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--sl-color-gray-3);
+}
+
+@media (max-width: 640px) {
+  .xt-wrap {
+    padding: 0.75rem 0.72rem 2.5rem;
+  }
+
+  .xt-header {
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding-bottom: 0.72rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .xt-card {
+    border-radius: 0.75rem;
+  }
+
+  .xt-card-head .xt-seg-group {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  .xt-seg-btn {
+    padding: 0.4rem 0.25rem;
+    text-align: center;
+  }
+
+  .xt-header-links {
+    gap: 0.25rem 0.9rem;
+  }
+
+  .xt-doc-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
 }

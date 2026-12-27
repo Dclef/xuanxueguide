@@ -912,6 +912,10 @@ onBeforeUnmount(() => {
           <span class="pb-lbl-full">AI 指令</span>
           <span class="pb-lbl-short">AI</span>
         </button>
+        <button type="button" class="pb-banner-btn" @click="resetChart">
+          <span class="pb-lbl-full">清空</span>
+          <span class="pb-lbl-short">重排</span>
+        </button>
       </div>
     </section>
 
@@ -921,11 +925,11 @@ onBeforeUnmount(() => {
           <span class="xt-seal">排盘</span>
           <h1 class="xt-title">子平八字排盘</h1>
         </div>
-        <p class="xt-subtitle">支持公历、农历、四柱直排与真太阳时校准 · 自动联动古籍命例与盲派口诀</p>
+        <p class="xt-subtitle">公历 / 农历 / 四柱直排与真太阳时校准</p>
       </div>
       <div class="xt-header-links">
         <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadMyProfile">带入我的档案</button>
-        <button type="button" class="xt-btn" @click="onNow">即时起盘</button>
+        <button type="button" class="xt-btn" @click="onNow">即时起盘 →</button>
         <button v-if="history.length" type="button" class="xt-btn" @click="showHistory = !showHistory">历史 ({{ history.length }})</button>
       </div>
     </header>
@@ -1057,7 +1061,6 @@ onBeforeUnmount(() => {
           <span class="pb-lbl-full">导出图</span>
           <span class="pb-lbl-short">存图</span>
         </button>
-        <button type="button" class="pb-btn" @click="resetChart">清空</button>
       </div>
     </div>
 
@@ -1748,23 +1751,39 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- VIEW 4 / Pro Bottom Section: 古籍四柱比对与日时断 -->
+      <!-- Pro View Teasers: keep Pro tab focused, open full panels via tabs -->
+      <div v-if="chart.pillarList.length === 4 && viewTab === 'pro'" class="pb-pro-teasers" aria-label="延展研读入口">
+        <button type="button" class="pb-teaser-card" @click="viewTab = 'cases'; window.scrollTo({ top: 0, behavior: 'smooth' })">
+          <div>
+            <span class="pb-teaser-title">古籍案例与日时断</span>
+            <span class="pb-teaser-sub">比对《三命通会》《穷通宝鉴》等历代四柱原例</span>
+          </div>
+          <span class="pb-teaser-arrow">查看 →</span>
+        </button>
+        <button type="button" class="pb-teaser-card" @click="viewTab = 'blind'; window.scrollTo({ top: 0, behavior: 'smooth' })">
+          <div>
+            <span class="pb-teaser-title">传统盲派口诀匹配</span>
+            <span class="pb-teaser-sub">自动匹配宾主做功、十神婚姻与刑冲穿墓口诀</span>
+          </div>
+          <span class="pb-teaser-arrow">查看 →</span>
+        </button>
+      </div>
+
+      <!-- VIEW 4: 古籍四柱比对与日时断 -->
       <ClassicalCaseMatcher
-        v-if="chart.pillarList.length === 4 && (viewTab === 'pro' || viewTab === 'cases')"
+        v-if="chart.pillarList.length === 4 && viewTab === 'cases'"
         :year-gz="`${chart.pillarList[0].heavenlyStem}${chart.pillarList[0].earthlyBranch}`"
         :month-gz="`${chart.pillarList[1].heavenlyStem}${chart.pillarList[1].earthlyBranch}`"
         :day-gz="`${chart.pillarList[2].heavenlyStem}${chart.pillarList[2].earthlyBranch}`"
         :hour-gz="`${chart.pillarList[3].heavenlyStem}${chart.pillarList[3].earthlyBranch}`"
-        :compact="viewTab === 'pro'"
         @open-full="viewTab = 'cases'"
         @apply-pillars="onApplyClassicalPillars"
       />
 
-      <!-- VIEW 5 / Pro Bottom Section: 传统盲派口诀自动匹配 -->
+      <!-- VIEW 5: 传统盲派口诀自动匹配 -->
       <BlindSchoolPanel
-        v-if="chart.pillarList.length === 4 && (viewTab === 'pro' || viewTab === 'blind')"
+        v-if="chart.pillarList.length === 4 && viewTab === 'blind'"
         :chart="chart"
-        :compact="viewTab === 'pro'"
         @open-full="viewTab = 'blind'"
       />
     </template>

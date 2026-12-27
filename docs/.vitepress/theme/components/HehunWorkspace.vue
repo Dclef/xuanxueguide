@@ -209,12 +209,6 @@ onMounted(() => {
             @click="switchRelation('friend')"
           >知交挚友</button>
         </div>
-
-        <div class="hh-top-actions">
-          <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadMyProfileToA">带入我的档案至甲方</button>
-          <button v-if="report" type="button" class="xt-btn is-ghost" @click="resetReport">清空报告</button>
-          <button type="button" class="xt-btn is-primary" @click="calculate">立即合盘分析</button>
-        </div>
       </div>
 
       <div class="hh-input-grid">
@@ -279,6 +273,12 @@ onMounted(() => {
         </div>
       </div>
 
+      <div class="hh-submit-row">
+        <button v-if="hasSavedProfile" type="button" class="xt-btn" @click="loadMyProfileToA">带入档案至甲方</button>
+        <button v-if="report" type="button" class="xt-btn is-ghost" @click="resetReport">清空报告</button>
+        <button type="button" class="xt-btn is-primary hh-submit-btn" @click="calculate">立即合盘分析</button>
+      </div>
+
       <p v-if="errorMsg" class="hh-err" role="alert">{{ errorMsg }}</p>
     </section>
 
@@ -299,71 +299,60 @@ onMounted(() => {
           <p class="hh-overview">{{ report.overview }}</p>
           <div class="hh-pillars-compare">
             <div class="hh-chart-strip">
-              <span class="hh-who">{{ personA.name }}（{{ chartA.yinYang }} · {{ chartA.zodiac }}）</span>
+              <div class="hh-strip-head">
+                <span class="hh-who">{{ personA.name }}（{{ chartA.yinYang }} · {{ chartA.zodiac }}）</span>
+                <span class="hh-fav">喜用：{{ chartA.fiveElements.favorableElements.join('、') || '中和' }}</span>
+              </div>
               <div class="hh-4p">
                 <span v-for="(p, i) in chartA.pillarList" :key="p.key" class="hh-p-chip">
                   <em :class="stemElClass(chartA, i)">{{ p.heavenlyStem }}</em>
                   <em :class="branchElClass(chartA, i)">{{ p.earthlyBranch }}</em>
                 </span>
               </div>
-              <span class="hh-fav">喜用：{{ chartA.fiveElements.favorableElements.join('、') || '中和' }}</span>
             </div>
             <div class="hh-chart-strip">
-              <span class="hh-who">{{ personB.name }}（{{ chartB.yinYang }} · {{ chartB.zodiac }}）</span>
+              <div class="hh-strip-head">
+                <span class="hh-who">{{ personB.name }}（{{ chartB.yinYang }} · {{ chartB.zodiac }}）</span>
+                <span class="hh-fav">喜用：{{ chartB.fiveElements.favorableElements.join('、') || '中和' }}</span>
+              </div>
               <div class="hh-4p">
                 <span v-for="(p, i) in chartB.pillarList" :key="p.key" class="hh-p-chip">
                   <em :class="stemElClass(chartB, i)">{{ p.heavenlyStem }}</em>
                   <em :class="branchElClass(chartB, i)">{{ p.earthlyBranch }}</em>
                 </span>
               </div>
-              <span class="hh-fav">喜用：{{ chartB.fiveElements.favorableElements.join('、') || '中和' }}</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 五维度详析 -->
+      <!-- 核心结论与五维度（渐进展开，不再一股脑堆长列表） -->
       <section class="xt-card">
         <div class="xt-card-head">
           <h2 class="xt-card-title">五大维度量化拆解</h2>
-          <span class="xt-badge">权重透明 · 拒绝玄虚</span>
+          <span class="hh-hint-sm">点击维度展开细则</span>
         </div>
         <div class="hh-dim-list">
-          <article v-for="dim in report.dimensions" :key="dim.key" class="hh-dim-item">
-            <div class="hh-dim-top">
-              <strong>{{ dim.title }}</strong>
-              <span class="hh-dim-meta">权重 {{ Math.round(dim.weight * 100) }}% · <strong>{{ dim.score }} 分</strong></span>
-            </div>
-            <div class="hh-bar-track">
-              <div class="hh-bar-fill" :style="{ width: `${dim.score}%` }"></div>
-            </div>
-            <p class="hh-dim-sum">{{ dim.summary }}</p>
+          <details v-for="dim in report.dimensions" :key="dim.key" class="hh-dim-item">
+            <summary class="hh-dim-summary">
+              <div class="hh-dim-top">
+                <strong>{{ dim.title }}</strong>
+                <span class="hh-dim-meta">权重 {{ Math.round(dim.weight * 100) }}% · <strong>{{ dim.score }} 分</strong></span>
+              </div>
+              <div class="hh-bar-track">
+                <div class="hh-bar-fill" :style="{ width: `${dim.score}%` }"></div>
+              </div>
+              <p class="hh-dim-sum">{{ dim.summary }}</p>
+            </summary>
             <ul class="hh-dim-details">
               <li v-for="(line, li) in dim.details" :key="li">{{ line }}</li>
             </ul>
-          </article>
+          </details>
         </div>
-      </section>
 
-      <!-- 跨盘刑冲合会与相处建议 -->
-      <div class="hh-bottom-grid">
-        <section class="xt-card">
-          <div class="xt-card-head">
-            <h2 class="xt-card-title">四柱交叉刑冲合会（{{ report.crossInteractions.length }} 处）</h2>
-          </div>
-          <div v-if="report.crossInteractions.length" class="hh-inter-tags">
-            <span v-for="(it, idx) in report.crossInteractions" :key="idx" class="hh-inter-pill">
-              <strong>{{ it.type }}</strong> · {{ it.description }}
-            </span>
-          </div>
-          <p v-else class="hh-empty">两盘四柱间无显著干支刑冲合会，互动平和稳定。</p>
-        </section>
-
-        <section class="xt-card">
-          <div class="xt-card-head">
-            <h2 class="xt-card-title">契合亮点与相处建议</h2>
-          </div>
-          <div class="hh-advice-block">
+        <details class="xt-disclosure" open>
+          <summary>契合亮点与相处建议</summary>
+          <div class="xt-disclosure-body hh-advice-block">
             <h4>优势亮点</h4>
             <ul>
               <li v-for="(h, i) in report.highlights" :key="`h${i}`">{{ h }}</li>
@@ -377,8 +366,20 @@ onMounted(() => {
               <li v-for="(a, i) in report.advice" :key="`a${i}`">{{ a }}</li>
             </ul>
           </div>
-        </section>
-      </div>
+        </details>
+
+        <details class="xt-disclosure">
+          <summary>四柱交叉刑冲合会（{{ report.crossInteractions.length }} 处）</summary>
+          <div class="xt-disclosure-body">
+            <div v-if="report.crossInteractions.length" class="hh-inter-tags">
+              <span v-for="(it, idx) in report.crossInteractions" :key="idx" class="hh-inter-pill">
+                <strong>{{ it.type }}</strong> · {{ it.description }}
+              </span>
+            </div>
+            <p v-else class="hh-empty">两盘四柱间无显著干支刑冲合会，互动平和稳定。</p>
+          </div>
+        </details>
+      </section>
     </template>
 
     <section v-else class="xt-card xt-empty-stage" aria-label="等待合盘">
@@ -401,37 +402,40 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.hh-top-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
 .hh-input-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: 0.9rem 1.4rem;
 }
 
 .hh-person-box {
-  padding: 0.85rem;
-  border-radius: 0.65rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border);
+  padding: 0.25rem 0;
+}
+
+.hh-person-box + .hh-person-box {
+  padding-left: 1.4rem;
+  border-left: 1px dashed var(--xx-border);
 }
 
 .hh-person-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.7rem;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
   font-family: var(--font-serif);
+  font-size: 0.96rem;
+}
+
+.hh-person-head .xt-seg-btn {
+  padding: 0.26rem 0.62rem;
+  font-size: 0.78rem;
 }
 
 .hh-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
+  gap: 0.55rem 0.65rem;
 }
 
 .hh-md-inline {
@@ -440,25 +444,40 @@ onMounted(() => {
   gap: 0.35rem;
 }
 
+.hh-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--xx-border);
+}
+
+.hh-submit-btn {
+  min-width: 9.5rem;
+}
+
 .hh-err {
-  margin: 0.7rem 0 0;
+  margin: 0.65rem 0 0;
   color: var(--xx-inauspicious);
   font-size: 0.82rem;
 }
 
 .hh-summary-card {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 1.15rem;
+  grid-template-columns: 8.2rem minmax(0, 1fr);
+  gap: 1.2rem;
   align-items: center;
 }
 
 .hh-score-ring {
-  width: 8rem;
-  height: 8rem;
+  width: 7.4rem;
+  height: 7.4rem;
   border-radius: 50%;
-  border: 3px solid var(--xx-gold);
-  background: var(--sl-color-bg);
+  border: 2.5px solid var(--xx-gold);
+  background: var(--xx-surface-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -471,7 +490,7 @@ onMounted(() => {
 
 .hh-score-num {
   font-family: var(--font-serif);
-  font-size: 2.2rem;
+  font-size: 2.15rem;
   font-weight: 700;
   line-height: 1;
   color: var(--sl-color-white);
@@ -479,7 +498,7 @@ onMounted(() => {
 
 .hh-score-grade {
   margin-top: 0.25rem;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--xx-seal);
 }
@@ -487,12 +506,12 @@ onMounted(() => {
 .hh-summary-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 0.5rem;
+  gap: 0.36rem;
+  margin-bottom: 0.52rem;
 }
 
 .hh-overview {
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.78rem;
   font-size: 0.88rem;
   line-height: 1.62;
   color: var(--sl-color-white);
@@ -501,18 +520,25 @@ onMounted(() => {
 .hh-pillars-compare {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .hh-chart-strip {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.8rem;
-  padding: 0.46rem 0.7rem;
-  border-radius: 0.5rem;
+  flex-direction: column;
+  gap: 0.36rem;
+  padding: 0.56rem 0.75rem;
+  border-radius: 0.55rem;
   background: var(--xx-surface-soft);
   font-size: 0.8rem;
+}
+
+.hh-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
 }
 
 .hh-who {
@@ -521,18 +547,18 @@ onMounted(() => {
 }
 
 .hh-4p {
-  display: inline-flex;
-  gap: 0.4rem;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.42rem;
 }
 
 .hh-p-chip {
   font-family: var(--font-serif);
   font-size: 0.94rem;
   font-weight: 700;
-  padding: 0.08rem 0.4rem;
-  border-radius: 0.3rem;
+  padding: 0.1rem 0.44rem;
+  border-radius: 0.32rem;
   background: var(--xx-surface);
-  border: 1px solid var(--xx-border);
 }
 
 .hh-p-chip em {
@@ -544,17 +570,32 @@ onMounted(() => {
   color: var(--sl-color-gray-2);
 }
 
+.hh-hint-sm {
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-3);
+}
+
 .hh-dim-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: 0.8rem;
+  display: flex;
+  flex-direction: column;
 }
 
 .hh-dim-item {
-  padding: 0.78rem 0.88rem;
-  border-radius: 0.62rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border);
+  border-bottom: 1px dashed var(--xx-border);
+}
+
+.hh-dim-item:last-child {
+  border-bottom: none;
+}
+
+.hh-dim-summary {
+  list-style: none;
+  padding: 0.72rem 0.1rem;
+  cursor: pointer;
+}
+
+.hh-dim-summary::-webkit-details-marker {
+  display: none;
 }
 
 .hh-dim-top {
@@ -574,10 +615,10 @@ onMounted(() => {
 }
 
 .hh-bar-track {
-  height: 0.42rem;
+  height: 0.38rem;
   border-radius: 999px;
   background: var(--xx-surface-soft);
-  margin: 0.45rem 0;
+  margin: 0.42rem 0 0.38rem;
   overflow: hidden;
 }
 
@@ -588,48 +629,36 @@ onMounted(() => {
 }
 
 .hh-dim-sum {
-  margin: 0 0 0.35rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--sl-color-white);
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
 }
 
 .hh-dim-details {
   margin: 0;
-  padding-left: 1.05rem;
-  font-size: 0.78rem;
-  line-height: 1.55;
+  padding: 0 0 0.75rem 1.15rem;
+  font-size: 0.79rem;
+  line-height: 1.58;
   color: var(--sl-color-gray-2);
 }
 
-.hh-bottom-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.95rem;
-  margin-top: 0.95rem;
-}
-
-.hh-bottom-grid .xt-card + .xt-card {
-  margin-top: 0;
-}
-
 .hh-inter-tags {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.4rem 0.7rem;
 }
 
 .hh-inter-pill {
-  padding: 0.42rem 0.65rem;
-  border-radius: 0.45rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border);
-  font-size: 0.79rem;
-  line-height: 1.45;
+  padding: 0.38rem 0.58rem;
+  border-radius: 0.42rem;
+  background: var(--xx-surface-soft);
+  font-size: 0.78rem;
+  line-height: 1.48;
 }
 
 .hh-advice-block h4 {
-  margin: 0.55rem 0 0.25rem;
+  margin: 0.6rem 0 0.25rem;
   font-family: var(--font-serif);
   font-size: 0.88rem;
   color: var(--xx-seal);
@@ -642,8 +671,8 @@ onMounted(() => {
 .hh-advice-block ul {
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 0.81rem;
-  line-height: 1.58;
+  font-size: 0.82rem;
+  line-height: 1.62;
 }
 
 .hh-empty {
@@ -653,8 +682,30 @@ onMounted(() => {
 
 @media (max-width: 820px) {
   .hh-input-grid,
-  .hh-bottom-grid,
   .hh-summary-card {
+    grid-template-columns: 1fr;
+  }
+
+  .hh-person-box + .hh-person-box {
+    padding-left: 0;
+    padding-top: 0.85rem;
+    border-left: none;
+    border-top: 1px dashed var(--xx-border);
+  }
+}
+
+@media (max-width: 640px) {
+  .hh-submit-row {
+    justify-content: stretch;
+  }
+
+  .hh-submit-btn {
+    flex: 1;
+    height: 2.55rem;
+    font-size: 0.92rem;
+  }
+
+  .hh-inter-tags {
     grid-template-columns: 1fr;
   }
 }

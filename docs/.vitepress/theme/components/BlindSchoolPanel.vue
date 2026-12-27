@@ -167,12 +167,11 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
 
 .bs-overview {
   margin-top: 0.72rem;
-  padding: 0.68rem 0.85rem;
+  padding: 0.65rem 0.85rem;
   border-radius: 0.55rem;
   background: var(--xx-surface-soft);
-  border-left: 3px solid var(--xx-gold);
   font-size: 0.82rem;
-  line-height: 1.6;
+  line-height: 1.62;
   color: var(--sl-color-gray-1);
 }
 
@@ -183,8 +182,8 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
 .bs-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.42rem;
-  margin-top: 0.8rem;
+  gap: 0.38rem;
+  margin-top: 0.85rem;
 }
 
 .bs-filter-btn {
@@ -193,9 +192,9 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
   gap: 0.3rem;
   padding: 0.28rem 0.68rem;
   border-radius: 999px;
-  border: 1px solid var(--xx-border-strong);
-  background: var(--xx-surface);
-  color: var(--sl-color-gray-1);
+  border: 1px solid var(--xx-border);
+  background: transparent;
+  color: var(--sl-color-gray-2);
   font-size: 0.78rem;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
@@ -216,27 +215,16 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
 .bs-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
-  gap: 0.75rem;
-  margin-top: 0.8rem;
+  gap: 0.25rem 1.4rem;
+  margin-top: 0.65rem;
 }
 
 .bs-hit-card {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.82rem 0.92rem;
-  border-radius: 0.65rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border-strong);
-  border-top: 2.5px solid var(--xx-gold);
-}
-
-.bs-hit-card.is-auspicious {
-  border-top-color: var(--xx-auspicious);
-}
-
-.bs-hit-card.is-caution {
-  border-top-color: var(--xx-seal);
+  gap: 0.36rem;
+  padding: 0.9rem 0.1rem;
+  border-bottom: 1px dashed var(--xx-border);
 }
 
 .bs-hit-top {
@@ -246,19 +234,29 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
 }
 
 .bs-hit-cat {
-  padding: 0.1rem 0.42rem;
-  border-radius: 0.28rem;
-  background: var(--xx-gold-soft);
-  color: var(--xx-gold);
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  background: var(--xx-surface-soft);
+  color: var(--sl-color-gray-2);
   font-size: 0.7rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
+.bs-hit-card.is-auspicious .bs-hit-cat {
+  background: var(--xx-auspicious-bg);
+  color: var(--xx-auspicious);
+}
+
+.bs-hit-card.is-caution .bs-hit-cat {
+  background: var(--xx-inauspicious-bg);
+  color: var(--xx-inauspicious);
+}
+
 .bs-hit-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--sl-color-white);
 }
@@ -270,28 +268,24 @@ const CAT_OPTIONS: Array<{ key: 'all' | BlindRuleCategory; label: string }> = [
 }
 
 .bs-hit-verse {
-  margin: 0.1rem 0;
-  padding: 0.42rem 0.6rem;
-  border-radius: 0.42rem;
-  background: var(--xx-surface);
-  border: 1px dashed var(--xx-border-strong);
+  margin: 0.12rem 0;
+  padding: 0.15rem 0;
   font-family: var(--font-serif);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
+  font-weight: 600;
   line-height: 1.6;
   color: var(--xx-seal);
 }
 
 .bs-hit-desc {
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.58;
+  font-size: 0.81rem;
+  line-height: 1.6;
   color: var(--sl-color-gray-1);
   flex: 1;
 }
 
 .bs-hit-foot {
-  padding-top: 0.35rem;
-  border-top: 1px dashed var(--xx-border);
   font-size: 0.74rem;
 }
 

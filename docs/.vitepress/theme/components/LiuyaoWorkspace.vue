@@ -126,9 +126,9 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
         </div>
       </div>
 
-      <div class="xt-field" style="margin-bottom:0.8rem">
-        <label for="ly-q">所占事项（仅本地页面显示，不上传不保存）</label>
-        <input id="ly-q" v-model="question" type="text" placeholder="默念所问之事，例如：近期项目推进是否顺遂（可选）" />
+      <div class="xt-field" style="margin-bottom:0.85rem">
+        <label for="ly-q">所占事项（仅本地显示，不上传）</label>
+        <input id="ly-q" v-model="question" type="text" placeholder="默念所问之事，如：近期推进是否顺遂" />
       </div>
 
       <!-- 模式 1：铜钱摇卦 -->
@@ -150,11 +150,11 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
         </div>
         <div class="ly-coin-btns">
           <button type="button" class="xt-btn is-primary" @click="tossOnce">
-            {{ tossedValues.length < 6 ? `摇第 ${tossedValues.length + 1} 爻（${POS_NAMES[tossedValues.length]}）` : '重新摇第一爻' }}
+            {{ tossedValues.length < 6 ? `摇第 ${tossedValues.length + 1} 爻` : '重摇第一爻' }}
           </button>
           <button type="button" class="xt-btn" @click="tossAllSix">一键摇满六爻</button>
-          <button v-if="tossedValues.length || chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空重摇</button>
         </div>
+        <button v-if="tossedValues.length || chart" type="button" class="xt-btn is-ghost ly-reset-link" @click="resetCoins">清空重摇</button>
       </div>
 
       <!-- 模式 2：手动录卦 -->
@@ -167,7 +167,7 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
             </select>
           </div>
         </div>
-        <div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <div class="ly-action-bar">
           <button type="button" class="xt-btn is-primary" @click="castManual">装卦排盘</button>
           <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
         </div>
@@ -176,9 +176,9 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
       <!-- 模式 3：时间起卦 -->
       <div v-else class="ly-time-stage">
         <p class="ly-time-desc">以当前农历年支、月、日、时支按先天八卦数起卦，并自动取独动爻。</p>
-        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
+        <div class="ly-action-bar">
           <button type="button" class="xt-btn is-primary" @click="castByTimeNow">以当前时刻起卦</button>
+          <button v-if="chart" type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
         </div>
       </div>
     </section>
@@ -186,27 +186,26 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
     <!-- 排盘结果 -->
     <section v-if="chart" class="xt-card" aria-label="六爻装卦结果">
       <div class="ly-res-head">
-        <div>
+        <div class="ly-res-meta">
           <div class="ly-hex-title">
             <strong>{{ chart.mainHex.fullName }}</strong>
-            <span class="xt-badge is-gold">{{ chart.mainHex.palace }}宫（{{ chart.mainHex.palaceElement }}）</span>
+            <span class="xt-badge is-gold">{{ chart.mainHex.palace }}宫·{{ chart.mainHex.palaceElement }}</span>
             <span v-if="chart.mainHex.special" class="xt-badge is-warn">{{ chart.mainHex.special }}卦</span>
             <template v-if="chart.changedHex">
               <span class="ly-arrow">之</span>
               <strong>{{ chart.changedHex.fullName }}</strong>
-              <span class="xt-badge">{{ chart.changedHex.palace }}宫</span>
             </template>
           </div>
           <div class="ly-gz-line">
-            起卦：{{ chart.castTimeStr }} · {{ chart.yearGz }}年 <strong>{{ chart.monthGz }}月</strong> <strong>{{ chart.dayGz }}日</strong> {{ chart.hourGz }}时 · 日空：<strong>{{ chart.kongWang.join('') }}</strong>
+            {{ chart.castTimeStr }} · {{ chart.yearGz }} <strong>{{ chart.monthGz }}</strong> <strong>{{ chart.dayGz }}</strong> {{ chart.hourGz }} · 日空 <strong>{{ chart.kongWang.join('') }}</strong>
           </div>
           <div v-if="question.trim()" class="ly-q-line">占问：{{ question.trim() }}</div>
         </div>
-        <button type="button" class="xt-btn is-ghost" @click="resetCoins">清空卦象</button>
+        <button type="button" class="xt-btn is-ghost ly-clear-btn" @click="resetCoins">清空</button>
       </div>
 
-      <!-- 传统六爻装卦表 -->
-      <div class="ly-table-wrap">
+      <!-- 桌面端：传统六爻装卦表 -->
+      <div class="ly-table-wrap ly-desktop-only">
         <table class="ly-table">
           <thead>
             <tr>
@@ -245,11 +244,13 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
                 </div>
               </td>
               <td class="ly-tags-cell">
-                <span v-if="line.isShi" class="xt-badge is-warn">世</span>
-                <span v-if="line.isYing" class="xt-badge is-gold">应</span>
-                <span v-if="line.isKong" class="xt-badge">空</span>
-                <span v-if="line.isYuePo" class="xt-badge is-warn">月破</span>
-                <span v-if="line.isRiChong" class="xt-badge is-good">{{ line.isMoving ? '日冲' : '暗动/日破' }}</span>
+                <div class="ly-tags-inner">
+                  <span v-if="line.isShi" class="xt-badge is-warn">世</span>
+                  <span v-if="line.isYing" class="xt-badge is-gold">应</span>
+                  <span v-if="line.isKong" class="xt-badge">空</span>
+                  <span v-if="line.isYuePo" class="xt-badge is-warn">月破</span>
+                  <span v-if="line.isRiChong" class="xt-badge is-good">{{ line.isMoving ? '日冲' : '暗动/日破' }}</span>
+                </div>
               </td>
               <td v-if="chart.changedHex" class="ly-changed-cell">
                 <template v-if="line.changed">
@@ -264,20 +265,52 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
         </table>
       </div>
 
-      <!-- 卦辞与读盘提示 -->
-      <div class="ly-notes">
-        <div class="ly-note-box">
-          <strong>《周易》本卦卦辞（{{ chart.mainHex.fullName }}）：</strong>
-          <span>{{ chart.mainHex.guaCi }}</span>
+      <!-- 手机端：零横向滚动紧凑六爻盘 -->
+      <div class="ly-mobile-lines" aria-label="六爻装卦手机视图">
+        <div v-for="line in displayLines" :key="`m-${line.index}`" class="ly-m-row" :class="{ 'is-moving-row': line.isMoving }">
+          <span class="ly-m-god">{{ line.sixGod }}</span>
+          <div class="ly-m-info">
+            <div class="ly-m-main">
+              <strong :class="elClass(line.element)">{{ line.liuQin }}{{ line.branch }}{{ line.element }}</strong>
+              <span class="ly-m-pos">{{ line.positionLabel }}</span>
+              <span v-if="line.isShi" class="xt-badge is-warn">世</span>
+              <span v-if="line.isYing" class="xt-badge is-gold">应</span>
+              <span v-if="line.isKong" class="xt-badge">空</span>
+              <span v-if="line.isYuePo" class="xt-badge is-warn">月破</span>
+              <span v-if="line.isRiChong" class="xt-badge is-good">{{ line.isMoving ? '日冲' : '暗动' }}</span>
+            </div>
+            <div v-if="line.fuShen || line.changed" class="ly-m-sub">
+              <span v-if="line.fuShen" :class="elClass(line.fuShen.element)">伏：{{ line.fuShen.liuQin }}{{ line.fuShen.branch }}{{ line.fuShen.element }}</span>
+              <strong v-if="line.changed" :class="elClass(line.changed.element)">变：{{ line.changed.liuQin }}{{ line.changed.branch }}{{ line.changed.element }}</strong>
+            </div>
+          </div>
+          <div class="ly-bar ly-m-bar" :class="{ 'is-yang': line.isYang, 'is-yin': !line.isYang, 'is-moving': line.isMoving }">
+            <span v-if="line.isYang" class="ly-solid"></span>
+            <template v-else>
+              <span class="ly-half"></span>
+              <span class="ly-gap"></span>
+              <span class="ly-half"></span>
+            </template>
+            <em v-if="line.isMoving" class="ly-move-mark">{{ line.value === 9 ? '○' : '×' }}</em>
+          </div>
         </div>
-        <div class="ly-note-box">
-          <strong>取用提示（{{ yongShenTopic }} → {{ activeTopicInfo.god }}）：</strong>
-          <span>{{ activeTopicInfo.tip }}</span>
-        </div>
-        <ul class="ly-tip-list">
-          <li v-for="(tip, idx) in chart.summaryTips" :key="idx">{{ tip }}</li>
-        </ul>
       </div>
+
+      <!-- 卦辞与渐进展开读盘提示 -->
+      <div class="ly-guaci-block">
+        <span class="ly-guaci-lbl">《周易》{{ chart.mainHex.fullName }}卦辞</span>
+        <p class="ly-guaci-text">{{ chart.mainHex.guaCi }}</p>
+      </div>
+
+      <details class="xt-disclosure">
+        <summary>取用参考与断卦提要（{{ yongShenTopic }}）</summary>
+        <div class="xt-disclosure-body">
+          <p class="ly-topic-tip"><strong>取用（{{ activeTopicInfo.god }}）：</strong>{{ activeTopicInfo.tip }}</p>
+          <ul class="ly-tip-list">
+            <li v-for="(tip, idx) in chart.summaryTips" :key="idx">{{ tip }}</li>
+          </ul>
+        </div>
+      </details>
     </section>
 
     <section v-else class="xt-card xt-empty-stage" aria-label="等待起卦">
@@ -370,16 +403,19 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 }
 
 .ly-coin-progress {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, auto);
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.36rem;
+  width: 100%;
 }
 
 .ly-step-dot {
-  padding: 0.18rem 0.52rem;
+  padding: 0.22rem 0.52rem;
   border-radius: 999px;
   font-size: 0.74rem;
+  text-align: center;
+  white-space: nowrap;
   border: 1px solid var(--xx-border);
   background: var(--sl-color-bg);
   color: var(--sl-color-gray-3);
@@ -394,9 +430,28 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 
 .ly-coin-btns {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 22rem;
+}
+
+.ly-coin-btns .xt-btn {
+  flex: 1;
+}
+
+.ly-reset-link {
+  margin-top: -0.3rem;
+  font-size: 0.78rem;
+  min-height: 1.9rem;
+}
+
+.ly-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
 }
 
 .ly-manual-grid {
@@ -410,7 +465,11 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem 1rem;
+}
+
+.ly-time-stage .ly-action-bar {
+  margin-top: 0;
 }
 
 .ly-time-desc {
@@ -421,22 +480,34 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 
 .ly-res-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.65rem 1rem;
+  gap: 0.55rem 0.9rem;
   padding-bottom: 0.75rem;
   margin-bottom: 0.85rem;
-  border-bottom: 1px dashed var(--xx-border-strong);
+  border-bottom: 1px dashed var(--xx-border);
+}
+
+.ly-res-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.ly-clear-btn {
+  flex-shrink: 0;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.78rem;
 }
 
 .ly-hex-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   font-family: var(--font-serif);
-  font-size: 1.15rem;
+  font-size: 1.14rem;
   color: var(--sl-color-white);
 }
 
@@ -447,13 +518,14 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 
 .ly-gz-line {
   margin-top: 0.3rem;
-  font-size: 0.81rem;
+  font-size: 0.8rem;
+  line-height: 1.48;
   color: var(--sl-color-gray-2);
 }
 
 .ly-q-line {
   margin-top: 0.25rem;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   color: var(--xx-seal);
   font-weight: 600;
 }
@@ -484,7 +556,11 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 }
 
 .ly-table tr.is-moving-row {
-  background: color-mix(in srgb, var(--xx-seal-soft) 55%, transparent);
+  background: color-mix(in srgb, var(--xx-seal-soft) 50%, transparent);
+}
+
+.ly-mobile-lines {
+  display: none;
 }
 
 .ly-pos {
@@ -508,14 +584,14 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 
 .ly-solid {
   width: 100%;
-  height: 0.44rem;
+  height: 0.42rem;
   border-radius: 2px;
   background: var(--sl-color-white);
 }
 
 .ly-half {
   width: 43%;
-  height: 0.44rem;
+  height: 0.42rem;
   border-radius: 2px;
   background: var(--sl-color-white);
 }
@@ -530,16 +606,18 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
 }
 
 .ly-move-mark {
-  margin-left: 0.32rem;
+  margin-left: 0.28rem;
   font-style: normal;
   font-weight: 700;
   color: var(--xx-seal);
-  font-size: 0.86rem;
+  font-size: 0.82rem;
+  line-height: 1;
 }
 
-.ly-tags-cell {
+.ly-tags-inner {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem;
 }
 
@@ -547,27 +625,132 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
   color: var(--sl-color-gray-4);
 }
 
-.ly-notes {
+.ly-guaci-block {
   margin-top: 0.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
+  padding: 0.72rem 0.88rem;
+  border-radius: 0.55rem;
+  background: var(--xx-surface-soft);
 }
 
-.ly-note-box {
-  padding: 0.62rem 0.8rem;
-  border-radius: 0.55rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border);
+.ly-guaci-lbl {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--xx-seal);
+  margin-bottom: 0.2rem;
+}
+
+.ly-guaci-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  line-height: 1.68;
+  color: var(--sl-color-white);
+}
+
+.ly-topic-tip {
+  margin: 0 0 0.45rem;
   font-size: 0.82rem;
   line-height: 1.58;
+  color: var(--sl-color-gray-1);
 }
 
 .ly-tip-list {
-  margin: 0.15rem 0 0;
-  padding-left: 1.15rem;
+  margin: 0;
+  padding-left: 1.12rem;
   font-size: 0.81rem;
   line-height: 1.62;
   color: var(--sl-color-gray-2);
+}
+
+@media (max-width: 680px) {
+  .ly-desktop-only {
+    display: none;
+  }
+
+  .ly-mobile-lines {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ly-m-row {
+    display: grid;
+    grid-template-columns: 2.3rem minmax(0, 1fr) 4.4rem;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.56rem 0.25rem;
+    border-bottom: 1px dashed var(--xx-border);
+  }
+
+  .ly-m-row:last-child {
+    border-bottom: none;
+  }
+
+  .ly-m-row.is-moving-row {
+    background: color-mix(in srgb, var(--xx-seal-soft) 50%, transparent);
+    margin-inline: -0.25rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.42rem;
+  }
+
+  .ly-m-god {
+    font-size: 0.74rem;
+    color: var(--sl-color-gray-2);
+    white-space: nowrap;
+  }
+
+  .ly-m-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+  }
+
+  .ly-m-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.28rem 0.34rem;
+    font-size: 0.82rem;
+  }
+
+  .ly-m-pos {
+    font-size: 0.7rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .ly-m-main .xt-badge {
+    padding: 0.04rem 0.34rem;
+    font-size: 0.64rem;
+  }
+
+  .ly-m-sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.18rem 0.6rem;
+    font-size: 0.72rem;
+  }
+
+  .ly-m-bar {
+    width: 4.4rem;
+    justify-content: flex-end;
+  }
+
+  .ly-coin-progress {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ly-manual-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ly-time-stage .ly-action-bar {
+    width: 100%;
+  }
+
+  .ly-time-stage .is-primary {
+    flex: 1;
+  }
 }
 </style>

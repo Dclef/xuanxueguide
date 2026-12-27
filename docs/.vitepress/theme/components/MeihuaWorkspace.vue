@@ -114,7 +114,7 @@ function toneBadge(t: TiYongRelation['tone']): string {
 
       <div v-else class="xt-field">
         <label for="mh-txt">输入心念汉字或词句</label>
-        <input id="mh-txt" v-model="textInput" type="text" maxlength="20" placeholder="例如：行止、花开、问前程" @keyup.enter="runCast" />
+        <input id="mh-txt" v-model="textInput" type="text" maxlength="20" placeholder="如：行止、花开、问前程" @keyup.enter="runCast" />
       </div>
 
       <p v-if="errorMsg" class="mh-err" role="alert">{{ errorMsg }}</p>
@@ -123,7 +123,7 @@ function toneBadge(t: TiYongRelation['tone']): string {
     <!-- 三卦推演结果 -->
     <section v-if="result" class="xt-card" aria-label="梅花易数本互变结果">
       <div class="mh-meta-bar">
-        <span><strong>{{ result.methodLabel }}</strong> · {{ result.castTimeStr }} · {{ result.ganZhiLine }}</span>
+        <span class="mh-meta-main"><strong>{{ result.methodLabel }}</strong> · {{ result.castTimeStr }} · {{ result.ganZhiLine }}</span>
         <span class="xt-badge is-warn">第 {{ result.movingYao }} 爻动 · {{ result.tiSide === 'upper' ? '上体下用' : '下体上用' }}</span>
       </div>
       <p class="mh-basis">{{ result.basisDetail }}</p>
@@ -185,7 +185,7 @@ function toneBadge(t: TiYongRelation['tone']): string {
 <style scoped>
 .mh-top-actions {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0.45rem;
 }
 
@@ -198,7 +198,7 @@ function toneBadge(t: TiYongRelation['tone']): string {
 .mh-mode-note {
   font-size: 0.83rem;
   color: var(--sl-color-gray-2);
-  line-height: 1.55;
+  line-height: 1.58;
 }
 
 .mh-meta-bar {
@@ -206,30 +206,46 @@ function toneBadge(t: TiYongRelation['tone']): string {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem 0.75rem;
   font-size: 0.84rem;
 }
 
+.mh-meta-main {
+  line-height: 1.45;
+}
+
 .mh-basis {
-  margin: 0.38rem 0 0.85rem;
-  font-size: 0.78rem;
+  margin: 0.35rem 0 0.85rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--xx-border);
+  font-size: 0.77rem;
+  line-height: 1.5;
   color: var(--sl-color-gray-3);
 }
 
 .mh-three-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
+  gap: 0;
 }
 
 .mh-stage-card {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  padding: 0.85rem;
-  border-radius: 0.65rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border-strong);
+  padding: 0.25rem 1.05rem;
+}
+
+.mh-stage-card:first-child {
+  padding-left: 0;
+}
+
+.mh-stage-card:last-child {
+  padding-right: 0;
+}
+
+.mh-stage-card + .mh-stage-card {
+  border-left: 1px dashed var(--xx-border);
 }
 
 .mh-stage-top {
@@ -241,7 +257,7 @@ function toneBadge(t: TiYongRelation['tone']): string {
 }
 
 .mh-stage-lbl {
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   font-weight: 700;
   color: var(--sl-color-gray-2);
 }
@@ -251,16 +267,15 @@ function toneBadge(t: TiYongRelation['tone']): string {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  padding: 0.58rem 0.65rem;
-  border-radius: 0.5rem;
-  background: var(--xx-surface);
-  border: 1px dashed var(--xx-border-strong);
+  padding: 0.62rem 0.72rem;
+  border-radius: 0.55rem;
+  background: var(--xx-surface-soft);
 }
 
 .mh-trigrams {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.26rem;
   font-size: 0.78rem;
 }
 
@@ -279,9 +294,9 @@ function toneBadge(t: TiYongRelation['tone']): string {
 .mh-ty-tag {
   font-style: normal;
   font-size: 0.68rem;
-  padding: 0.05rem 0.32rem;
+  padding: 0.04rem 0.32rem;
   border-radius: 0.25rem;
-  background: var(--xx-gold-soft);
+  background: var(--xx-surface);
   color: var(--xx-gold);
   font-weight: 700;
 }
@@ -289,11 +304,12 @@ function toneBadge(t: TiYongRelation['tone']): string {
 .mh-hex-name {
   text-align: right;
   font-family: var(--font-serif);
+  flex-shrink: 0;
 }
 
 .mh-hex-name strong {
   display: block;
-  font-size: 1.06rem;
+  font-size: 1.08rem;
   color: var(--sl-color-white);
 }
 
@@ -304,33 +320,56 @@ function toneBadge(t: TiYongRelation['tone']): string {
 
 .mh-stage-note {
   margin: 0;
-  font-size: 0.81rem;
-  line-height: 1.56;
+  font-size: 0.82rem;
+  line-height: 1.6;
   color: var(--sl-color-gray-1);
 }
 
 .mh-gua-ci {
   margin: auto 0 0;
-  padding-top: 0.45rem;
-  border-top: 1px dashed var(--xx-border);
+  padding-top: 0.35rem;
   font-family: var(--font-serif);
-  font-size: 0.76rem;
+  font-size: 0.77rem;
+  line-height: 1.55;
   color: var(--sl-color-gray-2);
 }
 
 .mh-overall {
-  margin-top: 0.9rem;
+  margin-top: 0.95rem;
   padding: 0.72rem 0.9rem;
   border-radius: 0.58rem;
   background: var(--xx-surface-soft);
-  border-left: 3px solid var(--xx-seal);
-  font-size: 0.85rem;
-  line-height: 1.62;
+  font-size: 0.84rem;
+  line-height: 1.65;
 }
 
 @media (max-width: 860px) {
   .mh-three-grid {
     grid-template-columns: 1fr;
+  }
+
+  .mh-stage-card {
+    padding: 0.85rem 0;
+  }
+
+  .mh-stage-card:first-child {
+    padding-top: 0.1rem;
+  }
+
+  .mh-stage-card + .mh-stage-card {
+    border-left: none;
+    border-top: 1px dashed var(--xx-border);
+  }
+}
+
+@media (max-width: 640px) {
+  .mh-top-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .mh-top-actions .is-primary {
+    flex: 1;
   }
 }
 </style>

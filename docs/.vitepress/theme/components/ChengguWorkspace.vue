@@ -209,8 +209,8 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 0.9rem;
-  border-bottom: 1px dashed var(--xx-border-strong);
+  padding-bottom: 0.95rem;
+  border-bottom: 1px dashed var(--xx-border);
 }
 
 .cg-weight {
@@ -220,28 +220,28 @@ onMounted(() => {
   font-weight: 700;
   color: var(--xx-seal);
   letter-spacing: 0.06em;
+  line-height: 1.15;
 }
 
 .cg-lunar {
-  margin-top: 0.2rem;
-  font-size: 0.84rem;
+  margin-top: 0.22rem;
+  font-size: 0.83rem;
   color: var(--sl-color-gray-2);
 }
 
 .cg-breakdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(5.5rem, 1fr));
-  gap: 0.5rem;
+  gap: 0.5rem 0.85rem;
 }
 
 .cg-part {
   display: flex;
   flex-direction: column;
   gap: 0.16rem;
-  padding: 0.5rem 0.65rem;
+  padding: 0.42rem 0.55rem;
   border-radius: 0.5rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border);
+  background: var(--xx-surface-soft);
   text-align: center;
 }
 
@@ -252,28 +252,28 @@ onMounted(() => {
 
 .cg-part strong {
   font-family: var(--font-serif);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   color: var(--sl-color-white);
 }
 
 .cg-poem {
-  margin: 0.95rem 0 0.75rem;
-  padding: 0.95rem 1.15rem;
+  margin: 0.95rem 0 0.8rem;
+  padding: 1.1rem 1.25rem;
   border-radius: 0.65rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border-strong);
-  border-left: 3.5px solid var(--xx-gold);
+  background: var(--xx-surface-soft);
+  border: none;
   font-family: var(--font-serif);
   font-size: 1.06rem;
-  line-height: 1.9;
-  letter-spacing: 0.04em;
+  line-height: 1.95;
+  letter-spacing: 0.05em;
+  text-align: center;
   color: var(--sl-color-white);
 }
 
 .cg-note {
   margin: 0;
   font-size: 0.86rem;
-  line-height: 1.65;
+  line-height: 1.68;
   color: var(--sl-color-gray-1);
 }
 
@@ -281,6 +281,13 @@ onMounted(() => {
   .cg-breakdown {
     width: 100%;
     grid-template-columns: repeat(2, 1fr);
+    gap: 0.48rem;
+  }
+
+  .cg-poem {
+    text-align: left;
+    font-size: 1rem;
+    padding: 0.95rem 1rem;
   }
 }
 </style>

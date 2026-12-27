@@ -35,6 +35,9 @@ const selectedYmd = ref(
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
 );
 
+// 下方工具视图切换（避免十二时辰与日期换算长距离垂直堆叠）
+const lowerTab = ref<'hours' | 'convert'>('hours');
+
 // 公历⇄农历换算表单
 const convMode = ref<'s2l' | 'l2s'>('s2l');
 const convSolar = ref(selectedYmd.value);
@@ -289,7 +292,7 @@ onMounted(() => {
       <section class="xt-card cal-grid-card" aria-label="万年历月历">
         <div class="cal-toolbar">
           <div class="cal-nav-btns">
-            <button type="button" class="xt-btn" @click="prevMonth">‹ 上月</button>
+            <button type="button" class="xt-btn cal-arrow-btn" aria-label="上月" @click="prevMonth">‹</button>
             <div class="cal-ym-pick">
               <input v-model.number="viewYear" type="number" min="1900" max="2100" aria-label="年份" />
               <span>年</span>
@@ -297,9 +300,9 @@ onMounted(() => {
                 <option v-for="m in 12" :key="m" :value="m">{{ m }} 月</option>
               </select>
             </div>
-            <button type="button" class="xt-btn" @click="nextMonth">下月 ›</button>
+            <button type="button" class="xt-btn cal-arrow-btn" aria-label="下月" @click="nextMonth">›</button>
           </div>
-          <button type="button" class="xt-btn is-primary" @click="goToday">回到今天</button>
+          <button type="button" class="xt-btn is-primary cal-today-btn" @click="goToday">今</button>
         </div>
 
         <div class="cal-weekdays">
@@ -357,10 +360,10 @@ onMounted(() => {
           <template v-if="personalTransit">
             <div class="cal-p-top">
               <strong>个人流日联动</strong>
-              <a :href="personalTransit.paibanLink">查看本命盘 →</a>
+              <a :href="personalTransit.paibanLink">查看命盘 →</a>
             </div>
             <p class="cal-p-line">
-              本命 <code>{{ personalTransit.natal }}</code>（日主 {{ personalTransit.dayMaster }}）
+              本命 <code>{{ personalTransit.natal }}</code>（{{ personalTransit.dayMaster }}）
             </p>
             <p class="cal-p-line">
               当日流日 <strong>{{ personalTransit.dailyGz }}（{{ personalTransit.dailyGod }}）</strong> · {{ personalTransit.dayBranchRel }}
@@ -371,7 +374,7 @@ onMounted(() => {
               <strong>个人流日联动</strong>
               <a href="/paiban">去排盘设为档案 →</a>
             </div>
-            <p class="cal-p-line">在首页或排盘页保存出生档案后，此处自动结合你的日主显示当日流日十神与日支冲合。</p>
+            <p class="cal-p-line">保存出生档案后，此处自动显示当日流日十神与日支冲合。</p>
           </template>
         </div>
 
@@ -387,77 +390,83 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- 关键黄历要素 -->
+        <!-- 关键黄历要素（极简无框分隔） -->
         <div class="cal-meta-grid">
           <div class="cal-meta-item"><span>冲煞</span><strong>{{ selectedDetail.chongSha }}</strong></div>
           <div class="cal-meta-item"><span>二十八宿</span><strong>{{ selectedDetail.xiu }}</strong></div>
-          <div class="cal-meta-item"><span>财神 / 喜神 / 福神</span><strong>{{ selectedDetail.caiShen }} · {{ selectedDetail.xiShen }} · {{ selectedDetail.fuShen }}</strong></div>
+          <div class="cal-meta-item"><span>财 / 喜 / 福神</span><strong>{{ selectedDetail.caiShen }} · {{ selectedDetail.xiShen }} · {{ selectedDetail.fuShen }}</strong></div>
           <div class="cal-meta-item"><span>胎神占方</span><strong>{{ selectedDetail.taiShen }}</strong></div>
-          <div class="cal-meta-item is-full"><span>彭祖百忌</span><strong>{{ selectedDetail.pengZu }}</strong></div>
-          <div class="cal-meta-item is-full"><span>吉神宜趋</span><strong>{{ selectedDetail.jiShen.join('、') || '无' }}</strong></div>
-          <div class="cal-meta-item is-full"><span>凶煞宜忌</span><strong>{{ selectedDetail.xiongSha.join('、') || '无' }}</strong></div>
         </div>
+
+        <details class="xt-disclosure">
+          <summary>彭祖百忌与吉神凶煞</summary>
+          <div class="xt-disclosure-body cal-meta-grid" style="margin-top:0.25rem">
+            <div class="cal-meta-item is-full"><span>彭祖百忌</span><strong>{{ selectedDetail.pengZu }}</strong></div>
+            <div class="cal-meta-item is-full"><span>吉神宜趋</span><strong>{{ selectedDetail.jiShen.join('、') || '无' }}</strong></div>
+            <div class="cal-meta-item is-full"><span>凶煞宜忌</span><strong>{{ selectedDetail.xiongSha.join('、') || '无' }}</strong></div>
+          </div>
+        </details>
       </section>
     </div>
 
-    <!-- 十二时辰吉凶 -->
-    <section class="xt-card" aria-label="当日十二时辰吉凶">
+    <!-- 下方工具区：分页签切换，杜绝垂直堆叠 -->
+    <section class="xt-card cal-lower-card" aria-label="时辰吉凶与日期换算">
       <div class="xt-card-head">
-        <h2 class="xt-card-title">{{ selectedDetail.ymd }} · 十二时辰吉凶</h2>
-        <span class="xt-badge is-gold">黄道吉时 / 黑道凶时</span>
+        <div class="xt-seg-group" role="tablist" aria-label="历法附表切换">
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': lowerTab === 'hours' }" @click="lowerTab = 'hours'">十二时辰吉凶</button>
+          <button type="button" class="xt-seg-btn" :class="{ 'is-active': lowerTab === 'convert' }" @click="lowerTab = 'convert'">公历 ⇄ 农历换算</button>
+        </div>
+        <span v-if="lowerTab === 'hours'" class="cal-lower-date">{{ selectedDetail.ymd }}</span>
       </div>
-      <div class="cal-hours-grid">
-        <div v-for="t in selectedDetail.times" :key="t.gz" class="cal-hour-cell" :class="t.luck === '吉' ? 'is-ji' : 'is-xiong'">
+
+      <div v-if="lowerTab === 'hours'" class="cal-hours-grid">
+        <div v-for="t in selectedDetail.times" :key="t.gz" class="cal-hour-cell">
           <div class="cal-hour-top">
             <strong>{{ t.zhi }}时 · {{ t.gz }}</strong>
-            <span class="cal-luck-tag" :class="t.luck === '吉' ? 'is-good' : 'is-warn'">{{ t.tianShen }}·{{ t.luck }}</span>
+            <span class="cal-luck-tag" :class="t.luck === '吉' ? 'is-good' : 'is-warn'">{{ t.luck }}</span>
           </div>
-          <div class="cal-hour-range">{{ t.range }} · 冲{{ t.chong }}</div>
+          <div class="cal-hour-range">{{ t.range }} · {{ t.tianShen }}</div>
           <div class="cal-hour-yi">宜：{{ t.yi }}</div>
         </div>
       </div>
-    </section>
 
-    <!-- 公历农历日期换算 -->
-    <section class="xt-card" aria-label="公历农历日期换算">
-      <div class="xt-card-head">
-        <h2 class="xt-card-title">公历 ⇄ 农历日期换算</h2>
-        <div class="xt-seg-group">
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': convMode === 's2l' }" @click="convMode = 's2l'">公历转农历</button>
-          <button type="button" class="xt-seg-btn" :class="{ 'is-active': convMode === 'l2s' }" @click="convMode = 'l2s'">农历转公历</button>
+      <div v-else>
+        <div class="cal-conv-mode">
+          <button type="button" class="xt-btn" :class="{ 'is-primary': convMode === 's2l' }" @click="convMode = 's2l'">公历转农历</button>
+          <button type="button" class="xt-btn" :class="{ 'is-primary': convMode === 'l2s' }" @click="convMode = 'l2s'">农历转公历</button>
         </div>
-      </div>
 
-      <div v-if="convMode === 's2l'" class="xt-form-row">
-        <div class="xt-field">
-          <label for="conv-solar">公历日期</label>
-          <input id="conv-solar" v-model="convSolar" type="date" />
+        <div v-if="convMode === 's2l'" class="xt-form-row">
+          <div class="xt-field">
+            <label for="conv-solar">公历日期</label>
+            <input id="conv-solar" v-model="convSolar" type="date" />
+          </div>
+          <button type="button" class="xt-btn is-primary" @click="runConvert">换算并定位日历</button>
         </div>
-        <button type="button" class="xt-btn is-primary" @click="runConvert">换算并定位日历</button>
+        <div v-else class="xt-form-row">
+          <div class="xt-field">
+            <label for="conv-ly">农历年</label>
+            <input id="conv-ly" v-model.number="convLunarYear" type="number" min="1900" max="2100" />
+          </div>
+          <div class="xt-field">
+            <label for="conv-lm">农历月</label>
+            <input id="conv-lm" v-model.number="convLunarMonth" type="number" min="1" max="12" />
+          </div>
+          <div class="xt-field">
+            <label for="conv-ld">农历日</label>
+            <input id="conv-ld" v-model.number="convLunarDay" type="number" min="1" max="30" />
+          </div>
+          <div class="xt-field">
+            <label for="conv-leap">闰月</label>
+            <select id="conv-leap" v-model="convLunarLeap">
+              <option :value="false">平月</option>
+              <option :value="true">闰月</option>
+            </select>
+          </div>
+          <button type="button" class="xt-btn is-primary" @click="runConvert">换算并定位日历</button>
+        </div>
+        <p v-if="convResult" class="cal-conv-res">{{ convResult }}</p>
       </div>
-      <div v-else class="xt-form-row">
-        <div class="xt-field">
-          <label for="conv-ly">农历年</label>
-          <input id="conv-ly" v-model.number="convLunarYear" type="number" min="1900" max="2100" />
-        </div>
-        <div class="xt-field">
-          <label for="conv-lm">农历月</label>
-          <input id="conv-lm" v-model.number="convLunarMonth" type="number" min="1" max="12" />
-        </div>
-        <div class="xt-field">
-          <label for="conv-ld">农历日</label>
-          <input id="conv-ld" v-model.number="convLunarDay" type="number" min="1" max="30" />
-        </div>
-        <div class="xt-field">
-          <label for="conv-leap">闰月</label>
-          <select id="conv-leap" v-model="convLunarLeap">
-            <option :value="false">平月</option>
-            <option :value="true">闰月</option>
-          </select>
-        </div>
-        <button type="button" class="xt-btn is-primary" @click="runConvert">换算并定位日历</button>
-      </div>
-      <p v-if="convResult" class="cal-conv-res">{{ convResult }}</p>
     </section>
 
     <p class="xt-note">历法与节气采用纯前端离线推算，黄历宜忌仅供传统文化学习与民俗参考。</p>
@@ -474,44 +483,63 @@ onMounted(() => {
 
 .cal-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.55rem;
+  gap: 0.45rem;
   margin-bottom: 0.75rem;
 }
 
 .cal-nav-btns {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.34rem;
+  min-width: 0;
+}
+
+.cal-arrow-btn {
+  min-height: 2.15rem;
+  width: 2.15rem;
+  padding: 0;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.cal-today-btn {
+  min-height: 2.15rem;
+  padding: 0 0.72rem;
+  font-family: var(--font-serif);
+  flex-shrink: 0;
 }
 
 .cal-ym-pick {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.25rem;
   font-family: var(--font-serif);
   font-weight: 700;
+  font-size: 0.88rem;
 }
 
 .cal-ym-pick input {
-  width: 4.6rem;
-  height: 2rem;
-  padding: 0 0.4rem;
-  border-radius: 0.4rem;
+  width: 4.3rem;
+  height: 2.15rem;
+  padding: 0 0.3rem;
+  border-radius: 0.45rem;
   border: 1px solid var(--xx-border-strong);
   background: var(--sl-color-bg);
   color: var(--sl-color-white);
   text-align: center;
   font-family: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 .cal-ym-pick select {
-  height: 2rem;
-  padding: 0 0.35rem;
-  border-radius: 0.4rem;
+  min-width: 4.1rem;
+  height: 2.15rem;
+  padding: 0 0.38rem;
+  border-radius: 0.45rem;
   border: 1px solid var(--xx-border-strong);
   background: var(--sl-color-bg);
   color: var(--sl-color-white);
@@ -536,7 +564,7 @@ onMounted(() => {
 .cal-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.28rem;
+  gap: 0.24rem;
   margin-top: 0.45rem;
 }
 
@@ -545,7 +573,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 0.08rem;
-  padding: 0.4rem 0.16rem;
+  padding: 0.4rem 0.12rem;
   border-radius: 0.48rem;
   border: 1px solid transparent;
   background: transparent;
@@ -560,7 +588,7 @@ onMounted(() => {
 }
 
 .cal-cell.is-out {
-  opacity: 0.36;
+  opacity: 0.34;
 }
 
 .cal-cell.is-weekend .cal-solar {
@@ -615,14 +643,14 @@ onMounted(() => {
 }
 
 .cal-jieqi-bar {
-  margin-top: 0.75rem;
+  margin-top: 0.72rem;
   padding-top: 0.6rem;
   border-top: 1px dashed var(--xx-border);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.35rem 0.8rem;
-  font-size: 0.76rem;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.75rem;
   color: var(--sl-color-gray-2);
 }
 
@@ -632,7 +660,7 @@ onMounted(() => {
   justify-content: space-between;
   gap: 0.5rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px dashed var(--xx-border-strong);
+  border-bottom: 1px dashed var(--xx-border);
 }
 
 .cal-hero-date {
@@ -662,11 +690,10 @@ onMounted(() => {
 }
 
 .cal-personal-box {
-  margin-top: 0.75rem;
-  padding: 0.68rem 0.82rem;
-  border-radius: 0.58rem;
+  margin-top: 0.72rem;
+  padding: 0.66rem 0.82rem;
+  border-radius: 0.55rem;
   background: var(--xx-surface-soft);
-  border-left: 3px solid var(--xx-seal);
   font-size: 0.8rem;
 }
 
@@ -674,7 +701,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.22rem;
 }
 
 .cal-p-top a {
@@ -684,7 +711,7 @@ onMounted(() => {
 }
 
 .cal-p-line {
-  margin: 0.16rem 0;
+  margin: 0.14rem 0;
   line-height: 1.5;
 }
 
@@ -693,7 +720,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 0.45rem;
   margin-top: 0.78rem;
-  padding-bottom: 0.78rem;
+  padding-bottom: 0.75rem;
   border-bottom: 1px dashed var(--xx-border);
 }
 
@@ -708,7 +735,7 @@ onMounted(() => {
 .cal-meta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
+  gap: 0.65rem 0.9rem;
   margin-top: 0.75rem;
 }
 
@@ -716,10 +743,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
-  padding: 0.48rem 0.62rem;
-  border-radius: 0.48rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border);
 }
 
 .cal-meta-item.is-full {
@@ -732,45 +755,45 @@ onMounted(() => {
 }
 
 .cal-meta-item strong {
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   font-weight: 600;
   color: var(--sl-color-white);
   line-height: 1.48;
 }
 
+.cal-lower-card {
+  margin-top: 0.95rem;
+}
+
+.cal-lower-date {
+  font-size: 0.78rem;
+  color: var(--sl-color-gray-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .cal-hours-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.55rem;
 }
 
 .cal-hour-cell {
-  padding: 0.6rem 0.72rem;
-  border-radius: 0.55rem;
-  background: var(--sl-color-bg);
-  border: 1px solid var(--xx-border);
-  border-top: 2px solid var(--xx-border-strong);
-}
-
-.cal-hour-cell.is-ji {
-  border-top-color: var(--xx-auspicious);
-}
-
-.cal-hour-cell.is-xiong {
-  border-top-color: var(--xx-seal);
+  padding: 0.56rem 0.68rem;
+  border-radius: 0.52rem;
+  background: var(--xx-surface-soft);
 }
 
 .cal-hour-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.3rem;
-  font-size: 0.83rem;
+  gap: 0.28rem;
+  font-size: 0.82rem;
 }
 
 .cal-luck-tag {
-  font-size: 0.7rem;
-  padding: 0.08rem 0.38rem;
+  font-size: 0.68rem;
+  padding: 0.06rem 0.36rem;
   border-radius: 999px;
   font-weight: 600;
 }
@@ -786,29 +809,57 @@ onMounted(() => {
 }
 
 .cal-hour-range {
-  margin-top: 0.2rem;
-  font-size: 0.73rem;
+  margin-top: 0.18rem;
+  font-size: 0.72rem;
   color: var(--sl-color-gray-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cal-hour-yi {
-  margin-top: 0.25rem;
-  font-size: 0.74rem;
+  margin-top: 0.22rem;
+  font-size: 0.73rem;
   color: var(--sl-color-gray-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-conv-mode {
+  display: inline-flex;
+  gap: 0.45rem;
+  margin-bottom: 0.8rem;
 }
 
 .cal-conv-res {
   margin: 0.75rem 0 0;
-  padding: 0.58rem 0.78rem;
+  padding: 0.62rem 0.8rem;
   border-radius: 0.5rem;
   background: var(--xx-surface-soft);
   font-size: 0.84rem;
+  line-height: 1.55;
   color: var(--sl-color-white);
 }
 
 @media (max-width: 900px) {
   .cal-layout {
     grid-template-columns: 1fr;
+  }
+
+  .cal-hours-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cal-hours-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.46rem;
+  }
+
+  .cal-lower-date {
+    display: none;
   }
 }
 </style>
