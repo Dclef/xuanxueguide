@@ -96,6 +96,6 @@ flowchart LR
 ## 延展阅读
 
 - [论性情（古法五行八类详表）](/guide/high/015_xingqing)
-- [断事业（性格与职业路径衔接）](/guide/high/010_shiye)
-- [盲派入门：宾主与做功](/guide/high/016_mangpai)
-- 藏书阁相关参考：<a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》↗</a> ｜ <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》↗</a>
+- [断事业（子平格局与职业路径衔接）](/guide/high/010_shiye)
+- 子平主修典籍：<a href="/docs/子平真诠/" target="_self">《子平真诠》↗</a> ｜ <a href="/docs/三命通会/" target="_self">《三命通会》↗</a>
+- 辅助参考：[盲派宾主与做功](/guide/high/016_mangpai) ｜ <a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》↗</a> ｜ <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》↗</a>

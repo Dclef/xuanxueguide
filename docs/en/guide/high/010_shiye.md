@@ -3,38 +3,38 @@ title: "Reading Career"
 order: 10
 ---
 
-# Reading Career: Structure, Work Paths & Modern Roles
+# Reading Career: ZiPing Structure, Useful God & Modern Roles
 
-Modern BaZi study moves well beyond the classical question of whether a chart holds "official rank." Reading career means answering four practical questions: **What capabilities form your foundation (`体`)? What external goals drive your work (`用`)? Which organizational setting and industry fit best? Which luck cycles favor advancement or pivots?**
+Traditional ZiPing (子平法) career analysis centers on **Monthly Command structure, Day Master strength, Ten Gods interactions, and the Useful God**; Blind School Guest/Host palaces and "hat" combinations serve strictly as a **secondary, auxiliary lens** to refine workplace roles. In modern practice, reading career answers four questions: **What capabilities form your foundation? What external goals drive your work? Which organizational setting and industry fit best? Which luck cycles favor advancement or pivots?**
 
 > **Disclaimer**: Traditional destiny analysis is a cultural study and self-reflection tool, not a substitute for skill evaluation, labor-market research, or career counseling. Open the [BaZi Chart tool](/en/paiban) to follow along.
 
 ```mermaid
 flowchart TD
-  A["1. Chart Structure & Strength Baseline"] --> B["2. Work Mechanism & Guest-Host Direction"]
-  B --> C["3. Hat Combinations & Five-Element Industries"]
+  A["1. ZiPing Structure, Strength & Climate"] --> B["2. Useful God & Ten-God Balance"]
+  B --> C["3. Auxiliary: Guest/Host, Hat Pairs & Elements"]
   C --> D["4. Work Format (Institution / Specialist / Founder)"]
   D --> E["5. Luck-Cycle Windows & Risk Boundaries"]
 ```
 
 ---
 
-## 1. Four Core Career Pathways (Ten Gods × Work Type)
+## 1. Four Core Career Pathways (ZiPing Structure & Ten Gods)
 
-Identify the chart's strongest functional path before mapping modern roles (see [Determining Structure](/en/guide/high/004_geju), [Selecting Useful Gods](/en/guide/high/005_yongshen), and [Blind School Basics](/en/guide/high/016_mangpai)):
+Anchor on the chart's strongest ZiPing structure and Useful God before mapping modern roles (see [Determining Structure](/en/guide/high/004_geju) and [Selecting Useful Gods](/en/guide/high/005_yongshen)):
 
-| Pathway | Representative Patterns | Core Strength | Modern Career Analogues |
+| Pathway | Representative ZiPing Patterns | Core Strength | Modern Career Analogues |
 |---------|-------------------------|---------------|-------------------------|
-| **1. Officer & Resource (Transform)** | Direct Officer + Resource, Killings + Resource | Governance, credibility, systems, formal credentials | Public policy, legal/compliance, academia, healthcare, enterprise management |
-| **2. Output / Skill (Generate / Control Killings)** | Eating God → Wealth, Hurting Officer + Resource, Output controlling Killings | Craft mastery, R&D, communication, creative problem-solving | Software/AI engineering, design, media, consulting, precision tech, arts |
-| **3. Wealth & Trade (Combine / Storage)** | Wealth anchored in Host, Output → Wealth, opening Wealth Storage | Resource allocation, pricing, market timing, cash-flow sense | Finance, commerce, supply chain, asset management, sales, e-commerce |
-| **4. Peer / Blade (Drive / Collaboration)** | Prosperous Lu with outlet, Goat Blade tempering Killings | Stamina, frontline execution, competitive resilience, team leadership | Construction/engineering ops, athletics, security/emergency services, partnerships |
+| **1. Officer & Resource** | Direct Officer + Resource, Killings + Resource | Governance, credibility, systems, formal credentials | Public policy, legal/compliance, academia, healthcare, enterprise management |
+| **2. Output / Skill** | Eating God → Wealth, Hurting Officer + Resource, Output controlling Killings | Craft mastery, R&D, communication, creative problem-solving | Software/AI engineering, design, media, consulting, precision tech, arts |
+| **3. Wealth & Trade** | Strong DM bearing Wealth, Wealth → Officer, Output → Wealth | Resource allocation, pricing, market timing, cash-flow sense | Finance, commerce, supply chain, asset management, sales, e-commerce |
+| **4. Prosperity / Blade** | Prosperous Lu with outlet, Goat Blade tempered by Killings | Stamina, frontline execution, competitive resilience, team leadership | Construction/engineering ops, athletics, security/emergency services, partnerships |
 
 ---
 
-## 2. Work Format via Guest/Host & "Hat" Combinations (`带帽`)
+## 2. Auxiliary Lens: Guest/Host & "Hat" Combinations (`带帽`)
 
-Blind School analysis refines career settings through **Guest/Host placement** and **same-pillar Hat/Body pairings** (see archive <a href="/docs/盲派命理总编/006卷六·象法原则与带帽借象" target="_self">Blind School Compendium Vol. 6 (ZH) ↗</a>):
+Only after establishing ZiPing structure and Useful God, Blind School **Guest/Host placement** and **same-pillar Hat/Body pairings** may refine career settings (see archive <a href="/docs/盲派命理总编/006卷六·象法四层、九大原则与带帽借象详论" target="_self">Blind School Compendium Vol. 6 (ZH) ↗</a>):
 
 ### Organizational Setting (`宾主`)
 
@@ -91,5 +91,5 @@ Cross-check against [Decadal & Annual Luck](/en/guide/high/007_dayun):
 
 - [Evaluating Temperament](/en/guide/high/009_xingqin)
 - [Wealth, Status & Longevity](/en/guide/high/012_fugui) ｜ [Poverty & Adversity](/en/guide/high/013_pinjian)
-- [Blind School Basics: Guest, Host & Work](/en/guide/high/016_mangpai)
-- Classical Archive (ZH): <a href="/docs/盲派命理总编/" target="_self">Blind School Compendium (ZH) ↗</a> ｜ <a href="/docs/盲派口诀技法/" target="_self">Blind School Verses (ZH) ↗</a>
+- Core ZiPing Classics (ZH): <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> ↗</a> ｜ <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> ↗</a>
+- Auxiliary Reference: [Blind School Notes](/en/guide/high/016_mangpai) ｜ <a href="/docs/盲派命理总编/" target="_self">Blind School Compendium (ZH) ↗</a> ｜ <a href="/docs/盲派口诀技法/" target="_self">Blind School Verses (ZH) ↗</a>

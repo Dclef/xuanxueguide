@@ -6,10 +6,10 @@ title: 指南总览
   <div class="xx-guide-eyebrow">子平命理 · 学习总纲</div>
   <h1>玄学指南总览</h1>
   <p class="xx-guide-lead">
-    本指南以《中国命理学史论》为蓝本重新编排，兼采《渊海子平》《三命通会》《子平真诠》与盲派实操框架，划分为 <strong>初阶 · 史论起源</strong> 与 <strong>进阶 · 实操断法</strong> 两条主线。可按兴趣从史论入径，亦可直接切入排盘与十神实操。
+    本指南以《中国命理学史论》为蓝本重新编排，<strong>核心主线皆以传统子平法为纲</strong>（兼采《渊海子平》《三命通会》《子平真诠》），划分为 <strong>初阶 · 史论起源</strong> 与 <strong>进阶 · 子平实操</strong> 两条主线；盲派宫位与做功仅作为辅助取象参考。
   </p>
   <div class="xx-guide-actions">
-    <a class="xx-guide-btn is-primary" href="/guide/high/">从进阶实操开始 →</a>
+    <a class="xx-guide-btn is-primary" href="/guide/high/">从子平实操开始 →</a>
     <a class="xx-guide-btn" href="/guide/begin/">从初阶史论开始</a>
     <a class="xx-guide-btn" href="/paiban">打开在线排盘</a>
   </div>
@@ -32,11 +32,11 @@ title: 指南总览
   </a>
   <a class="xx-track-card" href="/guide/high/">
     <div class="xx-track-meta">
-      <span>第二阶段 · 排盘断法</span>
-      <span>16 篇实操</span>
+      <span>第二阶段 · 子平为主</span>
+      <span>15 篇 + 1 篇辅助</span>
     </div>
-    <div class="xx-track-title">进阶 · 实操断法 →</div>
-    <div class="xx-track-desc">依循「排八字 → 排十神 → 看强弱 → 定格局 → 取用神 → 刑冲合害 → 大运流年」闭环，延伸六亲、性情、事业与盲派做功。</div>
+    <div class="xx-track-title">进阶 · 子平实操 →</div>
+    <div class="xx-track-desc">主修传统子平法：「排八字 → 排十神 → 看强弱 → 定格局 → 取用神 → 刑冲合害 → 大运流年」，延伸六亲、性情与事业；盲派仅作辅助取象参考。</div>
   </a>
 </div>
 
@@ -91,10 +91,10 @@ title: 指南总览
   <a class="xx-link-card" href="/guide/begin/009_geju_orgin">
     <span class="xx-card-tag">已校订 · 含双流程图</span>
     <strong>格局起源 →</strong>
-    <span>内外十八格、八格喜忌速查与唐至盲派格局演进脉络</span>
+    <span>内外十八格、八格喜忌速查与唐至近现代格局演进脉络</span>
   </a>
   <a class="xx-link-card" href="/guide/high/004_geju">
-    <span class="xx-card-tag">已扩充 · 含多例核验</span>
+    <span class="xx-card-tag">已扩充 · 子平核心</span>
     <strong>定格局实操 →</strong>
     <span>月令取格决策树、成败救应与真假从化辨析</span>
   </a>
@@ -106,12 +106,12 @@ title: 指南总览
   <a class="xx-link-card" href="/guide/high/010_shiye">
     <span class="xx-card-tag">已补全</span>
     <strong>断事业 →</strong>
-    <span>官杀印财结构、宫位分工与盲派做功取象参考</span>
+    <span>以子平官印财伤格局与用神为主，辅以宫位与行业取象参考</span>
   </a>
   <a class="xx-link-card" href="/guide/high/016_mangpai">
-    <span class="xx-card-tag">盲派入门</span>
+    <span class="xx-card-tag">辅助参考 · 盲派</span>
     <strong>宾主与做功 →</strong>
-    <span>从子平平衡转向宾主宫位、效率与制化做功思路</span>
+    <span>不作为进阶主线，仅作子平法之外的宫位与取象辅助参考</span>
   </a>
   <a class="xx-link-card" href="/guide/begin/006_ziping_orgin">
     <span class="xx-card-tag">史论核心</span>
@@ -131,5 +131,5 @@ title: 指南总览
   <a class="xx-pill-link" href="/chenggu">袁天罡称骨</a>
 </div>
 
-- <a href="/docs/" target="_self"><strong>玄学原文古籍库</strong></a>：收录山、医、命、相、卜、经 162 部典籍（3100+ 篇原文），可对照阅读 <a href="/docs/渊海子平/" target="_self">《渊海子平》</a>、<a href="/docs/子平真诠/" target="_self">《子平真诠》</a>、<a href="/docs/三命通会/" target="_self">《三命通会》</a>。
-- 盲派专题资料：新增 <a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》</a>（讲解部，13 卷）与 <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》</a>（纯口诀部，20 卷），可配合 [盲派入门](/guide/high/016_mangpai) 研读。
+- <a href="/docs/" target="_self"><strong>玄学原文古籍库</strong></a>：收录山、医、命、相、卜、经 162 部典籍（3100+ 篇原文），子平主修可对照阅读 <a href="/docs/渊海子平/" target="_self">《渊海子平》</a>、<a href="/docs/子平真诠/" target="_self">《子平真诠》</a>、<a href="/docs/三命通会/" target="_self">《三命通会》</a>。
+- 辅助参考资料：另收 <a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》</a>（讲解部，13 卷）与 <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》</a>（纯口诀部，20 卷），可作为子平法之补充参照。

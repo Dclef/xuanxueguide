@@ -94,5 +94,5 @@ Personality traits shift in prominence as **Decadal and Annual Luck** introduce 
 
 - [On Temperament (Classical Five-Element Reference)](/en/guide/high/015_xingqing)
 - [Reading Career](/en/guide/high/010_shiye)
-- [Blind School Basics: Guest, Host & Work](/en/guide/high/016_mangpai)
-- Classical Archive (ZH): <a href="/docs/盲派命理总编/" target="_self">Blind School Compendium (ZH) ↗</a> ｜ <a href="/docs/盲派口诀技法/" target="_self">Blind School Verses (ZH) ↗</a>
+- Core ZiPing Classics (ZH): <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> ↗</a> ｜ <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> ↗</a>
+- Auxiliary Reference: [Blind School Notes](/en/guide/high/016_mangpai) ｜ <a href="/docs/盲派命理总编/" target="_self">Blind School Compendium (ZH) ↗</a> ｜ <a href="/docs/盲派口诀技法/" target="_self">Blind School Verses (ZH) ↗</a>

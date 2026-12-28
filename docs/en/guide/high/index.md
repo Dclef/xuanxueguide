@@ -1,16 +1,16 @@
 ---
-title: Advanced Practical Guide
+title: ZiPing Reading Overview
 ---
 
 <div class="xx-guide-hero">
-  <div class="xx-guide-eyebrow">Stage 2 · Practical Reading</div>
-  <h1>Advanced Practical Guide</h1>
+  <div class="xx-guide-eyebrow">Stage 2 · Traditional ZiPing</div>
+  <h1>Advanced · ZiPing Reading Guide</h1>
   <p class="xx-guide-lead">
-    The advanced section follows the core practical workflow of ZiPing (子平) destiny analysis. Read through the seven steps in sequence, and open the <a href="/en/paiban">Online BaZi Chart</a> anytime to test rules against real charts.
+    <strong>Every core chapter in the Advanced track follows traditional ZiPing (子平法)</strong>—Monthly Command, Day Master strength, structure success/failure, Useful God, and luck cycles. Read the seven steps in sequence alongside the <a href="/en/paiban">Online BaZi Chart</a>; Blind School notes sit separately at the end strictly as an <strong>auxiliary reference</strong>.
   </p>
 </div>
 
-## Seven-Step Core Workflow
+## Seven-Step ZiPing Core Workflow
 
 <div class="xx-step-list">
   <a class="xx-step-item" href="/en/guide/high/001_paiban">
@@ -71,7 +71,7 @@ title: Advanced Practical Guide
   </a>
 </div>
 
-## Special Topics
+## ZiPing Special Topics
 
 <div class="xx-card-grid">
   <a class="xx-link-card" href="/en/guide/high/008_liuqin">
@@ -87,7 +87,7 @@ title: Advanced Practical Guide
   <a class="xx-link-card" href="/en/guide/high/010_shiye">
     <span class="xx-card-tag">Vocation · Completed</span>
     <strong>Career Analysis →</strong>
-    <span>Assess Officer-Resource-Wealth dynamics, palaces, and Blind School work patterns</span>
+    <span>ZiPing Officer-Resource-Wealth structures &amp; Useful God, with auxiliary palace notes</span>
   </a>
   <a class="xx-link-card" href="/en/guide/high/011_nv">
     <span class="xx-card-tag">Topic</span>
@@ -114,10 +114,17 @@ title: Advanced Practical Guide
     <strong>On Temperament &amp; Personality →</strong>
     <span>Classical Five-Element and Ten-God personality notes</span>
   </a>
+</div>
+
+## Auxiliary Reference · Blind School Supplement
+
+> Only after completing core ZiPing strength, structure, and Useful God analysis should you consult Blind School Guest/Host and imagery concepts as a **secondary supplement**.
+
+<div class="xx-card-grid">
   <a class="xx-link-card" href="/en/guide/high/016_mangpai">
-    <span class="xx-card-tag">Extension</span>
+    <span class="xx-card-tag">Auxiliary</span>
     <strong>Blind School: Guest, Host &amp; Work →</strong>
-    <span>Guest vs. host palaces, efficiency, and control-work methodology</span>
+    <span>Supplementary lens on host/guest palaces, control efficiency, and timing imagery</span>
   </a>
 </div>
 
@@ -125,7 +132,9 @@ title: Advanced Practical Guide
 
 <div class="xx-pill-row">
   <a class="xx-pill-link" href="/en/guide/begin/009_geju_orgin">Review: Origins of Structures</a>
-  <a class="xx-pill-link" href="/docs/盲派命理总编/" target="_self">Blind School Compendium (ZH)</a>
-  <a class="xx-pill-link" href="/docs/盲派口诀技法/" target="_self">Blind School Verses (ZH)</a>
-  <a class="xx-pill-link" href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (ZH)</a>
+  <a class="xx-pill-link" href="/docs/子平真诠/" target="_self">Core: <em>Ziping Zhenquan</em> (ZH)</a>
+  <a class="xx-pill-link" href="/docs/渊海子平/" target="_self">Core: <em>Yuanhai Ziping</em> (ZH)</a>
+  <a class="xx-pill-link" href="/docs/三命通会/" target="_self">Core: <em>Sanming Tonghui</em> (ZH)</a>
+  <a class="xx-pill-link" href="/docs/盲派命理总编/" target="_self">Aux.: Blind School Compendium (ZH)</a>
+  <a class="xx-pill-link" href="/docs/盲派口诀技法/" target="_self">Aux.: Blind School Verses (ZH)</a>
 </div>

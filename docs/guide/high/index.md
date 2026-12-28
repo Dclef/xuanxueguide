@@ -1,16 +1,16 @@
 ---
-title: 进阶实操导读
+title: 子平实操导读
 ---
 
 <div class="xx-guide-hero">
-  <div class="xx-guide-eyebrow">第二阶段 · 实操断法</div>
-  <h1>进阶实操导读</h1>
+  <div class="xx-guide-eyebrow">第二阶段 · 传统子平法</div>
+  <h1>进阶 · 子平实操导读</h1>
   <p class="xx-guide-lead">
-    进阶部分围绕子平命理实操主线展开，可依序阅读建立完整断盘框架，并在学习过程中随时打开 <a href="/paiban">在线排盘</a> 对照真实命造演练。
+    <strong>进阶全卷皆以传统子平法为核心主线</strong>（月令提纲、日主旺衰、格局成败、用神调候与岁运平衡）。请依序建立完整断盘框架，并随时打开 <a href="/paiban">在线排盘</a> 对照演练；盲派宫位与做功仅置于文末作为<strong>辅助参考</strong>。
   </p>
 </div>
 
-## 断盘七步核心流程
+## 子平断盘七步核心流程
 
 <div class="xx-step-list">
   <a class="xx-step-item" href="/guide/high/001_paiban">
@@ -71,7 +71,7 @@ title: 进阶实操导读
   </a>
 </div>
 
-## 专题分论
+## 子平专题分论
 
 <div class="xx-card-grid">
   <a class="xx-link-card" href="/guide/high/008_liuqin">
@@ -85,9 +85,9 @@ title: 进阶实操导读
     <span>从五行、十神组合与清浊层次立体刻画人格特征</span>
   </a>
   <a class="xx-link-card" href="/guide/high/010_shiye">
-    <span class="xx-card-tag">仕途 · 已补全</span>
+    <span class="xx-card-tag">事业 · 已补全</span>
     <strong>断事业 →</strong>
-    <span>结合官印财伤与盲派做功，研判职业倾向与发展节奏</span>
+    <span>以子平官印财伤格局与用神为主，辅以宫位取象参考</span>
   </a>
   <a class="xx-link-card" href="/guide/high/011_nv">
     <span class="xx-card-tag">专项</span>
@@ -114,10 +114,17 @@ title: 进阶实操导读
     <strong>论性情 →</strong>
     <span>传统典籍视角下的五行气质与十神心性补充</span>
   </a>
+</div>
+
+## 辅助参考 · 盲派拓展
+
+> 完成子平法的强弱、格局与用神判断后，可按需参看盲派宾主、象法与做功视角作为**补充取象工具**，切忌脱离子平根基单独套用。
+
+<div class="xx-card-grid">
   <a class="xx-link-card" href="/guide/high/016_mangpai">
-    <span class="xx-card-tag">进阶拓展</span>
-    <strong>盲派入门：宾主与做功 →</strong>
-    <span>宫位宾主划分、制化做功效率与古籍口诀联动</span>
+    <span class="xx-card-tag">辅助参考</span>
+    <strong>盲派宾主与做功 →</strong>
+    <span>宫位宾主划分、制化做功效率与应期取象补充</span>
   </a>
 </div>
 
@@ -125,7 +132,9 @@ title: 进阶实操导读
 
 <div class="xx-pill-row">
   <a class="xx-pill-link" href="/guide/begin/009_geju_orgin">回顾：格局起源</a>
-  <a class="xx-pill-link" href="/docs/盲派命理总编/" target="_self">《盲派命理总编》</a>
-  <a class="xx-pill-link" href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》</a>
-  <a class="xx-pill-link" href="/docs/子平真诠/" target="_self">《子平真诠》</a>
+  <a class="xx-pill-link" href="/docs/子平真诠/" target="_self">主修：《子平真诠》</a>
+  <a class="xx-pill-link" href="/docs/渊海子平/" target="_self">主修：《渊海子平》</a>
+  <a class="xx-pill-link" href="/docs/三命通会/" target="_self">主修：《三命通会》</a>
+  <a class="xx-pill-link" href="/docs/盲派命理总编/" target="_self">辅助：《盲派命理总编》</a>
+  <a class="xx-pill-link" href="/docs/盲派口诀技法/" target="_self">辅助：《盲派口诀技法》</a>
 </div>

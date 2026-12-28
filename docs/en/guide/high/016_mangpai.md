@@ -1,13 +1,17 @@
 ---
-title: "Blind School Basics: Guest & Host, Body & Use, and Work Done"
+title: "Auxiliary: Blind School Notes (Guest & Host, Work Done)"
 ---
 
-# Blind School Basics: Guest & Host, Body & Use, and Work Done
+# Auxiliary Reference: Blind School Guest & Host, Body & Use, and Work Done
 
-Alongside traditional Ziping (子平) destiny analysis, folk blind masters developed a distinct system centered on **palace positions, imagery, Guest & Host (宾主), and Work Done (做功)**—commonly known as **Blind School BaZi (盲派命理)**. It does not reject Ziping's Yin–Yang and Five-Element foundations; instead, in live chart reading, it focuses first on **overall momentum and Work Done efficiency**, and then pinpoints **timing (*yingqi*, 应期) and concrete life imagery**.
+::: warning Positioning: ZiPing Core, Blind School Auxiliary
+Every core chapter in the Advanced track **follows traditional ZiPing (子平法)**—Monthly Command, Day Master strength, structure, Useful God, and luck cycles. The Blind School concepts in this appendix serve **strictly as a supplementary lens for palace imagery and timing**, and should never be applied in isolation without ZiPing foundations.
+:::
+
+Alongside traditional Ziping (子平) destiny analysis, folk blind masters developed a supplementary perspective emphasizing **palace positions, imagery, Guest & Host (宾主), and Work Done (做功)**—commonly known as **Blind School BaZi (盲派命理)**. It does not replace Ziping's Yin–Yang, strength, or structure framework; instead, it adds secondary nuance around **palace ownership, concrete imagery, and timing triggers (*yingqi*, 应期)**.
 
 <div class="xx-guide-cta">
-  <span>Apply this chapter's methodology inside the chart calculator to view auto-matched Blind School verses and classical citations:</span>
+  <span>After reading a chart via ZiPing rules, you may optionally inspect auxiliary Blind School verse matches inside the calculator:</span>
   <a href="/en/paiban">Open Online BaZi Chart →</a>
 </div>
 

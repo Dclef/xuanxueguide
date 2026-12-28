@@ -22,10 +22,10 @@ const zhSidebar = [
     ],
   },
   {
-    text: '进阶 · 实操断法',
+    text: '进阶 · 子平实操',
     collapsed: false,
     items: [
-      { text: '进阶实操导读', link: '/guide/high/' },
+      { text: '子平实操导读', link: '/guide/high/' },
       { text: '排八字', link: '/guide/high/001_paiban' },
       { text: '排十神', link: '/guide/high/002_shishen' },
       { text: '看强弱', link: '/guide/high/003_qiangruo' },
@@ -41,7 +41,7 @@ const zhSidebar = [
       { text: '贫贱凶夭', link: '/guide/high/013_pinjian' },
       { text: '论疾病', link: '/guide/high/014_jibing' },
       { text: '论性情', link: '/guide/high/015_xingqing' },
-      { text: '盲派入门：宾主与做功', link: '/guide/high/016_mangpai' },
+      { text: '辅助参考：盲派宾主与做功', link: '/guide/high/016_mangpai' },
     ],
   },
 ];
@@ -68,10 +68,10 @@ const enSidebar = [
     ],
   },
   {
-    text: 'Advanced · Practical Reading',
+    text: 'Advanced · ZiPing Reading',
     collapsed: false,
     items: [
-      { text: 'Practical Guide Overview', link: '/en/guide/high/' },
+      { text: 'ZiPing Guide Overview', link: '/en/guide/high/' },
       { text: 'Charting the Four Pillars', link: '/en/guide/high/001_paiban' },
       { text: 'Mapping the Ten Gods', link: '/en/guide/high/002_shishen' },
       { text: 'Judging Day Master Strength', link: '/en/guide/high/003_qiangruo' },
@@ -87,7 +87,7 @@ const enSidebar = [
       { text: 'Adversity & Misfortune', link: '/en/guide/high/013_pinjian' },
       { text: 'On Health & Illness', link: '/en/guide/high/014_jibing' },
       { text: 'On Temperament & Personality', link: '/en/guide/high/015_xingqing' },
-      { text: 'Blind School: Guest, Host & Work', link: '/en/guide/high/016_mangpai' },
+      { text: 'Auxiliary: Blind School Notes', link: '/en/guide/high/016_mangpai' },
     ],
   },
 ];

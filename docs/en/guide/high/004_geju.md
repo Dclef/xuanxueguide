@@ -8,7 +8,7 @@ order: 4
 The **Structure** (格局, *geju*) serves as the pivot of ZiPing (子平) destiny analysis: anchored on the **Monthly Command** (月令提纲), it organizes the chart's primary tensions into a readable architectural model so we can assess success versus failure, purity versus turbidity, and favorable versus unfavorable forces. This revision corrects OCR typos from the source draft and adds a **selection decision tree**, **mixed-Qi rules**, a **success/rescue & Minister God (*xiangshen*) matrix**, **True vs. False Follow criteria**, and **four verified worked charts**.
 
 ::: tip Reading Connections
-For the historical lineage of the Eighteen Inner/Outer Structures, read [Origins of Chart Structures](/en/guide/begin/009_geju_orgin). Next in sequence are [Selecting the Useful God](/en/guide/high/005_yongshen) and [Blind School: Guest, Host & Work](/en/guide/high/016_mangpai). Open the [Online BaZi Calculator](/en/paiban) to test charts live.
+For the historical lineage of the Eighteen Inner/Outer Structures, read [Origins of Chart Structures](/en/guide/begin/009_geju_orgin). Continue along the ZiPing core track with [Selecting the Useful God](/en/guide/high/005_yongshen) and test charts in the [Online BaZi Calculator](/en/paiban) (optionally consult the auxiliary appendix [Blind School Notes](/en/guide/high/016_mangpai)).
 :::
 
 ## 1. Selection Overview & Decision Flowchart
@@ -264,5 +264,5 @@ Four Pillars: **Bing-Wu (丙午) · Wu-Xu (戊戌) · Yi-Si (乙巳) · Bing-Xu 
 
 ## Further Reading
 
-- **Guide Chapters**: [Origins of Chart Structures](/en/guide/begin/009_geju_orgin) · [Selecting the Useful God](/en/guide/high/005_yongshen) · [Blind School: Guest, Host & Work](/en/guide/high/016_mangpai)
-- **Classical Texts (ZH)**: <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a> · <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a> · <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em> (《盲派命理总编》)</a> · <a href="/docs/盲派口诀技法/" target="_self"><em>Blind School Verses</em> (《盲派口诀技法》)</a>
+- **ZiPing Core Track**: [Origins of Chart Structures](/en/guide/begin/009_geju_orgin) · [Selecting the Useful God](/en/guide/high/005_yongshen) · Auxiliary: [Blind School Notes](/en/guide/high/016_mangpai)
+- **Classical Texts (ZH)**: Core <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a> · <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a> ｜ Auxiliary <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em> (《盲派命理总编》)</a> · <a href="/docs/盲派口诀技法/" target="_self"><em>Blind School Verses</em> (《盲派口诀技法》)</a>

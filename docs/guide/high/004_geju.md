@@ -8,7 +8,7 @@ order: 4
 格局是子平命理的「立极点」：它以 **月令提纲** 为枢纽，把命局的主次矛盾归入可辨识的结构框架，从而进一步判断成败、清浊与喜忌。本篇在原稿基础上校订了多处 OCR 错字，并补充了 **取格决策树**、**杂气取格细则**、**成败救应与相神**、**真假从化辨析** 及四组经核验的实战命造。
 
 ::: tip 阅读衔接
-若想先了解内外十八格与格局理论的演变史，可参看 [格局起源](/guide/begin/009_geju_orgin)；读完本篇后，可接续 [取用神](/guide/high/005_yongshen) 与 [盲派入门：宾主与做功](/guide/high/016_mangpai)，并配合 [在线排盘](/paiban) 对照练习。
+若想先了解内外十八格与格局理论的演变史，可参看 [格局起源](/guide/begin/009_geju_orgin)；读完本篇后，可接续子平主线 [取用神](/guide/high/005_yongshen) 并配合 [在线排盘](/paiban) 对照练习（亦可按需参考辅助篇 [盲派宾主与做功](/guide/high/016_mangpai)）。
 :::
 
 ## 一、取格总览与决策流程
@@ -262,5 +262,5 @@ flowchart TD
 
 ## 延伸阅读
 
-- **站内教程**：[格局起源（含唐至盲派演变图）](/guide/begin/009_geju_orgin) · [取用神](/guide/high/005_yongshen) · [盲派入门：宾主与做功](/guide/high/016_mangpai)
-- **古籍原文**：<a href="/docs/子平真诠/" target="_self">《子平真诠》</a> · <a href="/docs/渊海子平/" target="_self">《渊海子平》</a> · <a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》</a> · <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》</a>
+- **子平主线**：[格局起源（含唐至近现代演变图）](/guide/begin/009_geju_orgin) · [取用神](/guide/high/005_yongshen) · 辅助参考：[盲派宾主与做功](/guide/high/016_mangpai)
+- **古籍原文**：主修 <a href="/docs/子平真诠/" target="_self">《子平真诠》</a> · <a href="/docs/渊海子平/" target="_self">《渊海子平》</a> ｜ 辅助 <a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》</a> · <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》</a>

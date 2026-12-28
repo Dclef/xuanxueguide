@@ -50,14 +50,14 @@ const catOptions = computed<Array<{ key: 'all' | BlindRuleCategory; label: strin
       <div class="bs-title-group">
         <span class="bs-seal">{{ tr('盲诀', '盲派') }}</span>
         <div>
-          <h3 class="bs-title">{{ tr('传统盲派口诀匹配', 'Blind School Verse Matching') }}</h3>
+          <h3 class="bs-title">{{ tr('盲派口诀辅助匹配', 'Blind School Verse Matching (Auxiliary)') }}</h3>
           <p class="bs-sub">
-            {{ summary.dayPillarRelation }} · {{ isEn ? `${summary.hits.length} classical verses matched` : `本盘共命中 ${summary.hits.length} 条公版口诀` }}
+            {{ summary.dayPillarRelation }} · {{ isEn ? `${summary.hits.length} verses matched (auxiliary to ZiPing)` : `命中 ${summary.hits.length} 条口诀（仅作子平法辅助参考）` }}
           </p>
         </div>
       </div>
       <div class="bs-head-links">
-        <a class="pb-doc-link" :href="lp('/guide/high/016_mangpai')">{{ tr('盲派入门指南 →', 'Blind School Guide →') }}</a>
+        <a class="pb-doc-link" :href="lp('/guide/high/016_mangpai')">{{ tr('辅助说明 →', 'Auxiliary Guide →') }}</a>
         <a class="pb-doc-link" href="/docs/盲派口诀技法/" target="_self">{{ tr('口诀原文全卷 ↗', 'Source Verses (ZH) ↗') }}</a>
       </div>
     </header>
