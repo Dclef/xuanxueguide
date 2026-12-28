@@ -58,7 +58,7 @@ const catOptions = computed<Array<{ key: 'all' | BlindRuleCategory; label: strin
       </div>
       <div class="bs-head-links">
         <a class="pb-doc-link" :href="lp('/guide/high/016_mangpai')">{{ tr('盲派入门指南 →', 'Blind School Guide →') }}</a>
-        <a class="pb-doc-link" href="/docs/传统盲派口诀辑录/" target="_self">{{ tr('口诀原文全卷 ↗', 'Source Verses (ZH) ↗') }}</a>
+        <a class="pb-doc-link" href="/docs/盲派口诀技法/" target="_self">{{ tr('口诀原文全卷 ↗', 'Source Verses (ZH) ↗') }}</a>
       </div>
     </header>
 

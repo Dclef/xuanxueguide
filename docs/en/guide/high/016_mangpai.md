@@ -79,9 +79,13 @@ A Blind School maxim warns: **"Blind masters fear Piercing even more than Clashi
 Search and read the organized public-domain Blind School verses in the Classical Texts section:
 
 <div class="xx-card-grid">
-  <a class="xx-link-card" href="/docs/传统盲派口诀辑录/" target="_self">
-    <strong>Collected Traditional Blind School Verses (6 Volumes) →</strong>
-    <span>Guest & Host foundations, Ten Gods & Six Relatives, marriage, punishments/clashes/piercings, luck timing, and Symbolic Stars / Day Pillars</span>
+  <a class="xx-link-card" href="/docs/盲派口诀技法/" target="_self">
+    <strong>Blind School Verse Techniques (9 Volumes, ZH) →</strong>
+    <span>Pure verse edition: Guest & Host, Ten Gods & Lu/Blade, Clashes & Vaults, marriage, and luck timing</span>
+  </a>
+  <a class="xx-link-card" href="/docs/盲派命理总编/" target="_self">
+    <strong>Blind School Destiny Compendium (13 Volumes, ZH) →</strong>
+    <span>Exposition edition: structured theory, six modes of work, imagery layers, timing, and classical cross-references</span>
   </a>
   <a class="xx-link-card" href="/docs/三命通会/" target="_self">
     <strong>Sanming Tonghui (《三命通会》) →</strong>

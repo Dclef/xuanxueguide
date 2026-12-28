@@ -78,9 +78,13 @@ flowchart LR
 你可以在「玄学原文」中检索并精读整理后的传统盲派公版歌诀：
 
 <div class="xx-card-grid">
-  <a class="xx-link-card" href="/docs/传统盲派口诀辑录/" target="_self">
-    <strong>《传统盲派口诀辑录》全六卷 →</strong>
-    <span>总纲宾主、十神六亲、婚姻男女、刑冲穿绝、岁运应期、神煞日柱</span>
+  <a class="xx-link-card" href="/docs/盲派口诀技法/" target="_self">
+    <strong>《盲派口诀技法》全九卷 →</strong>
+    <span>纯口诀部：宾主体用、十神禄刃、刑冲暗合墓库、婚姻与串宫压运</span>
+  </a>
+  <a class="xx-link-card" href="/docs/盲派命理总编/" target="_self">
+    <strong>《盲派命理总编》十三卷 →</strong>
+    <span>讲解部：体系脉络、做功六法、象法四层、应期与经典互参</span>
   </a>
   <a class="xx-link-card" href="/docs/三命通会/" target="_self">
     <strong>《三命通会》 →</strong>

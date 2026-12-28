@@ -170,7 +170,7 @@ onMounted(() => {
       </div>
       <div class="xt-header-links">
         <a class="xt-btn" :href="lp('/paiban')">{{ tr('单人八字排盘 →', 'Single BaZi Chart →') }}</a>
-        <a class="xt-btn" href="/docs/传统盲派口诀辑录/002婚姻与男女命断诀" target="_self">{{ tr('婚姻口诀原文 ↗', 'Marriage Verses (ZH) ↗') }}</a>
+        <a class="xt-btn" href="/docs/盲派口诀技法/004婚姻与男女命传统歌诀" target="_self">{{ tr('婚姻口诀原文 ↗', 'Marriage Verses (ZH) ↗') }}</a>
       </div>
     </header>
 
@@ -410,7 +410,7 @@ onMounted(() => {
       <div class="xt-doc-links">
         <a :href="lp('/guide/high/011_nv')">{{ tr('玄学指南 · 论女命 →', 'Guide · Female Charts →') }}</a>
         <a :href="lp('/guide/high/006_hecong')">{{ tr('玄学指南 · 论刑冲克合害 →', 'Guide · Interactions →') }}</a>
-        <a href="/docs/传统盲派口诀辑录/002婚姻与男女命断诀" target="_self">{{ tr('传统盲派婚姻口诀 ↗', 'Marriage Verses (ZH) ↗') }}</a>
+        <a href="/docs/盲派口诀技法/004婚姻与男女命传统歌诀" target="_self">{{ tr('传统盲派婚姻口诀 ↗', 'Marriage Verses (ZH) ↗') }}</a>
       </div>
     </div>
 

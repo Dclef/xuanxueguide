@@ -131,5 +131,5 @@ title: 指南总览
   <a class="xx-pill-link" href="/chenggu">袁天罡称骨</a>
 </div>
 
-- <a href="/docs/" target="_self"><strong>玄学原文古籍库</strong></a>：收录山、医、命、相、卜、经 165 部典籍（3100+ 篇原文），可对照阅读 <a href="/docs/渊海子平/" target="_self">《渊海子平》</a>、<a href="/docs/子平真诠/" target="_self">《子平真诠》</a>、<a href="/docs/三命通会/" target="_self">《三命通会》</a>。
+- <a href="/docs/" target="_self"><strong>玄学原文古籍库</strong></a>：收录山、医、命、相、卜、经 162 部典籍（3100+ 篇原文），可对照阅读 <a href="/docs/渊海子平/" target="_self">《渊海子平》</a>、<a href="/docs/子平真诠/" target="_self">《子平真诠》</a>、<a href="/docs/三命通会/" target="_self">《三命通会》</a>。
 - 盲派专题资料：新增 <a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》</a>（讲解部，13 卷）与 <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》</a>（纯口诀部，9 卷），可配合 [盲派入门](/guide/high/016_mangpai) 研读。
