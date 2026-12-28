@@ -9,119 +9,255 @@ const props = defineProps<{
 
 const { tr } = useUiLang();
 
-type ViewMode = '2d' | '3d';
-const viewMode = ref<ViewMode>('2d');
+type ViewMode = '3d' | '2d';
+type LayoutPreset = '2b1l' | '3b2l' | '1b1l';
+type RoomKind = 'living' | 'entry' | 'master' | 'study' | 'second' | 'dining' | 'kitchen' | 'bath' | 'storage' | 'balcony';
+
+const viewMode = ref<ViewMode>('3d');
+const layoutPreset = ref<LayoutPreset>('2b1l');
 const doorDir = ref<DirKey>('S');
 const showStars = ref(true);
-const showRooms = ref(true);
-const rotZ = ref(-28);
+const showFurniture = ref(true);
 const selectedKey = ref<DirKey | 'C'>('SE');
 
-interface RoomCell {
+const DOOR_OPTIONS: Array<{ key: DirKey; label: string; deg: string }> = [
+  { key: 'S', label: '正南', deg: '158°–202°' },
+  { key: 'SE', label: '东南', deg: '113°–157°' },
+  { key: 'E', label: '正东', deg: '68°–112°' },
+  { key: 'NE', label: '东北', deg: '23°–67°' },
+  { key: 'N', label: '正北', deg: '338°–22°' },
+  { key: 'NW', label: '西北', deg: '293°–337°' },
+  { key: 'W', label: '正西', deg: '248°–292°' },
+  { key: 'SW', label: '西南', deg: '203°–247°' },
+];
+
+const ROOM_NAME: Record<RoomKind, string> = {
+  living: '客厅明堂',
+  entry: '玄关入户',
+  master: '主卧',
+  study: '书房/办公',
+  second: '次卧',
+  dining: '餐厅',
+  kitchen: '厨房',
+  bath: '卫生间',
+  storage: '储物间',
+  balcony: '阳台绿植',
+};
+
+const ROOM_HOW_TO: Record<RoomKind, string> = {
+  living: '主沙发紧靠实墙（背面有靠），前方留开阔明堂，茶几简洁不挡动线；多引入自然光与喜用色靠垫。',
+  entry: '鞋柜贴边靠墙、高度不超过视线；门口常亮柔和灯，进门直冲客厅/卧室时加半透屏风或一盆宽叶绿植缓冲。',
+  master: '床头务必靠实墙，避开卫生间门、房门直冲与横梁压顶；两侧留对称床头柜，窗帘遮光温和不闷热。',
+  study: '书桌背后靠实墙、面向开阔处，尽量避开背对房门；桌面左侧（青龙位）可放台灯/书架，右侧保持整洁留白。',
+  second: '同理床头靠实墙、避门冲；配色素雅安神，少堆积大型金属器械与过高置物架。',
+  dining: '餐桌宜选圆角或圆桌，位置居中好走动，配柔和暖光吊灯，保持台面清爽勿常堆杂物。',
+  kitchen: '灶台与水槽（火水）勿紧贴正对，保持抽油烟机畅通、台面干燥；传统以凶位压灶更利家运平衡。',
+  bath: '卫生间常关门、常开排气扇除湿，马桶盖随手盖上；可放一盆耐阴绿植或素灰防滑垫保持清爽。',
+  storage: '适合承接八宅不利或流年五黄二黑位：物品归箱贴标签，不堆发霉旧物，少在此处久坐或敲打施工。',
+  balcony: '保持采光通风，晾晒整齐不遮死客厅光线；可摆喜用色系花盆与常青绿植，勿堆满纸箱废品。',
+};
+
+interface CellMeta {
   key: DirKey | 'C';
+  r: number; // 0=南(back-right/top), 1=中, 2=北(front-left/bottom)
+  c: number; // 0=东(back-left/left), 1=中, 2=西(front-right/right)
   dirLabel: string;
   trigram: string;
   element: WuXingCN;
   kua?: KuaDirectionItem;
   star: FlyingStarCell;
+  room: RoomKind;
   zoneTone: 'golden' | 'good' | 'caution' | 'danger' | 'center';
-  roomHint: string;
   isDoor: boolean;
 }
 
-const GRID_KEYS: Array<DirKey | 'C'> = ['SE', 'S', 'SW', 'E', 'C', 'W', 'NE', 'N', 'NW'];
-
-const DOOR_OPTIONS: Array<{ key: DirKey; label: string }> = [
-  { key: 'S', label: '正南' },
-  { key: 'SE', label: '东南' },
-  { key: 'E', label: '正东' },
-  { key: 'NE', label: '东北' },
-  { key: 'N', label: '正北' },
-  { key: 'NW', label: '西北' },
-  { key: 'W', label: '正西' },
-  { key: 'SW', label: '西南' },
+const GRID_POS: Array<{ key: DirKey | 'C'; r: number; c: number }> = [
+  { key: 'SE', r: 0, c: 0 },
+  { key: 'S', r: 0, c: 1 },
+  { key: 'SW', r: 0, c: 2 },
+  { key: 'E', r: 1, c: 0 },
+  { key: 'C', r: 1, c: 1 },
+  { key: 'W', r: 1, c: 2 },
+  { key: 'NE', r: 2, c: 0 },
+  { key: 'N', r: 2, c: 1 },
+  { key: 'NW', r: 2, c: 2 },
 ];
 
 const kuaByDir = computed(() => {
-  const map = new Map<DirKey, KuaDirectionItem>();
-  for (const d of props.summary.directions) map.set(d.dir, d);
-  return map;
+  const m = new Map<DirKey, KuaDirectionItem>();
+  for (const d of props.summary.directions) m.set(d.dir, d);
+  return m;
 });
 
 const starByDir = computed(() => {
-  const map = new Map<DirKey | 'C', FlyingStarCell>();
-  for (const c of props.summary.flyingGrid) map.set(c.dir, c);
+  const m = new Map<DirKey | 'C', FlyingStarCell>();
+  for (const s of props.summary.flyingGrid) m.set(s.dir, s);
+  return m;
+});
+
+// 按「吉位居人（主卧/书房/客厅/餐厅），凶位压厨卫储物」智能排布推荐户型
+const roomAssignment = computed(() => {
+  const map = new Map<DirKey | 'C', RoomKind>();
+  map.set('C', 'living');
+  map.set(doorDir.value, 'entry');
+
+  const remain = props.summary.directions
+    .filter((d) => d.dir !== doorDir.value)
+    .sort((a, b) => {
+      const sa = starByDir.value.get(a.dir)!;
+      const sb = starByDir.value.get(b.dir)!;
+      const aSha = sa.starNum === 5 || sa.starNum === 2 ? 10 : 0;
+      const bSha = sb.starNum === 5 || sb.starNum === 2 ? 10 : 0;
+      const aFav = a.isFavorableMatch ? -1.5 : 0;
+      const bFav = b.isFavorableMatch ? -1.5 : 0;
+      return a.rank + aSha + aFav - (b.rank + bSha + bFav);
+    });
+
+  const presets: Record<LayoutPreset, RoomKind[]> = {
+    '2b1l': ['master', 'study', 'second', 'dining', 'balcony', 'kitchen', 'bath'],
+    '3b2l': ['master', 'second', 'study', 'second', 'dining', 'kitchen', 'bath'],
+    '1b1l': ['master', 'study', 'dining', 'balcony', 'storage', 'kitchen', 'bath'],
+  };
+  const seq = presets[layoutPreset.value];
+  remain.forEach((d, idx) => {
+    map.set(d.dir, seq[idx] || 'storage');
+  });
   return map;
 });
 
-const cells = computed<RoomCell[]>(() =>
-  GRID_KEYS.map((key) => {
+const cells = computed<CellMeta[]>(() =>
+  GRID_POS.map(({ key, r, c }) => {
     const star = starByDir.value.get(key)!;
+    const room = roomAssignment.value.get(key) || 'storage';
     if (key === 'C') {
       return {
-        key: 'C',
-        dirLabel: '中宫',
-        trigram: '中',
-        element: '土',
-        star,
+        key, r, c,
+        dirLabel: '中宫', trigram: '中', element: '土',
+        star, room,
         zoneTone: star.starNum === 5 || star.starNum === 2 ? 'danger' : 'center',
-        roomHint: '客厅明堂',
         isDoor: false,
       };
     }
     const kua = kuaByDir.value.get(key)!;
-    const isHeavySha = star.starNum === 5 || star.starNum === 2;
-    let zoneTone: RoomCell['zoneTone'] = kua.isAuspicious ? 'good' : 'caution';
-    if (kua.isAuspicious && kua.isFavorableMatch && !isHeavySha) zoneTone = 'golden';
-    else if (!kua.isAuspicious && (isHeavySha || kua.star === '绝命')) zoneTone = 'danger';
-    else if (isHeavySha) zoneTone = 'caution';
-
-    let roomHint = '过渡/储物';
-    if (star.starNum === 5 || star.starNum === 2) roomHint = '宜静少动';
-    else if (kua.star === '生气') roomHint = '书房/办公';
-    else if (kua.star === '天医') roomHint = '主卧/休养';
-    else if (kua.star === '延年') roomHint = '餐厅/客厅';
-    else if (kua.star === '伏位') roomHint = '阅读/静坐';
-    else if (star.starNum === 4) roomHint = '文昌书桌';
-    else if (kua.star === '绝命' || kua.star === '五鬼') roomHint = '卫浴/收纳';
+    const isSha = star.starNum === 5 || star.starNum === 2;
+    let zoneTone: CellMeta['zoneTone'] = kua.isAuspicious ? 'good' : 'caution';
+    if (kua.isAuspicious && kua.isFavorableMatch && !isSha) zoneTone = 'golden';
+    else if (!kua.isAuspicious && (isSha || kua.star === '绝命')) zoneTone = 'danger';
+    else if (isSha) zoneTone = 'caution';
 
     return {
-      key,
+      key, r, c,
       dirLabel: kua.dirLabel,
       trigram: kua.trigram,
       element: kua.element,
-      kua,
-      star,
-      zoneTone,
-      roomHint,
+      kua, star, room, zoneTone,
       isDoor: doorDir.value === key,
     };
   }),
 );
 
+// 排序用于 3D 等轴测画家算法（从后向前绘制，永无遮挡错乱）
+const isoCells = computed(() => [...cells.value].sort((a, b) => a.r + a.c - (b.r + b.c) || a.c - b.c));
 const activeCell = computed(() => cells.value.find((c) => c.key === selectedKey.value) || cells.value[0]);
 
-const doorCell = computed(() => cells.value.find((c) => c.key === doorDir.value));
+// 新手「5 大家具具体怎么摆」清单
+const placementGuide = computed(() => {
+  const master = cells.value.find((x) => x.room === 'master');
+  const study = cells.value.find((x) => x.room === 'study');
+  const living = cells.value.find((x) => x.room === 'living');
+  const entry = cells.value.find((x) => x.key === doorDir.value);
+  const sha5 = cells.value.find((x) => x.star.starNum === 5);
+  const sha2 = cells.value.find((x) => x.star.starNum === 2);
+  const favColors = props.summary.favorableEls.length
+    ? ({ 木: '浅绿/原木', 火: '暖白/米橘', 土: '米黄/燕麦', 金: '素白/银灰', 水: '雾蓝/藏青' }[props.summary.favorableEls[0]] || '素雅暖白')
+    : '素雅暖白';
 
-const doorAdvice = computed(() => {
-  const dc = doorCell.value;
-  if (!dc || !dc.kua) return '';
-  const hasHeavySha = dc.star.starNum === 5 || dc.star.starNum === 2;
-  if (dc.kua.isAuspicious && !hasHeavySha) {
-    return `入户门在「${dc.dirLabel}」，属本命「${dc.kua.star}」吉方${dc.kua.isFavorableMatch ? '且契合八字喜用' : ''}——门厅保持明亮通风、鞋柜整齐不堆杂物即可聚气。`;
-  }
-  if (dc.kua.isAuspicious && hasHeavySha) {
-    return `入户门在「${dc.dirLabel}」，本属命卦吉方「${dc.kua.star}」，但${props.summary.flyingYear}年逢「${dc.star.starName}」临门——今年门口宜常清净、垫素灰/浅白门垫，少放响铃与红色杂物。`;
-  }
-  return `入户门在「${dc.dirLabel}」，属本命「${dc.kua.star}」${hasHeavySha ? `且叠流年「${dc.star.starName}」` : ''}——无需焦虑改门，日常做到「门内有玄关缓冲、常亮柔和暖光、常关卫浴门、地面干爽」，主卧与书桌避开该方即可稳妥化解。`;
+  return [
+    {
+      icon: '🛏',
+      title: '床怎么摆（主卧）',
+      where: master ? `优先放 ${master.dirLabel}（${master.kua?.star || '吉方'}）` : '优先选天医/延年位',
+      how: `床头紧靠实墙（首选靠${master?.dirLabel || '实'}面墙），枕头侧留床头柜；床品可带「${favColors}」。`,
+      avoid: '床头勿悬空背窗，勿正对卧室门或卫生间门。',
+    },
+    {
+      icon: '🖥',
+      title: '书桌怎么摆（办公/学习）',
+      where: study ? `优先放 ${study.dirLabel}（${study.kua?.star || '生气'}）` : '优先选生气/四绿文昌',
+      how: '背靠实墙、面向房内开阔处或窗侧（斜看光最护眼），桌面左高（台灯/书立）右低整洁。',
+      avoid: '忌背对房门让人走动（易分心），忌在五黄/二黑角敲打折腾。',
+    },
+    {
+      icon: '🛋',
+      title: '沙发怎么摆（客厅明堂）',
+      where: living ? '居中宫明堂（或延年位）' : '居客厅宽敞主墙',
+      how: '主沙发贴实墙、茶几留足走道，电视墙清爽简洁；抱枕或地毯可呼应八字喜用色系。',
+      avoid: '忌沙发背无靠直冲入户门，忌客厅堆成杂物通道。',
+    },
+    {
+      icon: '🚪',
+      title: '入户门怎么调',
+      where: entry ? `当前设在 ${entry.dirLabel}（${entry.kua?.star} / ${entry.star.starName}）` : '按实际户门',
+      how: entry?.kua?.isAuspicious && entry.star.starNum !== 5 && entry.star.starNum !== 2
+        ? '此门属命卦吉方：保持门厅灯亮、鞋柜整洁、不挡过道即可迎气。'
+        : '无需砸门改向：门内设半高鞋柜/屏风缓冲直冲，常亮暖灯，垫素灰或米白门垫即可化解。',
+      avoid: '门外勿堆快递纸箱与发臭垃圾，鞋柜勿乱塞外露。',
+    },
+    {
+      icon: '🔇',
+      title: `${props.summary.flyingYear} 忌动位怎么压`,
+      where: `五黄在${sha5?.dirLabel} · 二黑在${sha2?.dirLabel}`,
+      how: '「宜静、宜净、宜金属泄土」：摆素白/铜质小托盘或简约金属摆件，保持干爽安静即可。',
+      avoid: '今年尽量别在这两处砸墙装修、放低音炮或大片红黄暖灯。',
+    },
+  ];
 });
 
-const sceneStyle = computed(() => {
-  if (viewMode.value === '2d') return {};
+// ================= 3D 等轴测投影几何（纯 SVG，无 CSS preserve-3d BUG） =================
+const OX = 320;
+const OY = 88;
+const SX = 80;
+const SY = 41;
+const WALL_H = 38;
+const CURB_H = 11;
+const PLINTH_H = 18;
+
+function pt(u: number, v: number, z = 0): [number, number] {
+  return [OX + (u - v) * SX, OY + (u + v) * SY - z];
+}
+
+function ptsStr(list: Array<[number, number]>): string {
+  return list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+}
+
+function floorPoly(r: number, c: number, inset = 0.025): string {
+  return ptsStr([
+    pt(c + inset, r + inset, 0),
+    pt(c + 1 - inset, r + inset, 0),
+    pt(c + 1 - inset, r + 1 - inset, 0),
+    pt(c + inset, r + 1 - inset, 0),
+  ]);
+}
+
+function wallQuad(u1: number, v1: number, u2: number, v2: number, h: number): string {
+  return ptsStr([pt(u1, v1, 0), pt(u2, v2, 0), pt(u2, v2, h), pt(u1, v1, h)]);
+}
+
+function boxPolys(u1: number, v1: number, u2: number, v2: number, z0: number, z1: number) {
   return {
-    transform: `rotateX(55deg) rotateZ(${rotZ.value}deg)`,
+    top: ptsStr([pt(u1, v1, z1), pt(u2, v1, z1), pt(u2, v2, z1), pt(u1, v2, z1)]),
+    left: ptsStr([pt(u1, v2, z0), pt(u2, v2, z0), pt(u2, v2, z1), pt(u1, v2, z1)]),
+    right: ptsStr([pt(u2, v1, z0), pt(u2, v2, z0), pt(u2, v2, z1), pt(u2, v1, z1)]),
   };
-});
+}
+
+function zoneFill(tone: CellMeta['zoneTone']): string {
+  if (tone === 'golden') return 'var(--fsm-z-golden)';
+  if (tone === 'good') return 'var(--fsm-z-good)';
+  if (tone === 'caution') return 'var(--fsm-z-caution)';
+  if (tone === 'danger') return 'var(--fsm-z-danger)';
+  return 'var(--fsm-z-center)';
+}
 
 function elClass(el: WuXingCN): string {
   if (el === '木') return 'wx-wood';
@@ -130,119 +266,374 @@ function elClass(el: WuXingCN): string {
   if (el === '金') return 'wx-metal';
   return 'wx-water';
 }
+
+// 门洞位置计算（按选定的 doorDir 在对应的外墙开真实门洞！）
+const doorOpening = computed(() => {
+  const dc = cells.value.find((x) => x.key === doorDir.value);
+  if (!dc) return null;
+  const { r, c } = dc;
+  // 决定门洞开在哪条外墙
+  if (r === 0) return { edge: 'S' as const, r, c, u1: c + 0.3, v1: 0, u2: c + 0.7, v2: 0 };
+  if (r === 2) return { edge: 'N' as const, r, c, u1: c + 0.3, v1: 3, u2: c + 0.7, v2: 3 };
+  if (c === 0) return { edge: 'E' as const, r, c, u1: 0, v1: r + 0.3, u2: 0, v2: r + 0.7 };
+  return { edge: 'W' as const, r, c, u1: 3, v1: r + 0.3, u2: 3, v2: r + 0.7 };
+});
+
+function doorMidPt(): [number, number] {
+  const o = doorOpening.value;
+  if (!o) return [0, 0];
+  return pt((o.u1 + o.u2) / 2, (o.v1 + o.v2) / 2, 18);
+}
+
+// 2D 蓝图坐标 helper
+const B_SIZE = 390;
+const B_PAD = 36;
+const B_CELL = (B_SIZE - B_PAD * 2) / 3;
+function bx(c: number): number { return B_PAD + c * B_CELL; }
+function by(r: number): number { return B_PAD + r * B_CELL; }
 </script>
 
 <template>
-  <div class="fsm-wrap" :aria-label="tr('房屋方位示意图（静态 2D / 3D）', 'Static 2D/3D house orientation map')">
+  <div class="fsm-wrap" :aria-label="tr('房屋方位示意图（带真实房间与家具）', 'Interactive 2D/3D House Map')">
+    <!-- 顶部工具栏 -->
     <div class="fsm-toolbar">
-      <div class="fsm-seg" role="tablist" :aria-label="tr('示意图视角', 'Map view mode')">
-        <button type="button" class="fsm-seg-btn" :class="{ 'is-active': viewMode === '2d' }" @click="viewMode = '2d'">
-          {{ tr('2D 户型图', '2D Plan') }}
-        </button>
+      <div class="fsm-seg" role="tablist" :aria-label="tr('视图模式', 'View mode')">
         <button type="button" class="fsm-seg-btn" :class="{ 'is-active': viewMode === '3d' }" @click="viewMode = '3d'">
-          {{ tr('3D 沙盘', '3D Model') }}
+          {{ tr('3D 立体屋模', '3D House') }}
+        </button>
+        <button type="button" class="fsm-seg-btn" :class="{ 'is-active': viewMode === '2d' }" @click="viewMode = '2d'">
+          {{ tr('2D 户型蓝图', '2D Plan') }}
         </button>
       </div>
 
       <div class="fsm-controls">
         <label class="fsm-select-lbl">
+          <span>{{ tr('户型', 'Layout') }}</span>
+          <select v-model="layoutPreset">
+            <option value="2b1l">{{ tr('两室一厅（推荐）', '2 Bed 1 Living') }}</option>
+            <option value="3b2l">{{ tr('三室两厅', '3 Bed 2 Living') }}</option>
+            <option value="1b1l">{{ tr('一居室/开间', 'Studio / 1 Bed') }}</option>
+          </select>
+        </label>
+        <label class="fsm-select-lbl">
           <span>{{ tr('入户门', 'Door') }}</span>
           <select v-model="doorDir">
-            <option v-for="opt in DOOR_OPTIONS" :key="opt.key" :value="opt.key">{{ opt.label }}</option>
+            <option v-for="opt in DOOR_OPTIONS" :key="opt.key" :value="opt.key">
+              {{ opt.label }}（{{ opt.deg }}）
+            </option>
           </select>
         </label>
         <button type="button" class="fsm-toggle" :class="{ 'is-on': showStars }" @click="showStars = !showStars">
           {{ tr('飞星', 'Stars') }}
         </button>
-        <button type="button" class="fsm-toggle" :class="{ 'is-on': showRooms }" @click="showRooms = !showRooms">
-          {{ tr('布局', 'Rooms') }}
+        <button type="button" class="fsm-toggle" :class="{ 'is-on': showFurniture }" @click="showFurniture = !showFurniture">
+          {{ tr('家具', 'Furniture') }}
         </button>
-        <template v-if="viewMode === '3d'">
-          <button type="button" class="fsm-rot-btn" :title="tr('向左旋转', 'Rotate left')" @click="rotZ -= 45">⟲</button>
-          <button type="button" class="fsm-rot-btn" :title="tr('复位视角', 'Reset')" @click="rotZ = -28">{{ tr('复位', 'Reset') }}</button>
-          <button type="button" class="fsm-rot-btn" :title="tr('向右旋转', 'Rotate right')" @click="rotZ += 45">⟳</button>
-        </template>
       </div>
     </div>
 
-    <p class="fsm-hint">
-      {{ tr('纯静态绘制（零 WebGL 零加载）· 传统洛书「上南下北、左东右西」· 点击任意宫格查看该方位调候建议', 'Pure static 2D/CSS-3D schematic · South on top, North on bottom · Click any sector for tips') }}
-    </p>
-
-    <div class="fsm-stage" :class="{ 'is-3d': viewMode === '3d' }">
-      <div class="fsm-compass-edge is-top">{{ tr('南 · 离（火）', 'South (S)') }}</div>
-      <div class="fsm-compass-edge is-bottom">{{ tr('北 · 坎（水）', 'North (N)') }}</div>
-      <div class="fsm-compass-edge is-left">{{ tr('东', 'E') }}</div>
-      <div class="fsm-compass-edge is-right">{{ tr('西', 'W') }}</div>
-
-      <div class="fsm-scene" :class="{ 'is-3d': viewMode === '3d' }" :style="sceneStyle">
-        <!-- 3D 底座厚度与半透明 cutaway 低矮外墙 -->
-        <template v-if="viewMode === '3d'">
-          <div class="fsm-plinth is-front"></div>
-          <div class="fsm-plinth is-back"></div>
-          <div class="fsm-plinth is-left"></div>
-          <div class="fsm-plinth is-right"></div>
-          <div class="fsm-wall is-north"></div>
-          <div class="fsm-wall is-south"></div>
-          <div class="fsm-wall is-east"></div>
-          <div class="fsm-wall is-west"></div>
-        </template>
-
-        <div class="fsm-plan">
-          <button
-            v-for="cell in cells"
-            :key="cell.key"
-            type="button"
-            class="fsm-room"
-            :class="[`zone-${cell.zoneTone}`, { 'is-selected': selectedKey === cell.key, 'is-door': cell.isDoor }]"
-            @click="selectedKey = cell.key"
-          >
-            <div class="fsm-room-top">
-              <span class="fsm-room-dir">{{ cell.dirLabel }}</span>
-              <span v-if="cell.isDoor" class="fsm-door-chip">{{ tr('门', 'D') }}</span>
-              <span v-else-if="cell.kua?.isAuspicious && cell.kua?.isFavorableMatch && cell.zoneTone === 'golden'" class="fsm-star-mark" :title="tr('命卦与喜用双合', 'Golden overlap')">★</span>
-            </div>
-
-            <div class="fsm-room-mid">
-              <strong v-if="cell.kua" class="fsm-kua-star">{{ cell.kua.star }}</strong>
-              <strong v-else class="fsm-kua-star">{{ tr('中宫', 'Center') }}</strong>
-              <span v-if="showStars" class="fsm-fly-badge" :class="`fly-${cell.star.tone}`">
-                {{ cell.star.starNum }}{{ cell.star.starName.slice(1, 2) }}
-              </span>
-            </div>
-
-            <div v-if="showRooms" class="fsm-room-hint">{{ cell.roomHint }}</div>
-            <div v-if="viewMode === '3d' && cell.isDoor" class="fsm-door-pillar" aria-hidden="true">{{ tr('入户门', 'Door') }}</div>
-          </button>
-        </div>
-      </div>
+    <!-- 新手 3 步怎么看 -->
+    <div class="fsm-guide-strip">
+      <strong>{{ tr('怎么看 · 3 步上手：', 'How to read: ') }}</strong>
+      <span>{{ tr('① 站客厅正中打开手机指南针，看大门在哪个方位并在上方「入户门」选好', '1. Stand in the center with a compass & pick your door direction') }}</span>
+      <span>{{ tr('② 绿/金色格（吉方）放主卧、书桌、沙发，红/灰格放厨卫或保持安静', '2. Green/Gold = bed, desk, sofa; Red/Gray = bath, storage, quiet') }}</span>
+      <span>{{ tr('③ 点图里任一房间看「怎么摆」', '3. Click any room for placement tips') }}</span>
     </div>
 
+    <!-- ================= 3D 等轴测立体剖面屋模（纯 SVG，零遮挡错位 BUG） ================= -->
+    <div v-if="viewMode === '3d'" class="fsm-svg-stage">
+      <svg class="fsm-iso-svg" viewBox="0 0 640 400" role="img" :aria-label="tr('3D 立体房屋风水示意模型', '3D isometric house Feng Shui diagram')">
+        <!-- 投影阴影 -->
+        <polygon :points="ptsStr([pt(0, 3, -PLINTH_H), pt(3, 3, -PLINTH_H), pt(3, 0, -PLINTH_H), pt(0, 0, -PLINTH_H)])" fill="rgba(40,30,20,0.09)" transform="translate(0, 12)" />
+
+        <!-- 地基台座侧面（左前 + 右前） -->
+        <polygon :points="ptsStr([pt(0, 3, 0), pt(3, 3, 0), pt(3, 3, -PLINTH_H), pt(0, 3, -PLINTH_H)])" class="iso-plinth-left" />
+        <polygon :points="ptsStr([pt(3, 0, 0), pt(3, 3, 0), pt(3, 3, -PLINTH_H), pt(3, 0, -PLINTH_H)])" class="iso-plinth-right" />
+
+        <!-- 后方高外墙（东 u=0 & 南 v=0，置于地板之前以免遮挡室内家具） -->
+        <polygon :points="wallQuad(0, 0, 3, 0, WALL_H)" class="iso-wall-back-r" />
+        <polygon :points="wallQuad(0, 0, 0, 3, WALL_H)" class="iso-wall-back-l" />
+        <!-- 墙顶压边厚度 -->
+        <polygon :points="ptsStr([pt(0, -0.07, WALL_H), pt(3, -0.07, WALL_H), pt(3, 0, WALL_H), pt(0, 0, WALL_H)])" class="iso-wall-cap" />
+        <polygon :points="ptsStr([pt(-0.07, 0, WALL_H), pt(0, 0, WALL_H), pt(0, 3, WALL_H), pt(-0.07, 3, WALL_H)])" class="iso-wall-cap" />
+
+        <!-- 后墙采光窗户 -->
+        <polygon :points="ptsStr([pt(0.35, 0, 14), pt(0.85, 0, 14), pt(0.85, 0, 29), pt(0.35, 0, 29)])" class="iso-win" />
+        <polygon :points="ptsStr([pt(2.15, 0, 14), pt(2.65, 0, 14), pt(2.65, 0, 29), pt(2.15, 0, 29)])" class="iso-win" />
+        <polygon :points="ptsStr([pt(0, 0.35, 14), pt(0, 0.85, 14), pt(0, 0.85, 29), pt(0, 0.35, 29)])" class="iso-win" />
+        <polygon :points="ptsStr([pt(0, 2.15, 14), pt(0, 2.65, 14), pt(0, 2.65, 29), pt(0, 2.15, 29)])" class="iso-win" />
+
+        <!-- 9 宫格地板（含颜色区分与点击高亮） -->
+        <g v-for="cell in isoCells" :key="cell.key" class="iso-room-g" @click="selectedKey = cell.key">
+          <polygon
+            :points="floorPoly(cell.r, cell.c, 0.02)"
+            :fill="zoneFill(cell.zoneTone)"
+            :stroke="selectedKey === cell.key ? 'var(--xx-seal)' : 'var(--fsm-grid-line)'"
+            :stroke-width="selectedKey === cell.key ? 2.6 : 1"
+          />
+          <!-- 房间内轻量化 3D 家具立体示意（按画家顺序） -->
+          <g v-if="showFurniture" pointer-events="none">
+            <!-- 主卧 / 次卧：双人床 + 枕头 + 被褥 -->
+            <template v-if="cell.room === 'master' || cell.room === 'second'">
+              <polygon :points="boxPolys(cell.c + 0.22, cell.r + 0.16, cell.c + 0.78, cell.r + 0.72, 0, 10).left" fill="#cbb9a1" />
+              <polygon :points="boxPolys(cell.c + 0.22, cell.r + 0.16, cell.c + 0.78, cell.r + 0.72, 0, 10).right" fill="#b49e84" />
+              <polygon :points="boxPolys(cell.c + 0.22, cell.r + 0.16, cell.c + 0.78, cell.r + 0.72, 0, 10).top" :fill="cell.room === 'master' ? '#d8c5ae' : '#c8d0c6'" stroke="#96846f" stroke-width="0.6" />
+              <!-- 枕头 -->
+              <polygon :points="boxPolys(cell.c + 0.27, cell.r + 0.2, cell.c + 0.47, cell.r + 0.34, 10, 14).top" fill="#fffaf3" stroke="#b9a993" stroke-width="0.6" />
+              <polygon :points="boxPolys(cell.c + 0.53, cell.r + 0.2, cell.c + 0.73, cell.r + 0.34, 10, 14).top" fill="#fffaf3" stroke="#b9a993" stroke-width="0.6" />
+              <!-- 床头板 -->
+              <polygon :points="wallQuad(cell.c + 0.2, cell.r + 0.15, cell.c + 0.8, cell.r + 0.15, 19)" fill="#7d6048" />
+            </template>
+
+            <!-- 书房/办公：书桌 + 电脑 + 椅子 -->
+            <template v-else-if="cell.room === 'study'">
+              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.18, cell.c + 0.8, cell.r + 0.48, 8, 12).left" fill="#9a7554" />
+              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.18, cell.c + 0.8, cell.r + 0.48, 8, 12).right" fill="#826043" />
+              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.18, cell.c + 0.8, cell.r + 0.48, 8, 12).top" fill="#c7a078" stroke="#7a5b3f" stroke-width="0.6" />
+              <polygon :points="ptsStr([pt(cell.c + 0.38, cell.r + 0.28, 12), pt(cell.c + 0.62, cell.r + 0.28, 12), pt(cell.c + 0.62, cell.r + 0.28, 25), pt(cell.c + 0.38, cell.r + 0.28, 25)])" fill="#454d59" stroke="#2c323b" stroke-width="0.6" />
+              <polygon :points="boxPolys(cell.c + 0.4, cell.r + 0.56, cell.c + 0.6, cell.r + 0.72, 0, 8).top" fill="#6f8472" stroke="#48574a" stroke-width="0.6" />
+            </template>
+
+            <!-- 客厅：L 沙发 + 茶几 + 地毯 -->
+            <template v-else-if="cell.room === 'living'">
+              <polygon :points="ptsStr([pt(cell.c + 0.16, cell.r + 0.18, 0.5), pt(cell.c + 0.84, cell.r + 0.18, 0.5), pt(cell.c + 0.84, cell.r + 0.82, 0.5), pt(cell.c + 0.16, cell.r + 0.82, 0.5)])" fill="rgba(140,110,47,0.12)" stroke="rgba(140,110,47,0.35)" stroke-width="0.7" />
+              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).left" fill="#9c8a75" />
+              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).right" fill="#85735f" />
+              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).top" fill="#baa790" stroke="#7d6c59" stroke-width="0.6" />
+              <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).left" fill="#8b6b4d" />
+              <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).right" fill="#73563c" />
+              <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).top" fill="#b38f6a" stroke="#6d5239" stroke-width="0.6" />
+            </template>
+
+            <!-- 餐厅：餐桌 -->
+            <template v-else-if="cell.room === 'dining'">
+              <polygon :points="boxPolys(cell.c + 0.26, cell.r + 0.28, cell.c + 0.74, cell.r + 0.68, 6, 11).left" fill="#8e6c4c" />
+              <polygon :points="boxPolys(cell.c + 0.26, cell.r + 0.28, cell.c + 0.74, cell.r + 0.68, 6, 11).right" fill="#76573b" />
+              <polygon :points="boxPolys(cell.c + 0.26, cell.r + 0.28, cell.c + 0.74, cell.r + 0.68, 6, 11).top" fill="#c39d75" stroke="#74563a" stroke-width="0.6" />
+            </template>
+
+            <!-- 厨房：灶台橱柜 + 双灶圈 -->
+            <template v-else-if="cell.room === 'kitchen'">
+              <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.16, cell.c + 0.84, cell.r + 0.44, 0, 14).left" fill="#b9b2a8" />
+              <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.16, cell.c + 0.84, cell.r + 0.44, 0, 14).right" fill="#9c958b" />
+              <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.16, cell.c + 0.84, cell.r + 0.44, 0, 14).top" fill="#dfd9cf" stroke="#857f77" stroke-width="0.6" />
+              <ellipse :cx="pt(cell.c + 0.36, cell.r + 0.3, 14.5)[0]" :cy="pt(cell.c + 0.36, cell.r + 0.3, 14.5)[1]" rx="6" ry="3.2" fill="#46423d" />
+              <ellipse :cx="pt(cell.c + 0.6, cell.r + 0.3, 14.5)[0]" :cy="pt(cell.c + 0.6, cell.r + 0.3, 14.5)[1]" rx="6" ry="3.2" fill="#46423d" />
+            </template>
+
+            <!-- 卫生间：洗手台 + 瓷器 -->
+            <template v-else-if="cell.room === 'bath'">
+              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.18, cell.c + 0.56, cell.r + 0.42, 0, 12).top" fill="#f3f6f8" stroke="#9aa8b2" stroke-width="0.7" />
+              <ellipse :cx="pt(cell.c + 0.68, cell.r + 0.56, 8)[0]" :cy="pt(cell.c + 0.68, cell.r + 0.56, 8)[1]" rx="9" ry="5.5" fill="#f7fafc" stroke="#9aa8b2" stroke-width="0.8" />
+            </template>
+
+            <!-- 阳台 / 绿植 -->
+            <template v-else-if="cell.room === 'balcony'">
+              <circle :cx="pt(cell.c + 0.32, cell.r + 0.38, 12)[0]" :cy="pt(cell.c + 0.32, cell.r + 0.38, 12)[1]" r="8" fill="#5e9b6b" stroke="#3c6b46" stroke-width="0.7" />
+              <circle :cx="pt(cell.c + 0.64, cell.r + 0.5, 10)[0]" :cy="pt(cell.c + 0.64, cell.r + 0.5, 10)[1]" r="6.5" fill="#6fb07c" stroke="#3c6b46" stroke-width="0.7" />
+            </template>
+
+            <!-- 玄关：鞋柜 + 脚垫 -->
+            <template v-else-if="cell.room === 'entry'">
+              <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.44, cell.c + 0.36, cell.r + 0.84, 0, 16).left" fill="#9c7a58" />
+              <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.44, cell.c + 0.36, cell.r + 0.84, 0, 16).top" fill="#c3a17d" stroke="#7d6044" stroke-width="0.6" />
+              <polygon :points="ptsStr([pt(cell.c + 0.4, cell.r + 0.4, 0.8), pt(cell.c + 0.72, cell.r + 0.4, 0.8), pt(cell.c + 0.72, cell.r + 0.66, 0.8), pt(cell.c + 0.4, cell.r + 0.66, 0.8)])" fill="#8f3226" opacity="0.58" />
+            </template>
+
+            <!-- 储物间：收纳箱 -->
+            <template v-else>
+              <polygon :points="boxPolys(cell.c + 0.25, cell.r + 0.24, cell.c + 0.55, cell.r + 0.54, 0, 12).left" fill="#b7a48a" />
+              <polygon :points="boxPolys(cell.c + 0.25, cell.r + 0.24, cell.c + 0.55, cell.r + 0.54, 0, 12).top" fill="#d3c3ad" stroke="#8f7e67" stroke-width="0.6" />
+            </template>
+          </g>
+
+          <!-- 内部低矮隔墙（不遮挡文字与家具！） -->
+          <line
+            v-if="cell.c < 2"
+            :x1="pt(cell.c + 1, cell.r + 0.05, 0)[0]" :y1="pt(cell.c + 1, cell.r + 0.05, 0)[1]"
+            :x2="pt(cell.c + 1, cell.r + 0.95, 0)[0]" :y2="pt(cell.c + 1, cell.r + 0.95, 0)[1]"
+            stroke="var(--fsm-inner-wall)" stroke-width="2" stroke-dasharray="14 6" opacity="0.65"
+          />
+
+          <!-- 房间文字标注（清晰居中于该宫地板前方，永不重叠） -->
+          <g pointer-events="none">
+            <text
+              :x="pt(cell.c + 0.5, cell.r + 0.64, 0)[0]"
+              :y="pt(cell.c + 0.5, cell.r + 0.64, 0)[1]"
+              text-anchor="middle"
+              class="iso-lbl-room"
+            >
+              {{ ROOM_NAME[cell.room] }}{{ cell.zoneTone === 'golden' ? ' ★' : '' }}
+            </text>
+            <text
+              :x="pt(cell.c + 0.5, cell.r + 0.84, 0)[0]"
+              :y="pt(cell.c + 0.5, cell.r + 0.84, 0)[1]"
+              text-anchor="middle"
+              class="iso-lbl-sub"
+            >
+              {{ cell.dirLabel }}{{ cell.kua ? `·${cell.kua.star}` : '' }}{{ showStars ? ` · ${cell.star.starNum}${cell.star.starName.slice(1, 2)}` : '' }}
+            </text>
+          </g>
+        </g>
+
+        <!-- 前方剖面低矮外墙（保证内部一览无遗！） -->
+        <polygon :points="wallQuad(0, 3, 3, 3, CURB_H)" class="iso-wall-front" />
+        <polygon :points="wallQuad(3, 0, 3, 3, CURB_H)" class="iso-wall-front-r" />
+
+        <!-- 真实外墙入户门洞（高亮朱砂木门） -->
+        <g v-if="doorOpening" pointer-events="none">
+          <polygon
+            :points="wallQuad(doorOpening.u1, doorOpening.v1, doorOpening.u2, doorOpening.v2, doorOpening.edge === 'S' || doorOpening.edge === 'E' ? 30 : 20)"
+            fill="#8f3226" stroke="#fff7ec" stroke-width="1.2"
+          />
+          <g :transform="`translate(${doorMidPt()[0]}, ${doorMidPt()[1] - (doorOpening.edge === 'S' || doorOpening.edge === 'E' ? 22 : 14)})`">
+            <rect x="-22" y="-10" width="44" height="19" rx="5" fill="#8f3226" stroke="#fff7ec" stroke-width="1" />
+            <text x="0" y="3" text-anchor="middle" fill="#fffaf4" font-size="10.5" font-weight="700">{{ tr('入户门', 'Door') }}</text>
+          </g>
+        </g>
+
+        <!-- 罗盘四极方位（完全在屋模外侧，零重叠） -->
+        <text x="466" y="76" text-anchor="middle" class="iso-compass">{{ tr('南 · 离（火）', 'S') }}</text>
+        <text x="174" y="328" text-anchor="middle" class="iso-compass">{{ tr('北 · 坎（水）', 'N') }}</text>
+        <text x="174" y="76" text-anchor="middle" class="iso-compass">{{ tr('东 · 震（木）', 'E') }}</text>
+        <text x="466" y="328" text-anchor="middle" class="iso-compass">{{ tr('西 · 兑（金）', 'W') }}</text>
+      </svg>
+    </div>
+
+    <!-- ================= 2D 建筑平面蓝图（纯 SVG） ================= -->
+    <div v-else class="fsm-svg-stage">
+      <svg class="fsm-2d-svg" :viewBox="`0 0 ${B_SIZE} ${B_SIZE}`" role="img" :aria-label="tr('2D 户型平面风水蓝图', '2D architectural Feng Shui plan')">
+        <!-- 罗盘四向 -->
+        <text :x="B_SIZE / 2" y="20" text-anchor="middle" class="iso-compass">{{ tr('南 · 离（火）', 'South (S)') }}</text>
+        <text :x="B_SIZE / 2" :y="B_SIZE - 10" text-anchor="middle" class="iso-compass">{{ tr('北 · 坎（水）', 'North (N)') }}</text>
+        <text x="16" :y="B_SIZE / 2" text-anchor="middle" class="iso-compass">{{ tr('东', 'E') }}</text>
+        <text :x="B_SIZE - 16" :y="B_SIZE / 2" text-anchor="middle" class="iso-compass">{{ tr('西', 'W') }}</text>
+
+        <!-- 外承重墙框 -->
+        <rect :x="B_PAD - 4" :y="B_PAD - 4" :width="B_CELL * 3 + 8" :height="B_CELL * 3 + 8" rx="4" fill="none" stroke="var(--xx-border-strong)" stroke-width="6" />
+
+        <g v-for="cell in cells" :key="cell.key" class="iso-room-g" @click="selectedKey = cell.key">
+          <rect
+            :x="bx(cell.c)" :y="by(cell.r)" :width="B_CELL" :height="B_CELL"
+            :fill="zoneFill(cell.zoneTone)"
+            :stroke="selectedKey === cell.key ? 'var(--xx-seal)' : 'var(--fsm-inner-wall)'"
+            :stroke-width="selectedKey === cell.key ? 2.6 : 1.4"
+          />
+
+          <!-- 2D 顶视家具符号 -->
+          <g v-if="showFurniture" pointer-events="none" opacity="0.88">
+            <template v-if="cell.room === 'master' || cell.room === 'second'">
+              <rect :x="bx(cell.c) + 22" :y="by(cell.r) + 22" width="60" height="44" rx="3" fill="#e2d1ba" stroke="#8a7459" stroke-width="1.2" />
+              <rect :x="bx(cell.c) + 26" :y="by(cell.r) + 25" width="22" height="11" rx="2" fill="#fffaf3" stroke="#9e8b73" stroke-width="0.9" />
+              <rect :x="bx(cell.c) + 56" :y="by(cell.r) + 25" width="22" height="11" rx="2" fill="#fffaf3" stroke="#9e8b73" stroke-width="0.9" />
+            </template>
+            <template v-else-if="cell.room === 'study'">
+              <rect :x="bx(cell.c) + 22" :y="by(cell.r) + 22" width="60" height="22" rx="2" fill="#c9a37a" stroke="#7d5d3f" stroke-width="1.2" />
+              <rect :x="bx(cell.c) + 40" :y="by(cell.r) + 26" width="24" height="6" rx="1" fill="#46505c" />
+              <circle :cx="bx(cell.c) + 52" :cy="by(cell.r) + 54" r="7" fill="#6f8572" stroke="#455648" stroke-width="1" />
+            </template>
+            <template v-else-if="cell.room === 'living'">
+              <rect :x="bx(cell.c) + 20" :y="by(cell.r) + 22" width="64" height="16" rx="3" fill="#bfb09c" stroke="#7c6d5a" stroke-width="1.1" />
+              <rect :x="bx(cell.c) + 34" :y="by(cell.r) + 46" width="36" height="16" rx="2" fill="#b7956f" stroke="#75593d" stroke-width="1.1" />
+            </template>
+            <template v-else-if="cell.room === 'dining'">
+              <rect :x="bx(cell.c) + 30" :y="by(cell.r) + 28" width="44" height="30" rx="5" fill="#c8a27b" stroke="#7d5f41" stroke-width="1.2" />
+            </template>
+            <template v-else-if="cell.room === 'kitchen'">
+              <rect :x="bx(cell.c) + 18" :y="by(cell.r) + 22" width="68" height="22" fill="#ded8cf" stroke="#857f76" stroke-width="1.1" />
+              <circle :cx="bx(cell.c) + 38" :cy="by(cell.r) + 33" r="6" fill="#4b4640" />
+              <circle :cx="bx(cell.c) + 64" :cy="by(cell.r) + 33" r="6" fill="#4b4640" />
+            </template>
+            <template v-else-if="cell.room === 'bath'">
+              <rect :x="bx(cell.c) + 18" :y="by(cell.r) + 22" width="34" height="20" rx="2" fill="#f3f7fa" stroke="#96a5b0" stroke-width="1.1" />
+              <ellipse :cx="bx(cell.c) + 74" :cy="by(cell.r) + 38" rx="10" ry="13" fill="#f7fafc" stroke="#96a5b0" stroke-width="1.1" />
+            </template>
+            <template v-else-if="cell.room === 'balcony'">
+              <circle :cx="bx(cell.c) + 34" :cy="by(cell.r) + 38" r="10" fill="#5e9b6b" stroke="#3c6b46" stroke-width="1" />
+              <circle :cx="bx(cell.c) + 68" :cy="by(cell.r) + 38" r="8.5" fill="#70b37e" stroke="#3c6b46" stroke-width="1" />
+            </template>
+            <template v-else-if="cell.room === 'entry'">
+              <rect :x="bx(cell.c) + 34" :y="by(cell.r) + 32" width="36" height="18" rx="2" fill="#8f3226" opacity="0.55" />
+            </template>
+            <template v-else>
+              <rect :x="bx(cell.c) + 28" :y="by(cell.r) + 26" width="24" height="22" fill="#d3c3ad" stroke="#8f7e67" stroke-width="1" />
+              <rect :x="bx(cell.c) + 56" :y="by(cell.r) + 28" width="22" height="20" fill="#c7b59d" stroke="#8f7e67" stroke-width="1" />
+            </template>
+          </g>
+
+          <!-- 顶栏方位与飞星 -->
+          <text :x="bx(cell.c) + 7" :y="by(cell.r) + 15" class="bp-dir">{{ cell.dirLabel }}{{ cell.zoneTone === 'golden' ? ' ★' : '' }}</text>
+          <text v-if="showStars" :x="bx(cell.c) + B_CELL - 7" :y="by(cell.r) + 15" text-anchor="end" class="bp-star" :class="`fly-${cell.star.tone}`">
+            {{ cell.star.starNum }}{{ cell.star.starName.slice(1, 2) }}
+          </text>
+          <!-- 底部房间名与八宅星 -->
+          <text :x="bx(cell.c) + B_CELL / 2" :y="by(cell.r) + B_CELL - 22" text-anchor="middle" class="bp-room">{{ ROOM_NAME[cell.room] }}</text>
+          <text :x="bx(cell.c) + B_CELL / 2" :y="by(cell.r) + B_CELL - 8" text-anchor="middle" class="bp-kua">
+            {{ cell.kua ? `${cell.kua.star}（${cell.trigram}）` : tr('明堂中宫', 'Center') }}
+          </text>
+
+          <!-- 2D 外墙门洞高亮标记 -->
+          <rect
+            v-if="cell.isDoor && cell.r === 0" :x="bx(cell.c) + 34" :y="by(cell.r) - 7" width="38" height="10" rx="2" fill="#8f3226"
+          />
+          <rect
+            v-if="cell.isDoor && cell.r === 2" :x="bx(cell.c) + 34" :y="by(cell.r) + B_CELL - 3" width="38" height="10" rx="2" fill="#8f3226"
+          />
+          <rect
+            v-if="cell.isDoor && cell.c === 0" :x="bx(cell.c) - 7" :y="by(cell.r) + 34" width="10" height="38" rx="2" fill="#8f3226"
+          />
+          <rect
+            v-if="cell.isDoor && cell.c === 2" :x="bx(cell.c) + B_CELL - 3" :y="by(cell.r) + 34" width="10" height="38" rx="2" fill="#8f3226"
+          />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 图例 -->
     <div class="fsm-legend">
       <span class="fsm-leg"><i class="dot-golden"></i>{{ tr('黄金位（吉∩喜用）', 'Golden (Good+Fav)') }}</span>
       <span class="fsm-leg"><i class="dot-good"></i>{{ tr('命卦吉方', 'Auspicious') }}</span>
       <span class="fsm-leg"><i class="dot-caution"></i>{{ tr('平/留意位', 'Caution') }}</span>
-      <span class="fsm-leg"><i class="dot-danger"></i>{{ tr('宜静忌动（绝命/五黄/二黑）', 'Keep Quiet (Sha/5/2)') }}</span>
+      <span class="fsm-leg"><i class="dot-danger"></i>{{ tr('宜静压凶（绝命/五黄/二黑）', 'Quiet / Bath / Storage') }}</span>
+      <span class="fsm-leg"><i class="dot-door"></i>{{ tr('红标 = 入户门', 'Red = Door') }}</span>
     </div>
 
-    <!-- 入户门自查 + 选中宫格详情 -->
-    <div class="fsm-readout">
-      <p class="fsm-door-msg"><strong>{{ tr('入户门自查：', 'Door Check: ') }}</strong>{{ doorAdvice }}</p>
-      <div class="fsm-sel-box">
-        <div class="fsm-sel-head">
-          <strong>
-            {{ activeCell.dirLabel }} · {{ activeCell.trigram }}（<span :class="elClass(activeCell.element)">{{ activeCell.element }}</span>）
-          </strong>
-          <span v-if="activeCell.kua" class="xt-badge" :class="activeCell.kua.isAuspicious ? 'is-good' : 'is-warn'">
-            {{ tr('八宅：', 'Kua: ') }}{{ activeCell.kua.star }}
-          </span>
-          <span class="xt-badge" :class="activeCell.star.tone === 'auspicious' ? 'is-good' : activeCell.star.tone === 'caution' ? 'is-warn' : 'is-gold'">
-            {{ summary.flyingYear }}{{ tr('飞星：', ' Star: ') }}{{ activeCell.star.starName }}
-          </span>
-          <span class="fsm-sel-room">{{ tr('建议：', 'Use: ') }}{{ activeCell.roomHint }}</span>
-        </div>
-        <p v-if="activeCell.kua" class="fsm-sel-desc">{{ activeCell.kua.tip }}</p>
-        <p class="fsm-sel-desc"><strong>{{ tr('流年调和：', 'Annual Tip: ') }}</strong>{{ activeCell.star.meaning }}；{{ activeCell.star.remedy }}</p>
+    <!-- 点击房间即时详解 -->
+    <div class="fsm-sel-box">
+      <div class="fsm-sel-head">
+        <strong>
+          {{ ROOM_NAME[activeCell.room] }}（{{ activeCell.dirLabel }} · {{ activeCell.trigram }}<span :class="elClass(activeCell.element)">{{ activeCell.element }}</span>）
+        </strong>
+        <span v-if="activeCell.kua" class="xt-badge" :class="activeCell.kua.isAuspicious ? 'is-good' : 'is-warn'">
+          {{ tr('八宅：', 'Kua: ') }}{{ activeCell.kua.star }}
+        </span>
+        <span class="xt-badge" :class="activeCell.star.tone === 'auspicious' ? 'is-good' : activeCell.star.tone === 'caution' ? 'is-warn' : 'is-gold'">
+          {{ summary.flyingYear }}{{ tr('飞星：', ' Star: ') }}{{ activeCell.star.starName }}
+        </span>
+      </div>
+      <p class="fsm-sel-desc"><strong>{{ tr('这间怎么摆：', 'How to arrange: ') }}</strong>{{ ROOM_HOW_TO[activeCell.room] }}</p>
+      <p v-if="activeCell.kua" class="fsm-sel-desc"><strong>{{ tr('命卦吉凶：', 'Kua note: ') }}</strong>{{ activeCell.kua.tip }}</p>
+      <p class="fsm-sel-desc"><strong>{{ tr('流年调和：', 'Annual tip: ') }}</strong>{{ activeCell.star.meaning }}；{{ activeCell.star.remedy }}</p>
+    </div>
+
+    <!-- 照做清单：5 大家具具体怎么摆 -->
+    <div class="fsm-howto">
+      <div class="fsm-howto-head">
+        <h4>{{ tr('具体怎么摆 · 照做清单（床 / 书桌 / 沙发 / 门 / 忌动位）', 'Practical Placement Checklist') }}</h4>
+        <span>{{ tr('房子不能换时，优先调这 5 处最管用', 'Ideal layout reference — adjust these 5 spots first') }}</span>
+      </div>
+      <div class="fsm-howto-grid">
+        <article v-for="item in placementGuide" :key="item.title" class="fsm-howto-card">
+          <div class="fsm-howto-top">
+            <span class="fsm-howto-ico">{{ item.icon }}</span>
+            <div>
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.where }}</small>
+            </div>
+          </div>
+          <p class="fsm-howto-p">{{ item.how }}</p>
+          <p class="fsm-howto-avoid"><strong>{{ tr('避忌：', 'Avoid: ') }}</strong>{{ item.avoid }}</p>
+        </article>
       </div>
     </div>
   </div>
@@ -250,8 +641,16 @@ function elClass(el: WuXingCN): string {
 
 <style scoped>
 .fsm-wrap {
+  --fsm-z-golden: color-mix(in srgb, var(--xx-gold) 24%, var(--xx-surface));
+  --fsm-z-good: color-mix(in srgb, var(--xx-auspicious-bg) 125%, var(--xx-surface));
+  --fsm-z-caution: color-mix(in srgb, var(--xx-gold-soft) 95%, var(--xx-surface));
+  --fsm-z-danger: color-mix(in srgb, var(--xx-seal-soft) 135%, var(--xx-surface));
+  --fsm-z-center: var(--xx-surface-soft);
+  --fsm-grid-line: color-mix(in srgb, var(--xx-border-strong) 55%, transparent);
+  --fsm-inner-wall: color-mix(in srgb, var(--xx-border-strong) 78%, transparent);
+
   margin-top: 0.9rem;
-  padding: 0.85rem 0.95rem;
+  padding: 0.9rem 0.98rem;
   border-radius: 0.65rem;
   border: 1px solid var(--xx-border);
   background: var(--sl-color-bg);
@@ -299,24 +698,23 @@ function elClass(el: WuXingCN): string {
 .fsm-select-lbl {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  font-size: 0.75rem;
+  gap: 0.26rem;
+  font-size: 0.74rem;
   color: var(--sl-color-gray-2);
 }
 
 .fsm-select-lbl select {
-  height: 1.78rem;
-  padding: 0 0.42rem;
+  height: 1.8rem;
+  padding: 0 0.38rem;
   border-radius: 0.38rem;
   border: 1px solid var(--xx-border-strong);
   background: var(--xx-surface);
   color: var(--sl-color-white);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
 }
 
-.fsm-toggle,
-.fsm-rot-btn {
-  height: 1.78rem;
+.fsm-toggle {
+  height: 1.8rem;
   padding: 0 0.55rem;
   border-radius: 0.38rem;
   border: 1px solid var(--xx-border);
@@ -325,6 +723,7 @@ function elClass(el: WuXingCN): string {
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .fsm-toggle.is-on {
@@ -333,335 +732,163 @@ function elClass(el: WuXingCN): string {
   color: var(--xx-gold);
 }
 
-.fsm-hint {
-  margin: 0.45rem 0 0;
-  font-size: 0.73rem;
-  color: var(--sl-color-gray-3);
-}
-
-.fsm-stage {
-  position: relative;
+.fsm-guide-strip {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0.6rem;
-  padding: 1.9rem 1.85rem;
-  border-radius: 0.58rem;
-  background: radial-gradient(circle at 50% 45%, var(--xx-surface-soft), transparent 78%);
-  overflow: hidden;
-}
-
-.fsm-stage.is-3d {
-  perspective: 920px;
-  padding: 3.1rem 1.2rem 3.4rem;
-  overflow: visible;
-  min-height: 22rem;
-}
-
-.fsm-compass-edge {
-  position: absolute;
-  font-family: var(--font-serif);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--xx-gold);
-  letter-spacing: 0.08em;
-  pointer-events: none;
-}
-
-.fsm-compass-edge.is-top {
-  top: 0.55rem;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.fsm-compass-edge.is-bottom {
-  bottom: 0.55rem;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.fsm-compass-edge.is-left {
-  left: 0.62rem;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.fsm-compass-edge.is-right {
-  right: 0.62rem;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.fsm-scene {
-  position: relative;
-  width: 100%;
-  max-width: 24.5rem;
-  aspect-ratio: 1 / 1;
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-style: preserve-3d;
-}
-
-.fsm-scene.is-3d {
-  max-width: 18.5rem;
-}
-
-.fsm-plan {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 3px;
-  padding: 4px;
-  border: 3px solid var(--xx-border-strong);
-  border-radius: 0.32rem;
-  background: var(--xx-border-strong);
-  box-sizing: border-box;
-  transform-style: preserve-3d;
-}
-
-.fsm-scene.is-3d .fsm-plan {
-  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.2);
-}
-
-/* 3D 底座厚度（下沉 16px）与低矮切面外墙（立起 26px） */
-.fsm-plinth {
-  position: absolute;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--xx-border-strong) 82%, #3a2e22);
-}
-
-.fsm-plinth.is-front {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 14px;
-  transform-origin: bottom;
-  transform: rotateX(-90deg);
-}
-
-.fsm-plinth.is-back {
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 14px;
-  transform-origin: top;
-  transform: rotateX(90deg);
-}
-
-.fsm-plinth.is-left {
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 14px;
-  transform-origin: left;
-  transform: rotateY(-90deg);
-}
-
-.fsm-plinth.is-right {
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 14px;
-  transform-origin: right;
-  transform: rotateY(90deg);
-}
-
-.fsm-wall {
-  position: absolute;
-  pointer-events: none;
-  background: linear-gradient(to top, color-mix(in srgb, var(--xx-gold) 36%, var(--xx-surface)), color-mix(in srgb, var(--xx-surface) 45%, transparent));
-  border: 1px solid color-mix(in srgb, var(--xx-gold) 45%, var(--xx-border-strong));
-  opacity: 0.72;
-}
-
-.fsm-wall.is-south {
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 24px;
-  transform-origin: top;
-  transform: rotateX(-90deg);
-}
-
-.fsm-wall.is-north {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 24px;
-  transform-origin: bottom;
-  transform: rotateX(90deg);
-}
-
-.fsm-wall.is-east {
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 24px;
-  transform-origin: left;
-  transform: rotateY(90deg);
-}
-
-.fsm-wall.is-west {
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 24px;
-  transform-origin: right;
-  transform: rotateY(-90deg);
-}
-
-.fsm-room {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 0.45rem 0.42rem;
-  border: 1px solid transparent;
-  border-radius: 0.16rem;
-  text-align: left;
-  cursor: pointer;
-  color: var(--sl-color-white);
-  background: var(--xx-surface);
-  transition: filter 0.15s ease, box-shadow 0.15s ease;
-  transform-style: preserve-3d;
-}
-
-.fsm-room:hover {
-  filter: brightness(0.97);
-}
-
-.fsm-room.is-selected {
-  box-shadow: inset 0 0 0 2.5px var(--xx-seal);
-  z-index: 2;
-}
-
-.fsm-room.zone-golden {
-  background: color-mix(in srgb, var(--xx-gold) 22%, var(--xx-surface));
-}
-
-.fsm-room.zone-good {
-  background: color-mix(in srgb, var(--xx-auspicious-bg) 115%, var(--xx-surface));
-}
-
-.fsm-room.zone-caution {
-  background: color-mix(in srgb, var(--xx-gold-soft) 95%, var(--xx-surface));
-}
-
-.fsm-room.zone-danger {
-  background: color-mix(in srgb, var(--xx-seal-soft) 130%, var(--xx-surface));
-}
-
-.fsm-room.zone-center {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin-top: 0.58rem;
+  padding: 0.52rem 0.72rem;
+  border-radius: 0.48rem;
   background: var(--xx-surface-soft);
-}
-
-.fsm-room.is-door {
-  outline: 2px dashed var(--xx-seal);
-  outline-offset: -4px;
-}
-
-.fsm-room-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.2rem;
-  width: 100%;
-}
-
-.fsm-room-dir {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  line-height: 1.5;
   color: var(--sl-color-gray-2);
 }
 
-.fsm-door-chip {
-  display: inline-grid;
-  place-items: center;
-  padding: 0 0.26rem;
-  height: 1.05rem;
-  border-radius: 0.2rem;
-  background: var(--xx-seal);
-  color: #fffaf4;
-  font-size: 0.64rem;
-  font-weight: 700;
-}
-
-.fsm-star-mark {
-  color: var(--xx-gold);
-  font-size: 0.85rem;
-  line-height: 1;
-}
-
-.fsm-room-mid {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.14rem;
-  width: 100%;
-}
-
-.fsm-kua-star {
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  line-height: 1.15;
-  color: var(--sl-color-white);
-}
-
-.fsm-fly-badge {
-  font-size: 0.64rem;
-  font-weight: 700;
-  padding: 0.04rem 0.34rem;
-  border-radius: 999px;
-  background: var(--xx-surface);
-  border: 1px solid var(--xx-border);
-  color: var(--sl-color-gray-2);
-}
-
-.fsm-fly-badge.fly-auspicious {
-  color: var(--xx-auspicious);
-  border-color: color-mix(in srgb, var(--xx-auspicious) 45%, transparent);
-}
-
-.fsm-fly-badge.fly-caution {
+.fsm-guide-strip strong {
   color: var(--xx-seal);
-  border-color: color-mix(in srgb, var(--xx-seal) 45%, transparent);
 }
 
-.fsm-room-hint {
-  font-size: 0.66rem;
-  color: var(--sl-color-gray-2);
-  text-align: center;
+.fsm-svg-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.2rem;
+  border-radius: 0.58rem;
+  background: radial-gradient(circle at 50% 48%, var(--xx-surface-soft), transparent 80%);
+}
+
+.fsm-iso-svg {
   width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 44rem;
+  height: auto;
+  display: block;
 }
 
-.fsm-door-pillar {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) translateZ(26px) rotateX(-55deg);
-  padding: 0.12rem 0.38rem;
-  border-radius: 0.28rem;
-  background: var(--xx-seal);
-  color: #fffaf4;
-  font-size: 0.65rem;
+.fsm-2d-svg {
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+  display: block;
+}
+
+.iso-plinth-left {
+  fill: color-mix(in srgb, var(--xx-border-strong) 82%, #4c3d2d);
+  stroke: var(--xx-border-strong);
+  stroke-width: 0.8;
+}
+
+.iso-plinth-right {
+  fill: color-mix(in srgb, var(--xx-border-strong) 92%, #31261b);
+  stroke: var(--xx-border-strong);
+  stroke-width: 0.8;
+}
+
+.iso-wall-back-r {
+  fill: color-mix(in srgb, var(--xx-surface) 92%, #d8cbb6);
+  stroke: var(--xx-border-strong);
+  stroke-width: 1;
+}
+
+.iso-wall-back-l {
+  fill: color-mix(in srgb, var(--xx-surface) 84%, #c6b69d);
+  stroke: var(--xx-border-strong);
+  stroke-width: 1;
+}
+
+.iso-wall-cap {
+  fill: color-mix(in srgb, var(--xx-border-strong) 78%, #6e5c48);
+}
+
+.iso-win {
+  fill: rgba(154, 200, 224, 0.55);
+  stroke: #6f8899;
+  stroke-width: 1.1;
+}
+
+.iso-wall-front {
+  fill: color-mix(in srgb, var(--xx-gold) 28%, var(--xx-surface));
+  stroke: var(--xx-border-strong);
+  stroke-width: 0.9;
+  opacity: 0.68;
+}
+
+.iso-wall-front-r {
+  fill: color-mix(in srgb, var(--xx-gold) 18%, var(--xx-border-strong));
+  stroke: var(--xx-border-strong);
+  stroke-width: 0.9;
+  opacity: 0.62;
+}
+
+.iso-room-g {
+  cursor: pointer;
+}
+
+.iso-room-g:hover polygon:first-child,
+.iso-room-g:hover rect:first-child {
+  filter: brightness(0.96);
+}
+
+.iso-lbl-room {
+  font-family: var(--font-serif);
+  font-size: 10.5px;
   font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
-  pointer-events: none;
+  fill: var(--sl-color-white);
+}
+
+.iso-lbl-sub {
+  font-size: 8.6px;
+  font-weight: 600;
+  fill: var(--sl-color-gray-2);
+}
+
+.iso-compass {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--xx-gold);
+  letter-spacing: 0.06em;
+}
+
+.bp-dir {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--sl-color-gray-2);
+}
+
+.bp-star {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--sl-color-gray-2);
+}
+
+.bp-star.fly-auspicious {
+  fill: var(--xx-auspicious);
+}
+
+.bp-star.fly-caution {
+  fill: var(--xx-seal);
+}
+
+.bp-room {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  fill: var(--sl-color-white);
+}
+
+.bp-kua {
+  font-size: 9.5px;
+  fill: var(--sl-color-gray-2);
 }
 
 .fsm-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.4rem 0.9rem;
-  margin-top: 0.6rem;
+  gap: 0.38rem 0.85rem;
+  margin-top: 0.55rem;
   font-size: 0.72rem;
   color: var(--sl-color-gray-2);
 }
@@ -669,7 +896,7 @@ function elClass(el: WuXingCN): string {
 .fsm-leg {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.28rem;
 }
 
 .fsm-leg i {
@@ -680,42 +907,16 @@ function elClass(el: WuXingCN): string {
   border: 1px solid var(--xx-border-strong);
 }
 
-.dot-golden {
-  background: color-mix(in srgb, var(--xx-gold) 35%, var(--xx-surface));
-}
-
-.dot-good {
-  background: var(--xx-auspicious-bg);
-}
-
-.dot-caution {
-  background: var(--xx-gold-soft);
-}
-
-.dot-danger {
-  background: var(--xx-seal-soft);
-}
-
-.fsm-readout {
-  margin-top: 0.72rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.fsm-door-msg {
-  margin: 0;
-  padding: 0.56rem 0.72rem;
-  border-radius: 0.48rem;
-  background: var(--xx-surface-soft);
-  font-size: 0.79rem;
-  line-height: 1.56;
-  color: var(--sl-color-gray-1);
-}
+.dot-golden { background: var(--fsm-z-golden); }
+.dot-good { background: var(--fsm-z-good); }
+.dot-caution { background: var(--fsm-z-caution); }
+.dot-danger { background: var(--fsm-z-danger); }
+.dot-door { background: #8f3226; border-color: #8f3226; }
 
 .fsm-sel-box {
-  padding: 0.62rem 0.76rem;
-  border-radius: 0.48rem;
+  margin-top: 0.72rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--xx-border);
   background: var(--xx-surface);
 }
@@ -725,43 +926,97 @@ function elClass(el: WuXingCN): string {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.55rem;
-  font-size: 0.82rem;
-  margin-bottom: 0.25rem;
-}
-
-.fsm-sel-room {
-  font-size: 0.75rem;
-  color: var(--sl-color-gray-2);
-  font-weight: 600;
+  font-size: 0.84rem;
+  margin-bottom: 0.24rem;
 }
 
 .fsm-sel-desc {
   margin: 0.18rem 0 0;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   line-height: 1.56;
   color: var(--sl-color-gray-2);
 }
 
-@media (max-width: 520px) {
-  .fsm-stage {
-    padding: 1.75rem 1.15rem;
+.fsm-howto {
+  margin-top: 0.9rem;
+  padding-top: 0.78rem;
+  border-top: 1px dashed var(--xx-border-strong);
+}
+
+.fsm-howto-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.fsm-howto-head h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  color: var(--sl-color-white);
+}
+
+.fsm-howto-head span {
+  font-size: 0.73rem;
+  color: var(--sl-color-gray-3);
+}
+
+.fsm-howto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.fsm-howto-card {
+  padding: 0.68rem 0.78rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface);
+}
+
+.fsm-howto-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.48rem;
+  margin-bottom: 0.3rem;
+}
+
+.fsm-howto-ico {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.fsm-howto-top strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--sl-color-white);
+}
+
+.fsm-howto-top small {
+  font-size: 0.72rem;
+  color: var(--xx-seal);
+  font-weight: 600;
+}
+
+.fsm-howto-p,
+.fsm-howto-avoid {
+  margin: 0.16rem 0 0;
+  font-size: 0.77rem;
+  line-height: 1.54;
+  color: var(--sl-color-gray-2);
+}
+
+@media (max-width: 560px) {
+  .fsm-wrap {
+    padding: 0.72rem 0.62rem;
   }
 
-  .fsm-stage.is-3d {
-    padding: 2.5rem 0.5rem 2.7rem;
-    min-height: 16.5rem;
-  }
-
-  .fsm-scene.is-3d {
-    max-width: 14.5rem;
-  }
-
-  .fsm-kua-star {
-    font-size: 0.9rem;
-  }
-
-  .fsm-room {
-    padding: 0.32rem 0.26rem;
+  .fsm-guide-strip {
+    flex-direction: column;
+    gap: 0.18rem;
   }
 }
 </style>
