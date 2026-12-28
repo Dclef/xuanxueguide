@@ -972,6 +972,277 @@ export function matchBlindSchool(chart: IFunctionalAstrolabe): BlindSchoolSummar
     });
   }
 
+  // --- 17. 盲派独门精断补充（干禄半禄 / 六合暗伤 / 合解穿 / 七破 / 三类冲 / 婚恋排行） ---
+  // (a) 半个禄（丁未、己丑、癸丑）& 无财以禄当财
+  if (
+    (dP.stemKey === 'dingHeavenly' && branchSet.has('weiEarthly')) ||
+    (dP.stemKey === 'jiHeavenly' && branchSet.has('chouEarthly')) ||
+    (dP.stemKey === 'guiHeavenly' && branchSet.has('chouEarthly'))
+  ) {
+    pushHit({
+      id: 'lu-half',
+      title: '日主带「半个禄」',
+      category: 'pillar',
+      tone: 'auspicious',
+      trigger: `日干${dP.heavenlyStem}见地支${dP.stemKey === 'dingHeavenly' ? '未' : '丑'}`,
+      verse: '丁未己丑与癸丑，半个禄神也有根。',
+      interpretation: '传统盲派以丁见未、己见丑、癸见丑为半禄，较全盘无禄稳实得多，自带退路与帮衬。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+  if (!hasAnyGod(pillars, ['zhengCai', 'pianCai']) && luPillars.length > 0) {
+    const luYear = luPillars.some((p) => p.key === 'year');
+    pushHit({
+      id: 'lu-as-wealth',
+      title: '无财以禄当财',
+      category: 'work',
+      tone: 'neutral',
+      trigger: `四柱藏透均无明财，以${luPillars.map((p) => `${PILLAR_LABEL[p.key]}(${p.earthlyBranch})`).join('、')}禄神作财看`,
+      verse: '八字不见财星现，直把禄神当财看。',
+      interpretation: luYear
+        ? '禄落年柱，偏重异地或远方资源求财；凭自身手艺与位置变现。'
+        : '以自身时间、技能和工位立身生财，护禄不冲穿即能稳赚。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+
+  // (b) 六合三对「暗伤」（寅亥灭丙、辰酉铲乙、巳申两败俱伤）
+  if (branchSet.has('yinEarthly') && branchSet.has('haiEarthly')) {
+    pushHit({
+      id: 'combine-injury-yinhai',
+      title: '寅亥合（暗伤丙火）',
+      category: 'interaction',
+      tone: 'neutral',
+      trigger: '原局同见寅与亥',
+      verse: '寅亥破合好带坏，亥中壬水灭寅丙。',
+      interpretation: '表面相合实则暗熄寅中丙火；若丙火作关键用神或食伤子星，留意后劲损耗。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+  if (branchSet.has('chenEarthly') && branchSet.has('youEarthly')) {
+    pushHit({
+      id: 'combine-injury-chenyou',
+      title: '辰酉合（铲断乙木）',
+      category: 'interaction',
+      tone: 'neutral',
+      trigger: '原局同见辰与酉',
+      verse: '辰酉暗合藏金刃，铲断辰中乙木根。',
+      interpretation: '辰中乙木受酉金暗伤；木作印星、财星或肝胆象时尤需留心。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+  if (branchSet.has('siEarthly') && branchSet.has('shenEarthly')) {
+    pushHit({
+      id: 'combine-injury-sishen',
+      title: '巳申合（两败俱伤）',
+      category: 'interaction',
+      tone: 'neutral',
+      trigger: '原局同见巳与申',
+      verse: '巳申刑合吵不休，火克申金水灭丙。',
+      interpretation: '看似合拢实则互耗，哪一方更旺哪一方胜；若紧邻申亥穿则能绊申解穿。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+
+  // (c) 六合解穿提醒
+  const resolveNotes: string[] = [];
+  if (branchSet.has('shenEarthly') && branchSet.has('haiEarthly') && (branchSet.has('siEarthly') || branchSet.has('ziEarthly'))) {
+    resolveNotes.push(`申亥穿见${branchSet.has('siEarthly') ? '巳申' : '申子'}合解`);
+  }
+  if (branchSet.has('yinEarthly') && branchSet.has('siEarthly') && (branchSet.has('chouEarthly') || branchSet.has('haiEarthly'))) {
+    resolveNotes.push(`寅巳穿见${branchSet.has('chouEarthly') ? '丑巳' : '寅亥'}合解`);
+  }
+  if (branchSet.has('youEarthly') && branchSet.has('xuEarthly') && (branchSet.has('chenEarthly') || branchSet.has('maoEarthly'))) {
+    resolveNotes.push(`酉戌穿见${branchSet.has('chenEarthly') ? '辰酉' : '卯戌'}合解`);
+  }
+  if (resolveNotes.length > 0) {
+    pushHit({
+      id: 'combine-resolves-pierce',
+      title: '原局见「六合解穿」',
+      category: 'interaction',
+      tone: 'auspicious',
+      trigger: resolveNotes.join('；'),
+      verse: '相邻六合能解穿，祸减三分不换象。',
+      interpretation: '穿虽狠烈但有合绊缓冲，杀伤力与男女换相倾向均明显下降（须核是否紧贴）。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+
+  // (d) 盲派七破（突出卯午破、戌巳破等）
+  const sevenBreaks: Array<[EarthlyBranchKey, EarthlyBranchKey, string, string]> = [
+    ['maoEarthly', 'wuEarthly', '卯午破', '卯不生午反破午，防损午火用神或财气'],
+    ['xuEarthly', 'siEarthly', '戌巳破', '暗损巳禄或巳宫，须防突发耗散与波折'],
+    ['wuEarthly', 'youEarthly', '午酉破', '破酉金子星或官星，亦须防细节摩擦'],
+    ['weiEarthly', 'shenEarthly', '未申破', '出行与沟通宜留余地，慎防小损耗'],
+  ];
+  for (const [b1, b2, label, desc] of sevenBreaks) {
+    if (branchSet.has(b1) && branchSet.has(b2)) {
+      pushHit({
+        id: `break-${label}`,
+        title: `原局见${label}`,
+        category: 'interaction',
+        tone: 'neutral',
+        trigger: `四柱地支同见${label.slice(0, 2)}`,
+        verse: '七破暗耗不如冲，细节漏处最费功。',
+        interpretation: desc,
+        docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+        docHref: DOC_CH21,
+      });
+    }
+  }
+
+  // (e) 三类六冲分类 & 六冲主病
+  if (clashes.length > 0) {
+    const clashText = clashes.map((c) => c.targets.join('')).join('、');
+    const isRes = clashes.some((c) => (c.targets.includes('子') && c.targets.includes('午')) || (c.targets.includes('卯') && c.targets.includes('酉')));
+    const isJob = clashes.some((c) => (c.targets.includes('辰') && c.targets.includes('戌')) || (c.targets.includes('丑') && c.targets.includes('未')));
+    const isBoth = clashes.some((c) => (c.targets.includes('寅') && c.targets.includes('申')) || (c.targets.includes('巳') && c.targets.includes('亥')));
+    const clashType = isBoth ? '职业 + 居地双冲' : isJob && isRes ? '地域与职业俱冲' : isJob ? '职业冲（换岗开库）' : '地域冲（搬迁流动）';
+    pushHit({
+      id: 'clash-category',
+      title: `六冲定性：${clashType}`,
+      category: 'pillar',
+      tone: 'neutral',
+      trigger: `原局见 ${clashText}`,
+      verse: '子午卯酉地域冲，辰戌丑未工作动，寅申巳亥两头换。',
+      interpretation: '不同地支冲动的领域不同：子午卯酉多变环境居所，辰戌丑未多变行业岗位，寅申巳亥常居业同变。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+
+  // (f) 戌/卯田土方向铁律
+  const xuIdx = pillars.findIndex((p) => p.branchKey === 'xuEarthly');
+  const maoIdx = pillars.findIndex((p) => p.branchKey === 'maoEarthly');
+  if (xuIdx !== -1 && maoIdx !== -1) {
+    const xuFirst = xuIdx < maoIdx;
+    pushHit({
+      id: 'xumao-direction',
+      title: xuFirst ? '戌在前、卯在后（离祖走他乡）' : '卯在前、戌在后（广置田园）',
+      category: 'pillar',
+      tone: xuFirst ? 'neutral' : 'auspicious',
+      trigger: `${PILLAR_LABEL[pillars[xuIdx].key]}见戌、${PILLAR_LABEL[pillars[maoIdx].key]}见卯`,
+      verse: xuFirst ? '戌在前来卯在后，田土破败走他乡。' : '卯在前来戌在后，广置田园宽敞屋。',
+      interpretation: xuFirst ? '传统指早年难守原地产、多外出闯荡立业。' : '传统利不动产积累与安居置业。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃与穿破墓库》',
+      docHref: DOC_CH21,
+    });
+  }
+
+  // (g) 水中捞月（六自合日柱）
+  const SELF_COMBINE_SPOUSE = new Set(['戊子', '壬午', '己亥', '丁亥', '辛巳', '癸巳']);
+  if (SELF_COMBINE_SPOUSE.has(dP.ganZhi)) {
+    const hasPianMix = female
+      ? hasAnyGod(pillars, ['qiSha']) && hasAnyGod(pillars, ['zhengGuan'])
+      : hasAnyGod(pillars, ['pianCai']) && hasAnyGod(pillars, ['zhengCai']);
+    pushHit({
+      id: 'marriage-self-combine',
+      title: hasPianMix ? '水中捞月象（自合兼偏星）' : '日坐正星自合',
+      category: 'marriage',
+      tone: hasPianMix ? 'caution' : 'neutral',
+      trigger: `日柱${dP.ganZhi}属六组日坐正星自合之一${hasPianMix ? '，且偏正星并现' : ''}`,
+      verse: '日坐正星暗自合，偏星透扰水中月。',
+      interpretation: hasPianMix
+        ? '对感情理想度高、挑剔或易遇拉锯，不宜仓促凑合，须等星宫明朗。'
+        : '日干支自合紧密，重内在契合；只要无偏星冲穿扰局，感情专一稳固。',
+      docTitle: '《盲派口诀技法 · 卷 023 婚姻与合婚》',
+      docHref: DOC_CH23,
+    });
+  }
+
+  // (h) 天干五合夫妻相处（日干合邻干）
+  const STEM_PAIR_DESC: Record<string, string> = {
+    '甲己': '甲己合：传统主夫多迁就妻。',
+    '己甲': '甲己合：传统主夫多迁就妻。',
+    '乙庚': '乙庚合：传统主妻多迁就夫。',
+    '庚乙': '乙庚合：传统主妻多迁就夫。',
+    '丙辛': '丙辛合：双方性刚，易针锋相对互不服软。',
+    '辛丙': '丙辛合：双方性刚，易针锋相对互不服软。',
+    '戊癸': '戊癸合：传统主伴侣年龄差易偏大。',
+    '癸戊': '戊癸合：传统主伴侣年龄差易偏大。',
+  };
+  const adjStems = [mP.heavenlyStem, hP.heavenlyStem];
+  for (const st of adjStems) {
+    const desc = STEM_PAIR_DESC[`${dP.heavenlyStem}${st}`];
+    if (desc) {
+      pushHit({
+        id: `day-stem-combine-${dP.heavenlyStem}${st}`,
+        title: `日干${dP.heavenlyStem}${st}相合`,
+        category: 'marriage',
+        tone: 'neutral',
+        trigger: `日干${dP.heavenlyStem}与紧邻天干${st}构成五合`,
+        verse: '甲己夫让乙庚妻，丙辛顶牛戊癸差岁。',
+        interpretation: desc,
+        docTitle: '《盲派口诀技法 · 卷 023 婚姻与合婚》',
+        docHref: DOC_CH23,
+      });
+      break;
+    }
+  }
+
+  // (i) 日支推排行「长生顺逆四诀」
+  const ORDINAL_MAP: Record<string, string> = {
+    '丙寅': '阳干阳生（丙寅）→ 传统多为老大',
+    '戊寅': '阳干阳生（戊寅）→ 传统多为老大',
+    '壬申': '阳干阳生（壬申）→ 传统多为老大',
+    '丙申': '阳干冲生（丙申）→ 多为老大或折损兄缘',
+    '戊申': '阳干冲生（戊申）→ 多为老大或折损兄缘',
+    '壬寅': '阳干冲生（壬寅）→ 多为老大或折损兄缘',
+    '庚辰': '阳干阴生逆数（庚辰）→ 传统多为老大',
+    '丁酉': '阴干阴生（丁酉）→ 无刑冲多为老大',
+    '己酉': '阴干阴生（己酉）→ 无刑冲多为老大',
+    '癸卯': '阴干阴生（癸卯）→ 无刑冲多为老大',
+    '乙未': '阴干阳生顺数（乙未）→ 传统多为老大',
+    '辛丑': '阴干阳生顺数（辛丑）→ 传统多为老大',
+  };
+  if (ORDINAL_MAP[dP.ganZhi]) {
+    pushHit({
+      id: 'sibling-ordinal-verse',
+      title: '日柱排行诀（长生顺逆）',
+      category: 'tenGod',
+      tone: 'neutral',
+      trigger: `日柱为 ${dP.ganZhi}`,
+      verse: '阳干阳生必为大，阳干阴生须逆数；阴干阴生大定准，阴干阳生顺数出。',
+      interpretation: `${ORDINAL_MAP[dP.ganZhi]}（仅作旧时多子家庭民俗参考）。`,
+      docTitle: '《盲派口诀技法 · 卷 023 婚姻与父母兄弟》',
+      docHref: DOC_CH23,
+    });
+  }
+
+  // (j) 金见水沉 & 天罗地网（合规提示）
+  if (dP.stemElement === '金' && luPillars.length > 0 && sc.water >= 38) {
+    pushHit({
+      id: 'risk-metal-water-sink',
+      title: '金见水沉（合规与情绪警醒）',
+      category: 'health',
+      tone: 'caution',
+      trigger: `金日主有禄刃且水势偏旺（水 ${sc.water} 分）`,
+      verse: '金见水沉须守矩，水旺年月慎风波。',
+      interpretation: '传统提示水旺之年易心绪低沉、遇官非或程序疏漏，大事白纸黑字守规矩。',
+      docTitle: '《盲派口诀技法 · 卷 022 贫命与牢狱四门》',
+      docHref: DOC_CH22,
+    });
+  }
+  if ((branchSet.has('xuEarthly') && branchSet.has('haiEarthly')) || (branchSet.has('chenEarthly') && branchSet.has('siEarthly'))) {
+    pushHit({
+      id: 'risk-tianluo-diwang',
+      title: '天罗地网入局（戌亥 / 辰巳）',
+      category: 'health',
+      tone: 'neutral',
+      trigger: branchSet.has('xuEarthly') && branchSet.has('haiEarthly') ? '地支同见戌与亥（天罗）' : '地支同见辰与巳（地网）',
+      verse: '天罗地网喜透清，最忌刑冲叠败运。',
+      interpretation: '传统象法主易遇规则束缚、合同扯皮或思想困顿；行事守底线、少钻空子即可化解。',
+      docTitle: '《盲派口诀技法 · 卷 022 贫命与牢狱四门》',
+      docHref: DOC_CH22,
+    });
+  }
+
   // 校验一下是否缺显性财官印等提示（不喧宾夺主）
   void hasAnyGod;
 
