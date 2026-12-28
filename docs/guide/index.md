@@ -131,5 +131,5 @@ title: 指南总览
   <a class="xx-pill-link" href="/chenggu">袁天罡称骨</a>
 </div>
 
-- <a href="/docs/" target="_self"><strong>玄学原文古籍库</strong></a>：收录山、医、命、相、卜、经 161 部典籍（3100+ 篇原文），子平主修可对照阅读 <a href="/docs/渊海子平/" target="_self">《渊海子平》</a>、<a href="/docs/子平真诠/" target="_self">《子平真诠》</a>、<a href="/docs/三命通会/" target="_self">《三命通会》</a>。
+- <a href="/docs/" target="_self"><strong>玄学原文古籍库</strong></a>：收录山、医、命、相、卜、经 160 部典籍（3100+ 篇原文），子平主修可对照阅读 <a href="/docs/渊海子平/" target="_self">《渊海子平》</a>、<a href="/docs/子平真诠/" target="_self">《子平真诠》</a>、<a href="/docs/三命通会/" target="_self">《三命通会》</a>。
 - 辅助参考资料：另收 <a href="/docs/盲派命理总编/" target="_self">《盲派命理总编》</a>（讲解部，13 卷）与 <a href="/docs/盲派口诀技法/" target="_self">《盲派口诀技法》</a>（纯口诀部，29 卷），可作为子平法之补充参照。

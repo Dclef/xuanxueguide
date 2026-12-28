@@ -131,5 +131,5 @@ Early drafts of the source manuscript contained a small number of transcription 
   <a class="xx-pill-link" href="/en/chenggu">Bone Weight</a>
 </div>
 
-- <a href="/docs/" target="_self"><strong>Classical Chinese Texts Library (ZH)</strong></a>: 161 classical works (3,100+ source pages). Core ZiPing reading: <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a>, <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a>, and <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> (《三命通会》)</a>.
+- <a href="/docs/" target="_self"><strong>Classical Chinese Texts Library (ZH)</strong></a>: 160 classical works (3,100+ source pages). Core ZiPing reading: <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a>, <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a>, and <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> (《三命通会》)</a>.
 - Auxiliary Blind School references (ZH): <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Destiny Compendium</em> (《盲派命理总编》)</a> (13 volumes, theory &amp; exposition) and <a href="/docs/盲派口诀技法/" target="_self"><em>Blind School Verse Techniques</em> (《盲派口诀技法》)</a> (29 volumes, verses &amp; quick tables).
