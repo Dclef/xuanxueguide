@@ -78,14 +78,22 @@ A Blind School maxim warns: **"Blind masters fear Piercing even more than Clashi
 3. **Locate Punishments, Clashes, Piercings, and Vaults**: Pinpoint Six Clashes, Six Piercings, Three Punishments, Fu Yin, and the Four Tomb Vaults, distinguishing "shattering the Host" from "opening a Wealth/Officer vault."
 4. **Synthesize Timing (*Yingqi*) with Luck Cycles**: A natal combination awaits a clash year; a clash awaits a combination year; a closed vault awaits a clash to open; a Void awaits a filling year. Never judge a year solely from its standalone surface characters apart from the natal chart.
 
-## 4. Further Classical Reading
+## 4. Quick Lookup by Person, Pillar &amp; Wellness (Vols. 025–027, ZH)
+
+After finishing the core ZiPing analysis (Month Command, strength, structure, and climate), consult these auxiliary verse volumes directly:
+
+- **By Personality Archetype**: <a href="/docs/盲派口诀技法/025按人分类直断：十二类人画像与一眼识人诀" target="_self">Vol. 025 — Twelve Archetypes &amp; Instant Character Reading (ZH)</a>
+- **By Year / Month / Day / Hour Pillar**: <a href="/docs/盲派口诀技法/026按年月日时直断：四柱宫位铁口百诀" target="_self">Vol. 026 — Four-Pillar Palace Rhymes (ZH)</a>
+- **By Five-Element Imbalance &amp; Wellness Warnings**: <a href="/docs/盲派口诀技法/027按疾病隐患直断：五脏寒燥与伤痛顺口诀" target="_self">Vol. 027 — Organs, Cold/Dryness &amp; Injury Cautions (ZH)</a>
+
+## 5. Further Classical Reading
 
 Search and read the organized public-domain Blind School verses in the Classical Texts section:
 
 <div class="xx-card-grid">
   <a class="xx-link-card" href="/docs/盲派口诀技法/" target="_self">
-    <strong>Blind School Verse Techniques (20 Volumes, ZH) →</strong>
-    <span>Pure verse edition: Guest & Host, Ten Gods & Lu/Blade, Clashes & Vaults, marriage, and luck timing</span>
+    <strong>Blind School Verse Techniques (28 Volumes, ZH) →</strong>
+    <span>Pure verse edition: archetypes, four pillars, wellness cautions, mindset shifts, Lu/Vaults &amp; classics</span>
   </a>
   <a class="xx-link-card" href="/docs/盲派命理总编/" target="_self">
     <strong>Blind School Destiny Compendium (13 Volumes, ZH) →</strong>
@@ -97,6 +105,6 @@ Search and read the organized public-domain Blind School verses in the Classical
   </a>
   <a class="xx-link-card" href="/en/paiban">
     <strong>Online BaZi Chart →</strong>
-    <span>Automatically match traditional Blind School verses to your chart with classical citations</span>
+    <span>Automatically match archetype, pillar, work-done, and cold/dryness verses to your chart</span>
   </a>
 </div>

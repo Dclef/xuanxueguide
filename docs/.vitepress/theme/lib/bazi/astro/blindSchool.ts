@@ -11,7 +11,7 @@ import {
 import { IFunctionalAstrolabe, IFunctionalPillar } from '../data/types';
 import { fixIndex } from '../utils';
 
-export type BlindRuleCategory = 'work' | 'tenGod' | 'marriage' | 'interaction' | 'shensha';
+export type BlindRuleCategory = 'person' | 'pillar' | 'work' | 'tenGod' | 'marriage' | 'interaction' | 'health' | 'shensha';
 export type BlindRuleTone = 'auspicious' | 'caution' | 'neutral';
 
 export interface BlindSchoolRuleHit {
@@ -45,6 +45,13 @@ const DOC_CH1 = `${DOC_BASE}/002十神、禄刃与六亲断诀`;
 const DOC_CH2 = `${DOC_BASE}/004婚姻与男女命传统歌诀`;
 const DOC_CH3 = `${DOC_BASE}/003刑冲合害、暗合与墓库断诀`;
 const DOC_CH5 = `${DOC_BASE}/005神煞、日柱与六十甲子纳音歌诀`;
+const DOC_CH20 = `${DOC_BASE}/020盲师换维心法与变通断诀`;
+const DOC_CH21 = `${DOC_BASE}/021禄刃四宫、墓库真伪与穿破实断诀`;
+const DOC_CH22 = `${DOC_BASE}/022富贵层次、财官做功与穷通十辨诀`;
+const DOC_CH23 = `${DOC_BASE}/023星宫婚恋、头胎六亲与社交象义诀`;
+const DOC_CH25 = `${DOC_BASE}/025按人分类直断：十二类人画像与一眼识人诀`;
+const DOC_CH26 = `${DOC_BASE}/026按年月日时直断：四柱宫位铁口百诀`;
+const DOC_CH27 = `${DOC_BASE}/027按疾病隐患直断：五脏寒燥与伤痛顺口诀`;
 const GUIDE_MANGPAI = '/guide/high/016_mangpai';
 
 const PILLAR_LABEL: Record<PillarKey, string> = {
@@ -78,10 +85,13 @@ const LU_BRANCH_MAP: Record<HeavenlyStemKey, EarthlyBranchKey> = {
 const KUI_GANG_GZ = new Set(['庚辰', '庚戌', '壬辰', '戊戌']);
 
 const CATEGORY_LABEL: Record<BlindRuleCategory, string> = {
-  work: '格局做功',
+  person: '看人画像',
+  pillar: '年月日时',
+  work: '做功财官',
   tenGod: '十神六亲',
   marriage: '婚姻宫位',
   interaction: '刑冲穿墓',
+  health: '疾病寒燥',
   shensha: '神煞日柱',
 };
 
@@ -236,18 +246,65 @@ export function matchBlindSchool(chart: IFunctionalAstrolabe): BlindSchoolSummar
         docTitle: '《盲派口诀技法 · 总纲与宾主体用口诀》',
         docHref: DOC_CH0,
       });
-    } else if (luKeys.includes('month') || luKeys.includes('hour') || luKeys.includes('day')) {
-      const kind = luKeys.includes('hour') ? '日禄归时' : luKeys.includes('month') ? '月令建禄' : '日主坐禄';
+    } else if (luKeys.includes('year') || luKeys.includes('month') || luKeys.includes('day') || luKeys.includes('hour')) {
+      const isWeak = chart.fiveElements.strength.includes('弱') || chart.fiveElements.samePartyScore < 45;
+      const pk = luKeys.includes('hour') ? 'hour' : luKeys.includes('month') ? 'month' : luKeys.includes('day') ? 'day' : 'year';
+      const luInfo: Record<string, { title: string; verse: string; desc: string }> = {
+        year: isWeak
+          ? {
+              title: '年上背禄（身弱得荫）',
+              verse: '年上背禄分强弱，身弱逢禄得先荫。',
+              desc: '身弱而禄在年支，早年环境多有长辈或原生家庭托举，起步相对平稳。',
+            }
+          : {
+              title: '年上背禄（身强离乡）',
+              verse: '身强背井去外闯，祖屋留着守不住。',
+              desc: '身强禄重在年支，多主早年不愿守旧、离乡白手打拼更能打开局面。',
+            },
+        month: isWeak
+          ? {
+              title: '月令建禄（身弱得助）',
+              verse: '月令建禄看帮拖，身弱同辈把你撑。',
+              desc: '身弱月令坐禄，手足、同学或同僚往往是关键帮手，借势协作事半功倍。',
+            }
+          : {
+              title: '月令建禄（身强防拖）',
+              verse: '月令建禄分强弱，身强兄弟多牵缠。',
+              desc: '身强月令建禄，竞争与分利不少，合伙或借钱宜白纸黑字守边界。',
+            },
+        day: isWeak
+          ? {
+              title: '日坐专禄（根基稳实）',
+              verse: '身弱专禄自身稳，扛压定力比人强。',
+              desc: '日支自带禄根，内心踏实、遇事能扛住不散，最喜再逢财官顺气做功。',
+            }
+          : {
+              title: '日坐专禄（性刚宜柔）',
+              verse: '日坐专禄主独立，惟防夫妻少软言。',
+              desc: '自主强势、不爱听劝，若无食伤财官疏导，相处中多留几分软话更好走。',
+            },
+        hour: isWeak
+          ? {
+              title: '时柱归禄（先苦后甜）',
+              verse: '身弱归禄晚年发，大器晚成福绵延。',
+              desc: '时柱归禄护身，后劲极足，越往中晚年积累越稳、衣食归宿越厚。',
+            }
+          : {
+              title: '时柱归禄（防孤宜泄）',
+              verse: '身强归禄无泄处，晚境宜防太孤偏。',
+              desc: '体神偏旺落时柱，宜靠食伤才华或财官目标往外疏通，别闷头单干。',
+            },
+      };
       pushHit({
-        id: 'lu-good',
-        title: `${kind}无破`,
-        category: 'work',
-        tone: 'auspicious',
-        trigger: `${luLabels}见日主禄神，且原局无冲无穿`,
-        verse: '禄神临日衣食足，归禄时柱晚年丰。',
-        interpretation: '体神根基稳固，自立自强，若再见财官食伤顺行做功，多主衣食丰足。',
-        docTitle: '《盲派口诀技法 · 神煞、日柱与六十甲子纳音歌诀》',
-        docHref: DOC_CH5,
+        id: `lu-${pk}-${isWeak ? 'weak' : 'strong'}`,
+        title: luInfo[pk].title,
+        category: 'pillar',
+        tone: isWeak ? 'auspicious' : 'neutral',
+        trigger: `${luLabels}见日主禄神（${chart.fiveElements.strength}，同党 ${chart.fiveElements.samePartyScore}%），且无冲无穿`,
+        verse: luInfo[pk].verse,
+        interpretation: luInfo[pk].desc,
+        docTitle: '《盲派口诀技法 · 卷 026 四柱宫位 / 卷 021 禄刃四宫》',
+        docHref: DOC_CH26,
       });
     }
   }
@@ -292,14 +349,14 @@ export function matchBlindSchool(chart: IFunctionalAstrolabe): BlindSchoolSummar
   if (hasShiShen && hasPianYin && !hasCai) {
     pushHit({
       id: 'xiao-duoshi',
-      title: '枭神夺食（无财解救）',
-      category: 'tenGod',
+      title: '闷声憋屈型（枭神压食无财救）',
+      category: 'person',
       tone: 'caution',
-      trigger: '原局显见偏印（枭神）与食神，且缺透干/本气财星制枭通关',
-      verse: '最怕枭神来夺食，忽遭困顿少人知。',
-      interpretation: '主思虑偏重或计划易遇突发变数，宜借财星之务实行动破除内耗，重大决策留有备选。',
-      docTitle: '《盲派口诀技法 · 十神、禄刃与六亲断诀》',
-      docHref: DOC_CH1,
+      trigger: '原局显见偏印（枭神）压制食神，且缺透干/本气财星制枭通关',
+      verse: '枭神压食闷葫芦，心里翻江倒海哭。',
+      interpretation: '想得多、咽得多，爱钻牛角尖；靠实在行动（财星）把想法落地才能破开内耗。',
+      docTitle: '《盲派口诀技法 · 卷 025 按人分类直断》',
+      docHref: DOC_CH25,
     });
   } else if (hasShiShen && hasCai) {
     pushHit({
@@ -629,6 +686,291 @@ export function matchBlindSchool(chart: IFunctionalAstrolabe): BlindSchoolSummar
     docTitle: '《盲派口诀技法 · 神煞、日柱与六十甲子纳音歌诀》',
     docHref: DOC_CH5,
   });
+
+  // --- 14. 看人画像（卷 025 · 接地气顺口直断） ---
+  const isWeakDM = chart.fiveElements.strength.includes('弱') || chart.fiveElements.samePartyScore < 45;
+  const caiPillars = [...hasStemGod(pillars, ['zhengCai', 'pianCai']), ...hasMainBranchGod(pillars, ['zhengCai', 'pianCai'])];
+  const uniqueCaiCount = new Set(caiPillars.map((p) => p.key)).size;
+  const yinCount =
+    hasStemGod(pillars, ['zhengYin', 'pianYin']).length + hasMainBranchGod(pillars, ['zhengYin', 'pianYin']).length;
+
+  if (hasSha && !hasShiShen && !hasYin) {
+    pushHit({
+      id: 'person-qisha-raw',
+      title: '暴躁硬刚型（七杀无制无化）',
+      category: 'person',
+      tone: 'caution',
+      trigger: '原局显见七杀，缺食神制杀亦缺印星化杀',
+      verse: '七杀无制性如雷，话不投机便翻脸。',
+      interpretation: '骨头硬、急脾气，遇事爱顶着干。顺毛摸啥都好谈，硬刚最容易翻车吃亏。',
+      docTitle: '《盲派口诀技法 · 卷 025 按人分类直断》',
+      docHref: DOC_CH25,
+    });
+  }
+
+  if (hasShangGuan && !hasYin) {
+    pushHit({
+      id: 'person-shangguan-raw',
+      title: '聪明刺头型（伤官透旺无印）',
+      category: 'person',
+      tone: 'neutral',
+      trigger: '原局显见伤官而少印星收束',
+      verse: '伤官露头嘴像刀，一眼戳穿他人丑。',
+      interpretation: '脑子活、点子快、烦死板规矩；有财引出去就能赚钱，没财没印容易光嘴硬惹是非。',
+      docTitle: '《盲派口诀技法 · 卷 025 按人分类直断》',
+      docHref: DOC_CH25,
+    });
+  }
+
+  if (isWeakDM && uniqueCaiCount >= 2 && biJieCount === 0) {
+    pushHit({
+      id: 'person-wealth-weak',
+      title: '过手财神 / 富屋贫人象',
+      category: 'person',
+      tone: 'caution',
+      trigger: `日主偏弱（同党 ${chart.fiveElements.samePartyScore}%），财星显见 ${uniqueCaiCount} 柱且缺比劫帮身`,
+      verse: '满盘皆财身子薄，经手百万口袋空。',
+      interpretation: '机会看得见、流水也过得大，但身弱难留财、上杠杆易累垮，最宜稳攒底钱少硬扛。',
+      docTitle: '《盲派口诀技法 · 卷 025 按人分类直断》',
+      docHref: DOC_CH25,
+    });
+  }
+
+  if (yinCount >= 3 && !hasCai) {
+    pushHit({
+      id: 'person-yin-heavy',
+      title: '重印依赖象（印旺无财）',
+      category: 'person',
+      tone: 'neutral',
+      trigger: `原局显见印星 ${yinCount} 处且缺明财疏印`,
+      verse: '重重印绶堆满身，道理一堆懒流汗。',
+      interpretation: '重面子、爱找稳妥靠山、想得美但启动慢；多拿现实结果倒逼自己动手才长本事。',
+      docTitle: '《盲派口诀技法 · 卷 025 按人分类直断》',
+      docHref: DOC_CH25,
+    });
+  }
+
+  if (hasStemGod(pillars, ['jieCai', 'pianCai']).length >= 2) {
+    pushHit({
+      id: 'person-jiecai-piancai',
+      title: '人场圆滑型（劫财/偏财高透）',
+      category: 'person',
+      tone: 'neutral',
+      trigger: `天干透出 ${hasStemGod(pillars, ['jieCai', 'pianCai']).length} 处劫财或偏财`,
+      verse: '劫财高透笑脸迎，嘴甜心算账本精。',
+      interpretation: '很会攒局看脸色，机会抓得快；谈合作时先把账目和权责写清楚再喊兄弟。',
+      docTitle: '《盲派口诀技法 · 卷 025 按人分类直断》',
+      docHref: DOC_CH25,
+    });
+  }
+
+  if (uniqueCaiCount === 1 && !hasShangGuan && !hasShiShen && biJieCount <= 1) {
+    pushHit({
+      id: 'person-unique-wealth',
+      title: '独财清纯能聚财',
+      category: 'work',
+      tone: 'auspicious',
+      trigger: '原局显见独一位财星，且少比劫直夺',
+      verse: '独财清纯能聚宝，群财叠见反难收。',
+      interpretation: '财星不杂乱、聚焦主业就能稳稳积累；忌贪多同时铺一堆摊子。',
+      docTitle: '《盲派口诀技法 · 卷 022 富贵层次与财官做功》',
+      docHref: DOC_CH22,
+    });
+  }
+
+  // --- 15. 年月日时四柱与换维法则（卷 020 / 021 / 026） ---
+  const hourOfficerOrSha =
+    hasStemGod([hP], ['zhengGuan', 'qiSha']).length > 0 || hasMainBranchGod([hP], ['zhengGuan', 'qiSha']).length > 0;
+  if (hourOfficerOrSha && hasStemGod([yP, mP], ['zhengGuan', 'qiSha']).length === 0) {
+    pushHit({
+      id: 'pillar-hour-single-officer',
+      title: '时上一位官/杀清纯',
+      category: 'pillar',
+      tone: 'auspicious',
+      trigger: `时柱（${hP.ganZhi}）独显官杀，年月天干无混杂`,
+      verse: '时上一位官或杀，晚发实权稳如礁。',
+      interpretation: '属于后劲发力型，早年蓄势磨性，中后期反易握住实在话语权或专业口碑。',
+      docTitle: '《盲派口诀技法 · 卷 026 四柱宫位铁口百诀》',
+      docHref: DOC_CH26,
+    });
+  }
+
+  const hasSpouseStar = female
+    ? hasAnyGod(pillars, ['zhengGuan', 'qiSha'])
+    : hasAnyGod(pillars, ['zhengCai', 'pianCai']);
+  if (!hasSpouseStar) {
+    pushHit({
+      id: 'pillar-no-spouse-star',
+      title: female ? '原局无显官，转看夫宫' : '原局无显财，转看妻宫',
+      category: 'marriage',
+      tone: 'neutral',
+      trigger: female ? '四柱干支藏干均无官杀' : '四柱干支藏干均无正偏财',
+      verse: '原局无财宫为主，女命无官亦同论。',
+      interpretation: '无星不是没缘分，而是换维改以日支夫妻宫为核心看相处质量，缘分往往更慢热。',
+      docTitle: '《盲派口诀技法 · 卷 023 星宫婚恋与六亲》',
+      docHref: DOC_CH23,
+    });
+  }
+
+  if (hasSha && hasYin && (hasMainBranchGod([dP, hP], ['zhengYin', 'pianYin', 'qiSha']).length > 0 || hasStemGod([hP], ['zhengYin', 'pianYin', 'qiSha']).length > 0)) {
+    pushHit({
+      id: 'work-shayin-hutong',
+      title: '杀印互通入主位',
+      category: 'work',
+      tone: 'auspicious',
+      trigger: '原局七杀与印星并显，且气机落入日时主位',
+      verse: '杀印互通入日时，文武兼修路宽遥。',
+      interpretation: '压力能转化成资历与统筹本事，利于考证深造、管理治理或扛硬活出头。',
+      docTitle: '《盲派口诀技法 · 卷 022 富贵层次与财官做功》',
+      docHref: DOC_CH22,
+    });
+  }
+
+  if (yangRenPillars.length > 0 && qiShaExposed.length > 0 && hasYin) {
+    pushHit({
+      id: 'work-blade-kill-yin',
+      title: '刃杀兼印（盲派与子平辨析）',
+      category: 'work',
+      tone: 'neutral',
+      trigger: '原局同时出现羊刃、透出七杀与印星',
+      verse: '盲师忌印居中隔，子平调候看全局。',
+      interpretation: '部分盲师忌印泄杀再助刃刚，子平则看身强身弱权衡；总要防情绪刚硬、先分清压力源头。',
+      docTitle: '《盲派口诀技法 · 卷 021 禄刃四宫与墓库穿破》',
+      docHref: DOC_CH21,
+    });
+  }
+
+  const branchSet = new Set(pillars.map((p) => p.branchKey));
+  if (branchSet.has('ziEarthly') && branchSet.has('chouEarthly')) {
+    const scores = chart.fiveElements.scores;
+    const isWaterStrong = scores.water >= scores.earth + 8;
+    pushHit({
+      id: 'work-zichou-shift',
+      title: isWaterStrong ? '子丑偏「会水」势' : '子丑偏「合土」势',
+      category: 'work',
+      tone: 'neutral',
+      trigger: `原局见子与丑（水 ${scores.water} 分 / 土 ${scores.earth} 分）`,
+      verse: '子丑休僵叫合土，先看水势厚与薄。',
+      interpretation: isWaterStrong
+        ? '局中水势偏厚，子丑莫死背合土，应顺水势作会水寒湿参考。'
+        : '土气得帮扶，子丑可优先按合土参详，仍须结合月令寒暖定真假。',
+      docTitle: '《盲派口诀技法 · 卷 020 盲师换维心法》',
+      docHref: DOC_CH20,
+    });
+  }
+  if (branchSet.has('wuEarthly') && branchSet.has('weiEarthly')) {
+    const scores = chart.fiveElements.scores;
+    const isFireStrong = scores.fire >= scores.earth + 8;
+    pushHit({
+      id: 'work-wuwei-shift',
+      title: isFireStrong ? '午未偏「会火」势' : '午未偏「合土」势',
+      category: 'work',
+      tone: 'neutral',
+      trigger: `原局见午与未（火 ${scores.fire} 分 / 土 ${scores.earth} 分）`,
+      verse: '午未亦同斯理看，火旺成炎土旺胶。',
+      interpretation: isFireStrong
+        ? '局中火势偏炎，午未易随火化燥，注意调候润局。'
+        : '土重火缓，午未多作合土参看，兼顾燥湿平衡。',
+      docTitle: '《盲派口诀技法 · 卷 020 盲师换维心法》',
+      docHref: DOC_CH20,
+    });
+  }
+
+  const yiMaPillars = pillars.filter((p) => p.shenSha.some((s) => s.key === 'yiMa' || s.name.includes('驿马')));
+  if (yiMaPillars.length > 0 && clashes.some((c) => c.pillars.some((pk) => yiMaPillars.some((yp) => yp.key === pk)))) {
+    pushHit({
+      id: 'pillar-yima-clash',
+      title: '驿马逢冲动迁象',
+      category: 'pillar',
+      tone: 'neutral',
+      trigger: `${yiMaPillars.map((p) => PILLAR_LABEL[p.key]).join('、')}临驿马且原局见冲`,
+      verse: '驿马逢冲跑得急，车马路口慢三分。',
+      interpretation: '主出差、搬迁、外地或跨城发展机会多；出行常备留足余量、切忌疲劳赶路。',
+      docTitle: '《盲派口诀技法 · 卷 027 疾病隐患与伤痛顺口诀》',
+      docHref: DOC_CH27,
+    });
+  }
+
+  // --- 16. 按疾病寒燥隐患直断提示（卷 027 · 民俗参考，绝非诊断） ---
+  const sc = chart.fiveElements.scores;
+  if (sc.fire + sc.earth >= 58 && sc.water <= 12) {
+    pushHit({
+      id: 'health-dry-hot',
+      title: '火炎土燥缺水润',
+      category: 'health',
+      tone: 'caution',
+      trigger: `加权火 ${sc.fire} + 土 ${sc.earth} 偏旺，水仅 ${sc.water} 分`,
+      verse: '火炎土燥熬干血，口干舌燥失眠忙。',
+      interpretation: '传统象法提示易上火、熬夜焦躁或干眼咽痛，平时少辣多喝水、定期体检（非医学诊断）。',
+      docTitle: '《盲派口诀技法 · 卷 027 疾病隐患顺口诀》',
+      docHref: DOC_CH27,
+    });
+  }
+  if (sc.metal + sc.water >= 58 && sc.fire <= 12) {
+    pushHit({
+      id: 'health-cold-wet',
+      title: '金寒水冷缺火温',
+      category: 'health',
+      tone: 'caution',
+      trigger: `加权金 ${sc.metal} + 水 ${sc.water} 偏旺，火仅 ${sc.fire} 分`,
+      verse: '金寒水冷无火照，手脚冰凉气血薄。',
+      interpretation: '传统象法提示畏寒、循环偏慢或易犯鼻炎咳喘，注意保暖防寒与规律运动（非医学诊断）。',
+      docTitle: '《盲派口诀技法 · 卷 027 疾病隐患顺口诀》',
+      docHref: DOC_CH27,
+    });
+  }
+  if (sc.metal >= 36 && sc.wood <= 14) {
+    pushHit({
+      id: 'health-metal-wood',
+      title: '金多伐木（肝胆筋骨提示）',
+      category: 'health',
+      tone: 'caution',
+      trigger: `加权金 ${sc.metal} 分偏旺，木仅 ${sc.wood} 分偏弱`,
+      verse: '金多伐木肝胆伤，筋骨紧绷易抽痛。',
+      interpretation: '传统象法提醒留意肩颈腰背劳损、用眼疲劳与少熬夜喝酒（非医学诊断）。',
+      docTitle: '《盲派口诀技法 · 卷 027 疾病隐患顺口诀》',
+      docHref: DOC_CH27,
+    });
+  }
+  if (sc.wood >= 36 && sc.earth <= 14) {
+    pushHit({
+      id: 'health-wood-earth',
+      title: '木旺克土（脾胃提示）',
+      category: 'health',
+      tone: 'caution',
+      trigger: `加权木 ${sc.wood} 分偏旺，土仅 ${sc.earth} 分偏弱`,
+      verse: '木旺克土胃先哭，胀气反酸吃不香。',
+      interpretation: '传统象法提醒三餐按点、少生冷暴饮暴食，压力大时先护好肠胃（非医学诊断）。',
+      docTitle: '《盲派口诀技法 · 卷 027 疾病隐患顺口诀》',
+      docHref: DOC_CH27,
+    });
+  }
+  if (sc.water >= 40 && sc.earth <= 16) {
+    pushHit({
+      id: 'health-water-earth',
+      title: '水多土荡（湿滞提示）',
+      category: 'health',
+      tone: 'caution',
+      trigger: `加权水 ${sc.water} 分偏旺，土仅 ${sc.earth} 分偏弱`,
+      verse: '水多土荡腹泻频，四肢沉重湿气困。',
+      interpretation: '传统象法提醒少贪冰饮生冷、多出汗活动，身体不适及时就医（非医学诊断）。',
+      docTitle: '《盲派口诀技法 · 卷 027 疾病隐患顺口诀》',
+      docHref: DOC_CH27,
+    });
+  }
+  if (clashes.some((c) => (c.targets.includes('辰') && c.targets.includes('戌')) || (c.targets.includes('丑') && c.targets.includes('未')))) {
+    pushHit({
+      id: 'health-tomb-clash',
+      title: '辰戌 / 丑未冲（脾胃代谢提示）',
+      category: 'health',
+      tone: 'caution',
+      trigger: '原局见四土库对冲',
+      verse: '辰戌乱冲胃翻江，丑戌未刑四肢僵。',
+      interpretation: '传统象法提醒关注肠胃消化、饮食规律与关节养护，真有不适请遵医嘱排查。',
+      docTitle: '《盲派口诀技法 · 卷 027 疾病隐患顺口诀》',
+      docHref: DOC_CH27,
+    });
+  }
 
   // 校验一下是否缺显性财官印等提示（不喧宾夺主）
   void hasAnyGod;

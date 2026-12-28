@@ -36,10 +36,13 @@ const visibleHits = computed(() => {
 
 const catOptions = computed<Array<{ key: 'all' | BlindRuleCategory; label: string }>>(() => [
   { key: 'all', label: tr('全部命中', 'All Matched') },
-  { key: 'work', label: tr('格局做功', 'Work Done') },
+  { key: 'person', label: tr('看人画像', 'Personality') },
+  { key: 'pillar', label: tr('年月日时', '4 Pillars') },
+  { key: 'work', label: tr('做功财官', 'Work & Wealth') },
   { key: 'tenGod', label: tr('十神六亲', 'Ten Gods') },
   { key: 'marriage', label: tr('婚姻宫位', 'Marriage') },
   { key: 'interaction', label: tr('刑冲穿墓', 'Clashes & Tombs') },
+  { key: 'health', label: tr('疾病寒燥', 'Wellness') },
   { key: 'shensha', label: tr('神煞日柱', 'Stars & Day') },
 ]);
 </script>
