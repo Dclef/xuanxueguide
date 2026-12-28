@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useData } from 'vitepress';
 import { computed, ref } from 'vue';
 import type { DirKey, FengShuiSummary, FlyingStarCell, KuaDirectionItem, WuXingCN } from '../lib/bazi/astro/fengShui';
 import { useUiLang } from '../lib/i18n';
@@ -7,6 +8,7 @@ const props = defineProps<{
   summary: FengShuiSummary;
 }>();
 
+const { isDark } = useData();
 const { tr } = useUiLang();
 
 type ViewMode = '3d' | '2d';
@@ -294,7 +296,7 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
 </script>
 
 <template>
-  <div class="fsm-wrap" :aria-label="tr('房屋方位示意图（带真实房间与家具）', 'Interactive 2D/3D House Map')">
+  <div class="fsm-wrap" :class="{ 'is-dark': isDark }" :aria-label="tr('房屋方位示意图（带真实房间与家具）', 'Interactive 2D/3D House Map')">
     <!-- 顶部工具栏 -->
     <div class="fsm-toolbar">
       <div class="fsm-seg" role="tablist" :aria-label="tr('视图模式', 'View mode')">
@@ -660,14 +662,14 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
   background: var(--sl-color-bg);
 }
 
-:global(.dark) .fsm-wrap {
+.fsm-wrap.is-dark {
   --fsm-z-golden: #463a21;
   --fsm-z-good: #21382e;
   --fsm-z-caution: #322f28;
   --fsm-z-danger: #472925;
   --fsm-z-center: #2a2722;
-  --fsm-pill-bg: rgba(28, 25, 22, 0.9);
-  --fsm-pill-border: rgba(200, 175, 130, 0.32);
+  --fsm-pill-bg: rgba(28, 25, 22, 0.92);
+  --fsm-pill-border: rgba(200, 175, 130, 0.36);
   --fsm-grid-line: rgba(190, 168, 132, 0.32);
   --fsm-inner-wall: rgba(190, 168, 132, 0.52);
 }
