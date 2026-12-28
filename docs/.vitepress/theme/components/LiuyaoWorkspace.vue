@@ -7,6 +7,7 @@ import {
   type LiuYaoChart,
   type YaoValue,
 } from '../lib/liuyao';
+import { analyzeLiuYaoClassics, type ClassicTone } from '../lib/liuyaoClassics';
 import { fmtBranch, fmtEl, fmtGz, fmtLiuQin, fmtSixGod, fmtYaoPos, useUiLang } from '../lib/i18n';
 
 type CastMode = 'coin' | 'manual' | 'time';
@@ -83,6 +84,12 @@ function elClass(el: string): string {
   return 'wx-water';
 }
 
+function toneClass(t: ClassicTone): string {
+  if (t === 'auspicious') return 'is-good';
+  if (t === 'caution') return 'is-warn';
+  return 'is-gold';
+}
+
 function tossOnce() {
   if (tossedValues.value.length >= 6) {
     tossedValues.value = [];
@@ -129,6 +136,7 @@ const displayLines = computed(() => {
 });
 
 const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_MAP['世应']);
+const classicInfo = computed(() => (chart.value ? analyzeLiuYaoClassics(chart.value, yongShenTopic.value) : null));
 </script>
 
 <template>
@@ -336,19 +344,116 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
         </div>
       </div>
 
-      <!-- 卦辞与渐进展开读盘提示 -->
-      <div class="ly-guaci-block">
-        <span class="ly-guaci-lbl">{{ tr(`《周易》${chart.mainHex.fullName}卦辞`, `I Ching Judgment (ZH) · ${chart.mainHex.fullName}`) }}</span>
-        <p class="ly-guaci-text">{{ chart.mainHex.guaCi }}</p>
+      <!-- 古籍卦辞 · 大象 · 焦点爻辞 -->
+      <div v-if="classicInfo" class="ly-guaci-block">
+        <div class="ly-guaci-head">
+          <span class="ly-guaci-lbl">{{ tr(`《周易》${chart.mainHex.fullName} · 卦辞与大象`, `I Ching (ZH) · ${chart.mainHex.fullName}`) }}</span>
+          <a v-if="classicInfo.mainClassic" class="ly-doc-link" :href="classicInfo.mainClassic.docPath" target="_self">{{ tr('精读本卦原文 ↗', 'Read Hexagram ↗') }}</a>
+        </div>
+        <p v-if="classicInfo.mainClassic" class="ly-guaci-text">{{ classicInfo.mainClassic.guaCi }}</p>
+        <p v-if="classicInfo.mainClassic?.daXiang" class="ly-daxiang"><strong>{{ tr('《大象》：', 'Image (ZH): ') }}</strong>{{ classicInfo.mainClassic.daXiang }}</p>
+        <p class="ly-plain-note"><strong>{{ tr('白话释义：', 'Note (ZH): ') }}</strong>{{ chart.mainHex.guaCi }}</p>
+
+        <div v-if="chart.changedHex && classicInfo.changedClassic" class="ly-changed-ci">
+          <div class="ly-guaci-head">
+            <span class="ly-guaci-lbl">{{ tr(`之卦（变卦）：${chart.changedHex.fullName}`, `Changed Hexagram (ZH): ${chart.changedHex.fullName}`) }}</span>
+            <a class="ly-doc-link" :href="classicInfo.changedClassic.docPath" target="_self">{{ tr('精读变卦原文 ↗', 'Read Changed ↗') }}</a>
+          </div>
+          <p class="ly-guaci-sub">{{ classicInfo.changedClassic.guaCi }}</p>
+          <p v-if="classicInfo.changedClassic.daXiang" class="ly-guaci-sub"><strong>{{ tr('《大象》：', 'Image: ') }}</strong>{{ classicInfo.changedClassic.daXiang }}</p>
+        </div>
+
+        <details v-if="classicInfo.mainClassic?.tuanCi" class="ly-inner-fold">
+          <summary>{{ tr('展开《彖传》原文', 'Show Tuan Commentary (ZH)') }}</summary>
+          <p class="ly-guaci-sub">{{ classicInfo.mainClassic.tuanCi }}</p>
+        </details>
       </div>
 
-      <details class="xt-disclosure">
-        <summary>{{ tr(`取用参考与断卦提要（${yongShenTopic}）`, `Focus Spirit & Reading Notes (${activeTopicInfo.labelEn})`) }}</summary>
+      <!-- 取辞法则与核心爻辞 -->
+      <div v-if="classicInfo" class="ly-rule-box">
+        <div class="ly-rule-head">
+          <span class="xt-badge is-gold">{{ classicInfo.castingRuleTitle }}</span>
+          <span class="ly-rule-src">{{ tr('依《易学启蒙》与《黄金策》参读', 'Classical casting rule (ZH)') }}</span>
+        </div>
+        <p class="ly-quote">「{{ classicInfo.castingRuleQuote }}」</p>
+        <p class="ly-plain-note">{{ classicInfo.castingRuleNote }}</p>
+        <div v-if="classicInfo.focusLineYaoCi" class="ly-focus-yao">
+          <span class="ly-guaci-lbl">{{ tr(`重点参读 · ${classicInfo.focusLineLabel}`, `Key Line (ZH) · ${classicInfo.focusLineLabel}`) }}</span>
+          <p class="ly-guaci-text">{{ classicInfo.focusLineYaoCi }}</p>
+          <p v-if="classicInfo.focusLineXiaoXiang" class="ly-guaci-sub"><strong>{{ tr('《小象》：', 'Small Image: ') }}</strong>{{ classicInfo.focusLineXiaoXiang }}</p>
+        </div>
+      </div>
+
+      <!-- 取用参考与世应详批（默认展开，直给解释） -->
+      <details v-if="classicInfo" class="xt-disclosure" open>
+        <summary>{{ tr(`取用参考与断卦提要（${yongShenTopic} · ${classicInfo.focusReport.targetName}）`, `Focus Spirit & Reading Notes (${activeTopicInfo.labelEn})`) }}</summary>
         <div class="xt-disclosure-body">
           <p class="ly-topic-tip"><strong>{{ tr(`取用（${activeTopicInfo.god}）：`, `Focus (${activeTopicInfo.godEn}): `) }}</strong>{{ tr(activeTopicInfo.tip, activeTopicInfo.tipEn) }}</p>
+          <p class="ly-topic-tip"><strong>{{ tr('落位诊断：', 'Placement (ZH): ') }}</strong>{{ classicInfo.focusReport.foundSummary }}</p>
+          <p v-if="classicInfo.focusReport.shiYingSummary" class="ly-topic-tip"><strong>{{ tr('世应互动：', 'Shi–Ying (ZH): ') }}</strong>{{ classicInfo.focusReport.shiYingSummary }}</p>
+          <p class="ly-topic-tip ly-muted-line">{{ classicInfo.focusReport.monthAdvice }}</p>
+          <div class="ly-cite-card ly-topic-cite">
+            <div class="ly-cite-top">
+              <strong>{{ classicInfo.focusReport.topicQuote.title }}</strong>
+              <a class="ly-doc-link" :href="classicInfo.focusReport.topicQuote.docHref" target="_self">{{ classicInfo.focusReport.topicQuote.source }} ↗</a>
+            </div>
+            <p class="ly-quote">「{{ classicInfo.focusReport.topicQuote.quote }}」</p>
+            <p class="ly-plain-note">{{ classicInfo.focusReport.topicQuote.note }}</p>
+          </div>
           <ul class="ly-tip-list">
             <li v-for="(tip, idx) in chart.summaryTips" :key="idx">{{ tip }}</li>
           </ul>
+        </div>
+      </details>
+
+      <!-- 动爻动化详批 -->
+      <details v-if="classicInfo && classicInfo.movingDetails.length > 0" class="xt-disclosure" open>
+        <summary>{{ tr(`动爻变化详批（共 ${classicInfo.movingDetails.length} 爻 · 回头生克 / 进退神 / 爻辞）`, `Moving Line Details (${classicInfo.movingDetails.length})`) }}</summary>
+        <div class="xt-disclosure-body ly-card-stack">
+          <article v-for="md in classicInfo.movingDetails" :key="md.positionLabel" class="ly-cite-card">
+            <div class="ly-cite-top">
+              <strong>{{ md.positionLabel }} · {{ md.fromDesc }} → {{ md.toDesc }}</strong>
+              <div class="ly-tags-inner">
+                <span class="xt-badge" :class="toneClass(md.tone)">{{ md.relationTag }}</span>
+                <span v-for="et in md.extraTags" :key="et" class="xt-badge is-warn">{{ et }}</span>
+              </div>
+            </div>
+            <p v-if="md.yaoCi" class="ly-guaci-sub"><strong>{{ tr('《周易》爻辞：', 'Line Text: ') }}</strong>{{ md.yaoCi }}</p>
+            <p v-if="md.xiaoXiang" class="ly-guaci-sub"><strong>{{ tr('《小象》：', 'Small Image: ') }}</strong>{{ md.xiaoXiang }}</p>
+            <p class="ly-plain-note">{{ md.annotation }}</p>
+          </article>
+        </div>
+      </details>
+
+      <!-- 古籍命中断语（《黄金策》《增删卜易》《卜筮正宗》） -->
+      <details v-if="classicInfo && classicInfo.citations.length > 0" class="xt-disclosure" open>
+        <summary>{{ tr(`本卦命中古籍断语与白话注释（${classicInfo.citations.length} 条）`, `Matched Classical Citations & Notes (${classicInfo.citations.length})`) }}</summary>
+        <div class="xt-disclosure-body ly-card-stack">
+          <article v-for="c in classicInfo.citations" :key="c.id" class="ly-cite-card">
+            <div class="ly-cite-top">
+              <div class="ly-tags-inner">
+                <span class="xt-badge" :class="toneClass(c.tone)">{{ c.title }}</span>
+              </div>
+              <a class="ly-doc-link" :href="c.docHref" target="_self">{{ c.source }} ↗</a>
+            </div>
+            <p class="ly-quote">「{{ c.quote }}」</p>
+            <p class="ly-plain-note">{{ c.note }}</p>
+          </article>
+        </div>
+      </details>
+
+      <!-- 飞神与伏神详批 -->
+      <details v-if="classicInfo && classicInfo.flyingHidden.length > 0" class="xt-disclosure">
+        <summary>{{ tr(`缺亲伏神与飞神生克（共 ${classicInfo.flyingHidden.length} 处 · 《增删卜易》）`, `Hidden & Flying Spirits (${classicInfo.flyingHidden.length})`) }}</summary>
+        <div class="xt-disclosure-body ly-card-stack">
+          <article v-for="fh in classicInfo.flyingHidden" :key="fh.positionLabel + fh.fuDesc" class="ly-cite-card">
+            <div class="ly-cite-top">
+              <strong>{{ fh.positionLabel }} · 伏 {{ fh.fuDesc }} / 飞 {{ fh.feiDesc }}</strong>
+              <span class="xt-badge" :class="toneClass(fh.tone)">{{ fh.relationTag }}</span>
+            </div>
+            <p class="ly-plain-note">{{ fh.annotation }}</p>
+          </article>
+          <a class="ly-doc-link" href="/docs/增删卜易/004卷之二" target="_self">{{ tr('精读《增删卜易·飞伏神章》原文 ↗', 'Read Zengshan Buyi Vol. 2 ↗') }}</a>
         </div>
       </details>
     </section>
@@ -679,6 +784,105 @@ const activeTopicInfo = computed(() => TOPIC_MAP[yongShenTopic.value] || TOPIC_M
   font-weight: 700;
   color: var(--xx-seal);
   margin-bottom: 0.2rem;
+}
+
+.ly-guaci-head,
+.ly-rule-head,
+.ly-cite-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.7rem;
+  margin-bottom: 0.25rem;
+}
+
+.ly-doc-link {
+  font-size: 0.75rem;
+  color: var(--xx-seal);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ly-doc-link:hover {
+  text-decoration: underline;
+}
+
+.ly-daxiang,
+.ly-guaci-sub,
+.ly-plain-note {
+  margin: 0.28rem 0 0;
+  font-size: 0.81rem;
+  line-height: 1.62;
+  color: var(--sl-color-gray-2);
+}
+
+.ly-changed-ci {
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--xx-border);
+}
+
+.ly-inner-fold {
+  margin-top: 0.55rem;
+  font-size: 0.79rem;
+  color: var(--sl-color-gray-2);
+}
+
+.ly-inner-fold summary {
+  cursor: pointer;
+  color: var(--xx-seal);
+  font-weight: 600;
+}
+
+.ly-rule-box {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--xx-border);
+  background: var(--sl-color-bg);
+}
+
+.ly-rule-src {
+  font-size: 0.73rem;
+  color: var(--sl-color-gray-3);
+}
+
+.ly-quote {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  line-height: 1.62;
+  color: var(--sl-color-white);
+}
+
+.ly-focus-yao {
+  margin-top: 0.6rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--xx-border);
+}
+
+.ly-card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+}
+
+.ly-cite-card {
+  padding: 0.65rem 0.78rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--xx-border);
+  background: var(--sl-color-bg);
+}
+
+.ly-topic-cite {
+  margin: 0.5rem 0 0.6rem;
+}
+
+.ly-muted-line {
+  color: var(--sl-color-gray-3);
+  font-size: 0.78rem;
 }
 
 .ly-guaci-text {

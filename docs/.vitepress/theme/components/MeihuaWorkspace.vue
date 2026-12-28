@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   castMeiHuaByNumbers,
   castMeiHuaByText,
@@ -7,6 +7,7 @@ import {
   type MeiHuaResult,
   type TiYongRelation,
 } from '../lib/meihua';
+import { analyzeMeiHuaClassics } from '../lib/meihuaClassics';
 import { fmtEl, fmtTrigram, useUiLang } from '../lib/i18n';
 
 type CastMode = 'time' | 'number' | 'text';
@@ -19,6 +20,7 @@ const num3 = ref<number | undefined>(undefined);
 const textInput = ref('');
 const errorMsg = ref('');
 const result = ref<MeiHuaResult | null>(null);
+const classicInfo = computed(() => (result.value ? analyzeMeiHuaClassics(result.value) : null));
 
 function stageLabel(s: string): string {
   if (!isEn.value) return s;
@@ -161,7 +163,7 @@ function toneBadge(t: TiYongRelation['tone']): string {
       <p class="mh-basis">{{ result.basisDetail }}</p>
 
       <div class="mh-three-grid">
-        <article v-for="st in stagesOf(result)" :key="st.stage" class="mh-stage-card">
+        <article v-for="(st, idx) in stagesOf(result)" :key="st.stage" class="mh-stage-card">
           <div class="mh-stage-top">
             <span class="mh-stage-lbl">{{ stageLabel(st.stage) }}</span>
             <span class="xt-badge" :class="toneBadge(st.tone)">{{ relLabel(st.relation) }} · {{ st.verdict }}</span>
@@ -187,13 +189,94 @@ function toneBadge(t: TiYongRelation['tone']): string {
           </div>
 
           <p class="mh-stage-note">{{ st.note }}</p>
-          <p class="mh-gua-ci">{{ tr('卦辞：', 'Judgment (ZH): ') }}{{ st.hex.guaCi }}</p>
+          <div class="mh-gua-box">
+            <div class="mh-gua-head">
+              <span>{{ tr('《周易》卦辞', 'I Ching (ZH)') }}</span>
+              <a
+                v-if="classicInfo && [classicInfo.mainClassic, classicInfo.mutualClassic, classicInfo.changedClassic][idx]"
+                class="mh-doc-link"
+                :href="[classicInfo.mainClassic, classicInfo.mutualClassic, classicInfo.changedClassic][idx]!.docPath"
+                target="_self"
+              >{{ tr('原文 ↗', 'Source ↗') }}</a>
+            </div>
+            <p class="mh-gua-ci">{{ (classicInfo && [classicInfo.mainClassic, classicInfo.mutualClassic, classicInfo.changedClassic][idx]?.guaCi) || st.hex.guaCi }}</p>
+            <p
+              v-if="classicInfo && [classicInfo.mainClassic, classicInfo.mutualClassic, classicInfo.changedClassic][idx]?.daXiang"
+              class="mh-daxiang"
+            ><strong>{{ tr('《大象》：', 'Image: ') }}</strong>{{ [classicInfo.mainClassic, classicInfo.mutualClassic, classicInfo.changedClassic][idx]!.daXiang }}</p>
+            <p class="mh-plain">{{ tr('白话：', 'Note: ') }}{{ st.hex.guaCi }}</p>
+          </div>
         </article>
       </div>
 
       <div class="mh-overall">
         <strong>{{ tr('体用总评：', 'Summary (ZH): ') }}</strong>{{ result.overallNote }}
       </div>
+
+      <!-- 动爻爻辞与四时卦气旺衰 -->
+      <div v-if="classicInfo" class="mh-classic-block">
+        <div class="mh-classic-grid">
+          <article class="mh-info-card">
+            <div class="mh-info-head">
+              <span class="xt-badge is-warn">{{ tr(`本卦第 ${result.movingYao} 爻动 · 《周易》爻辞`, `Moving Line ${result.movingYao} (ZH)`) }}</span>
+              <a v-if="classicInfo.mainClassic" class="mh-doc-link" :href="classicInfo.mainClassic.docPath" target="_self">{{ tr('精读本卦 ↗', 'Read Hexagram ↗') }}</a>
+            </div>
+            <p class="mh-yao-ci">{{ classicInfo.movingYaoCi }}</p>
+            <p v-if="classicInfo.movingXiaoXiang" class="mh-daxiang"><strong>{{ tr('《小象》：', 'Small Image: ') }}</strong>{{ classicInfo.movingXiaoXiang }}</p>
+          </article>
+
+          <article class="mh-info-card">
+            <div class="mh-info-head">
+              <span class="xt-badge" :class="classicInfo.tiStrong ? 'is-good' : 'is-gold'">
+                {{ tr(`四时卦气（${classicInfo.monthBranch}月）`, `Seasonal State (${classicInfo.monthBranch} month)`) }}
+              </span>
+              <span class="mh-season-tags">
+                {{ tr(`体${result.main.ti.name}：${classicInfo.tiState}`, `Ti: ${classicInfo.tiState}`) }} · {{ tr(`用${result.main.yong.name}：${classicInfo.yongState}`, `Yong: ${classicInfo.yongState}`) }}
+              </span>
+            </div>
+            <p class="mh-plain-lg">{{ classicInfo.seasonNote }}</p>
+            <p class="mh-plain-lg"><strong>{{ tr('《体用总诀》取象：', 'Classic Imagery (ZH): ') }}</strong>{{ classicInfo.interactionClassicNote }}</p>
+          </article>
+        </div>
+      </div>
+
+      <!-- 八卦万物类象（聚焦体卦 / 用卦） -->
+      <details v-if="classicInfo" class="xt-disclosure" open>
+        <summary>{{ tr(`八卦万物类象（体卦「${classicInfo.tiImagery.name}」 · 用卦「${classicInfo.yongImagery.name}」）`, `Trigram Imagery (Ti: ${classicInfo.tiImagery.name} / Yong: ${classicInfo.yongImagery.name})`) }}</summary>
+        <div class="xt-disclosure-body mh-img-grid">
+          <article v-for="(item, k) in [{ role: tr('体卦（己身/主）', 'Ti (Self)'), data: classicInfo.tiImagery }, { role: tr('用卦（事体/客）', 'Yong (Matter)'), data: classicInfo.yongImagery }]" :key="k" class="mh-img-card">
+            <div class="mh-info-head">
+              <strong>{{ item.data.name }}（{{ item.data.nature }} · {{ item.data.element }}）</strong>
+              <span class="xt-badge is-gold">{{ item.role }}</span>
+            </div>
+            <dl class="mh-dl">
+              <dt>{{ tr('天时', 'Sky') }}</dt><dd>{{ item.data.weather }}</dd>
+              <dt>{{ tr('地理', 'Place') }}</dt><dd>{{ item.data.place }}</dd>
+              <dt>{{ tr('人物', 'People') }}</dt><dd>{{ item.data.people }}</dd>
+              <dt>{{ tr('人事', 'Affairs') }}</dt><dd>{{ item.data.affairs }}</dd>
+              <dt>{{ tr('身体', 'Body') }}</dt><dd>{{ item.data.body }}</dd>
+              <dt>{{ tr('时序', 'Time') }}</dt><dd>{{ item.data.time }}</dd>
+              <dt>{{ tr('动物', 'Animals') }}</dt><dd>{{ item.data.animals }}</dd>
+              <dt>{{ tr('静物', 'Objects') }}</dt><dd>{{ item.data.objects }}</dd>
+            </dl>
+          </article>
+        </div>
+      </details>
+
+      <!-- 《梅花易数》古籍原典注释 -->
+      <details v-if="classicInfo" class="xt-disclosure" open>
+        <summary>{{ tr('《梅花易数》原典要诀与注释', 'MeiHua Classic Quotes & Commentary (ZH)') }}</summary>
+        <div class="xt-disclosure-body mh-quote-stack">
+          <article v-for="q in classicInfo.quotes" :key="q.id" class="mh-info-card">
+            <div class="mh-info-head">
+              <strong>{{ q.title }}</strong>
+              <a class="mh-doc-link" :href="q.docHref" target="_self">{{ q.source }} ↗</a>
+            </div>
+            <p class="mh-quote">「{{ q.quote }}」</p>
+            <p class="mh-plain-lg">{{ q.note }}</p>
+          </article>
+        </div>
+      </details>
     </section>
 
     <section v-else class="xt-card xt-empty-stage" :aria-label="tr('等待起卦', 'Awaiting cast')">
@@ -357,13 +440,116 @@ function toneBadge(t: TiYongRelation['tone']): string {
   color: var(--sl-color-gray-1);
 }
 
-.mh-gua-ci {
+.mh-gua-box {
   margin: auto 0 0;
-  padding-top: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--xx-border);
+}
+
+.mh-gua-head,
+.mh-info-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.6rem;
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-3);
+  margin-bottom: 0.2rem;
+}
+
+.mh-doc-link {
+  font-size: 0.74rem;
+  color: var(--xx-seal);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mh-doc-link:hover {
+  text-decoration: underline;
+}
+
+.mh-gua-ci {
+  margin: 0;
   font-family: var(--font-serif);
-  font-size: 0.77rem;
-  line-height: 1.55;
+  font-size: 0.8rem;
+  line-height: 1.56;
+  color: var(--sl-color-white);
+}
+
+.mh-daxiang,
+.mh-plain {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.52;
   color: var(--sl-color-gray-2);
+}
+
+.mh-classic-block {
+  margin-top: 0.8rem;
+}
+
+.mh-classic-grid,
+.mh-img-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.mh-quote-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+}
+
+.mh-info-card,
+.mh-img-card {
+  padding: 0.72rem 0.84rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--xx-border);
+  background: var(--sl-color-bg);
+}
+
+.mh-yao-ci,
+.mh-quote {
+  margin: 0.22rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  line-height: 1.62;
+  color: var(--sl-color-white);
+}
+
+.mh-season-tags {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+}
+
+.mh-plain-lg {
+  margin: 0.28rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--sl-color-gray-2);
+}
+
+.mh-dl {
+  margin: 0.35rem 0 0;
+  display: grid;
+  grid-template-columns: 2.8rem minmax(0, 1fr);
+  gap: 0.22rem 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.mh-dl dt {
+  color: var(--xx-gold);
+  font-weight: 700;
+}
+
+.mh-dl dd {
+  margin: 0;
+  color: var(--sl-color-gray-1);
 }
 
 .mh-overall {
@@ -376,7 +562,9 @@ function toneBadge(t: TiYongRelation['tone']): string {
 }
 
 @media (max-width: 860px) {
-  .mh-three-grid {
+  .mh-three-grid,
+  .mh-classic-grid,
+  .mh-img-grid {
     grid-template-columns: 1fr;
   }
 
