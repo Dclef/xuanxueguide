@@ -454,31 +454,33 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
             :x2="pt(cell.c + 1, cell.r + 0.95, 0)[0]" :y2="pt(cell.c + 1, cell.r + 0.95, 0)[1]"
             stroke="var(--fsm-inner-wall)" stroke-width="2" stroke-dasharray="14 6" opacity="0.65"
           />
-
-          <!-- 房间文字标注（清晰居中于该宫地板前方，永不重叠） -->
-          <g pointer-events="none">
-            <text
-              :x="pt(cell.c + 0.5, cell.r + 0.64, 0)[0]"
-              :y="pt(cell.c + 0.5, cell.r + 0.64, 0)[1]"
-              text-anchor="middle"
-              class="iso-lbl-room"
-            >
-              {{ ROOM_NAME[cell.room] }}{{ cell.zoneTone === 'golden' ? ' ★' : '' }}
-            </text>
-            <text
-              :x="pt(cell.c + 0.5, cell.r + 0.84, 0)[0]"
-              :y="pt(cell.c + 0.5, cell.r + 0.84, 0)[1]"
-              text-anchor="middle"
-              class="iso-lbl-sub"
-            >
-              {{ cell.dirLabel }}{{ cell.kua ? `·${cell.kua.star}` : '' }}{{ showStars ? ` · ${cell.star.starNum}${cell.star.starName.slice(1, 2)}` : '' }}
-            </text>
-          </g>
         </g>
 
         <!-- 前方剖面低矮外墙（保证内部一览无遗！） -->
         <polygon :points="wallQuad(0, 3, 3, 3, CURB_H)" class="iso-wall-front" />
         <polygon :points="wallQuad(3, 0, 3, 3, CURB_H)" class="iso-wall-front-r" />
+
+        <!-- 房间标签独立顶层绘制（带半透明胶囊底板，永不被家具或墙边遮挡） -->
+        <g pointer-events="none">
+          <g
+            v-for="cell in isoCells"
+            :key="`lbl-${cell.key}`"
+            :transform="`translate(${pt(cell.c + 0.5, cell.r + 0.84, 0)[0].toFixed(1)}, ${pt(cell.c + 0.5, cell.r + 0.84, 0)[1].toFixed(1)})`"
+          >
+            <rect
+              x="-38" y="-12" width="76" height="23" rx="5"
+              class="iso-pill-bg"
+              :stroke="selectedKey === cell.key ? 'var(--xx-seal)' : 'var(--fsm-pill-border)'"
+              :stroke-width="selectedKey === cell.key ? 1.4 : 0.8"
+            />
+            <text x="0" y="-1.5" text-anchor="middle" class="iso-lbl-room">
+              {{ ROOM_NAME[cell.room] }}{{ cell.zoneTone === 'golden' ? ' ★' : '' }}
+            </text>
+            <text x="0" y="8.5" text-anchor="middle" class="iso-lbl-sub">
+              {{ cell.dirLabel }}{{ cell.kua ? `·${cell.kua.star}` : '' }}{{ showStars ? `·${cell.star.starNum}${cell.star.starName.slice(1, 2)}` : '' }}
+            </text>
+          </g>
+        </g>
 
         <!-- 真实外墙入户门洞（高亮朱砂木门） -->
         <g v-if="doorOpening" pointer-events="none">
@@ -641,19 +643,33 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
 
 <style scoped>
 .fsm-wrap {
-  --fsm-z-golden: color-mix(in srgb, var(--xx-gold) 24%, var(--xx-surface));
-  --fsm-z-good: color-mix(in srgb, var(--xx-auspicious-bg) 125%, var(--xx-surface));
-  --fsm-z-caution: color-mix(in srgb, var(--xx-gold-soft) 95%, var(--xx-surface));
-  --fsm-z-danger: color-mix(in srgb, var(--xx-seal-soft) 135%, var(--xx-surface));
-  --fsm-z-center: var(--xx-surface-soft);
-  --fsm-grid-line: color-mix(in srgb, var(--xx-border-strong) 55%, transparent);
-  --fsm-inner-wall: color-mix(in srgb, var(--xx-border-strong) 78%, transparent);
+  --fsm-z-golden: #efe2be;
+  --fsm-z-good: #dcebe3;
+  --fsm-z-caution: #f2ecde;
+  --fsm-z-danger: #f3ded9;
+  --fsm-z-center: #f7f3ea;
+  --fsm-pill-bg: rgba(255, 251, 245, 0.9);
+  --fsm-pill-border: rgba(120, 96, 68, 0.25);
+  --fsm-grid-line: rgba(120, 96, 68, 0.34);
+  --fsm-inner-wall: rgba(105, 84, 60, 0.56);
 
   margin-top: 0.9rem;
   padding: 0.9rem 0.98rem;
   border-radius: 0.65rem;
   border: 1px solid var(--xx-border);
   background: var(--sl-color-bg);
+}
+
+:global(.dark) .fsm-wrap {
+  --fsm-z-golden: #463a21;
+  --fsm-z-good: #21382e;
+  --fsm-z-caution: #322f28;
+  --fsm-z-danger: #472925;
+  --fsm-z-center: #2a2722;
+  --fsm-pill-bg: rgba(28, 25, 22, 0.9);
+  --fsm-pill-border: rgba(200, 175, 130, 0.32);
+  --fsm-grid-line: rgba(190, 168, 132, 0.32);
+  --fsm-inner-wall: rgba(190, 168, 132, 0.52);
 }
 
 .fsm-toolbar {
@@ -830,15 +846,19 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
   filter: brightness(0.96);
 }
 
+.iso-pill-bg {
+  fill: var(--fsm-pill-bg);
+}
+
 .iso-lbl-room {
   font-family: var(--font-serif);
-  font-size: 10.5px;
+  font-size: 9.8px;
   font-weight: 700;
   fill: var(--sl-color-white);
 }
 
 .iso-lbl-sub {
-  font-size: 8.6px;
+  font-size: 7.8px;
   font-weight: 600;
   fill: var(--sl-color-gray-2);
 }
@@ -966,15 +986,33 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
 
 .fsm-howto-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.6rem;
 }
 
 .fsm-howto-card {
+  grid-column: span 2;
   padding: 0.68rem 0.78rem;
   border-radius: 0.5rem;
   border: 1px solid var(--xx-border);
   background: var(--xx-surface);
+}
+
+.fsm-howto-card:nth-child(4),
+.fsm-howto-card:nth-child(5) {
+  grid-column: span 3;
+}
+
+@media (max-width: 820px) {
+  .fsm-howto-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fsm-howto-card,
+  .fsm-howto-card:nth-child(4),
+  .fsm-howto-card:nth-child(5) {
+    grid-column: span 1;
+  }
 }
 
 .fsm-howto-top {
