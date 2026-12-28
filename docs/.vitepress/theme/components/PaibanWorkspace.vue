@@ -12,6 +12,7 @@ import {
 import BaziRefModal, { type ExtraClassicNote } from './BaziRefModal.vue';
 import BlindSchoolPanel from './BlindSchoolPanel.vue';
 import ClassicalCaseMatcher from './ClassicalCaseMatcher.vue';
+import FengShuiPanel from './FengShuiPanel.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
 import { earthlyBranches, heavenlyStems } from '../lib/bazi/data';
@@ -52,7 +53,7 @@ import {
 
 type InputMode = 'solar' | 'lunar' | 'pillars';
 type GenderCode = 'male' | 'female';
-type ViewTab = 'pro' | 'basic' | 'cases' | 'blind' | 'info';
+type ViewTab = 'pro' | 'basic' | 'cases' | 'blind' | 'fengshui' | 'info';
 type WxMode = 'score' | 'surface' | 'hidden';
 
 interface HistoryEntry {
@@ -1114,6 +1115,10 @@ onBeforeUnmount(() => {
           <span class="pb-lbl-full">{{ tr('盲派口诀', 'Blind') }}</span>
           <span class="pb-lbl-short">{{ tr('盲派', 'Blind') }}</span>
         </button>
+        <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'fengshui'" @click="viewTab = 'fengshui'">
+          <span class="pb-lbl-full">{{ tr('风水调候', 'Feng Shui') }}</span>
+          <span class="pb-lbl-short">{{ tr('风水', 'FS') }}</span>
+        </button>
         <button type="button" class="pb-view-tab" :aria-pressed="viewTab === 'info'" @click="viewTab = 'info'">
           <span class="pb-lbl-full">{{ tr('基本信息', 'Details') }}</span>
           <span class="pb-lbl-short">{{ tr('信息', 'Info') }}</span>
@@ -1892,6 +1897,13 @@ onBeforeUnmount(() => {
           </div>
           <span class="pb-teaser-arrow">{{ tr('查看 →', 'Open →') }}</span>
         </button>
+        <button type="button" class="pb-teaser-card" @click="viewTab = 'fengshui'; window.scrollTo({ top: 0, behavior: 'smooth' })">
+          <div>
+            <span class="pb-teaser-title">{{ tr('风水调候与逢凶化吉', 'Feng Shui & Harmonization') }}</span>
+            <span class="pb-teaser-sub">{{ tr('八宅命卦、喜用方位、流年飞星与通关化煞', 'Kua directions, favorable colors, Flying Stars & bridging (ZH)') }}</span>
+          </div>
+          <span class="pb-teaser-arrow">{{ tr('查看 →', 'Open →') }}</span>
+        </button>
       </div>
 
       <!-- VIEW 4: 古籍四柱比对与日时断 -->
@@ -1910,6 +1922,12 @@ onBeforeUnmount(() => {
         v-if="chart.pillarList.length === 4 && viewTab === 'blind'"
         :chart="chart"
         @open-full="viewTab = 'blind'"
+      />
+
+      <!-- VIEW 6: 风水调候与逢凶化吉 -->
+      <FengShuiPanel
+        v-if="chart.pillarList.length === 4 && viewTab === 'fengshui'"
+        :chart="chart"
       />
     </template>
 
