@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { IFunctionalAstrolabe } from '../lib/bazi';
 import { buildFengShuiSummary, type WuXingCN } from '../lib/bazi/astro/fengShui';
 import { useUiLang } from '../lib/i18n';
+import FengShuiHouseMap from './FengShuiHouseMap.vue';
 
 const props = defineProps<{
   chart: IFunctionalAstrolabe;
@@ -46,6 +47,9 @@ function elClass(el: WuXingCN): string {
         {{ summary.bestMatchDirs.map((d) => `${d.dirLabel}（${d.star}·${d.element}）`).join('、') }}
       </p>
     </div>
+
+    <!-- 静态 2D / 3D 房屋方位示意图 -->
+    <FengShuiHouseMap :summary="summary" />
 
     <!-- 1. 逢凶化吉实操建议卡（优先给用户最关心的「怎么化解」） -->
     <div class="fs-block-head">
