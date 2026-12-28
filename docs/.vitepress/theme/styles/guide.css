@@ -194,25 +194,170 @@
   white-space: nowrap;
 }
 
-/* Protect Mermaid SVG foreignObject labels from editorial prose line-height & margins */
-.xx-mermaid-stage,
-.xx-mermaid-stage svg,
+/* Mermaid SVG label polish & interactive zoom lightbox */
+.xx-mermaid-card {
+  position: relative;
+}
+
+.xx-mermaid-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
+}
+
+.xx-mermaid-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.62rem;
+  border: 1px solid var(--xx-border);
+  border-radius: 999px;
+  background: var(--xx-surface-soft);
+  color: var(--vp-c-text-2);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.xx-mermaid-zoom-btn:hover {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal);
+  background: var(--xx-seal-soft);
+}
+
+.xx-mermaid-stage {
+  cursor: zoom-in;
+}
+
+.xx-mermaid-stage svg text {
+  font-family: var(--font-sans) !important;
+}
+
+/* Fallback protection if any diagram falls back to HTML labels */
 .xx-mermaid-stage foreignObject,
-.xx-mermaid-stage foreignObject > div,
 .xx-mermaid-stage foreignObject div,
 .xx-mermaid-stage foreignObject span,
 .xx-mermaid-stage foreignObject p {
-  font-size: 13.5px !important;
+  font-size: 13px !important;
   line-height: 1.32 !important;
   margin: 0 !important;
   padding: 0 !important;
 }
 
-.xx-mermaid-stage .edgeLabel,
-.xx-mermaid-stage .edgeLabel span,
-.xx-mermaid-stage .edgeLabel p {
-  font-size: 12px !important;
-  line-height: 1.25 !important;
+.xx-mermaid-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--vp-c-bg) 96%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.xx-mermaid-modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.7rem 1.15rem;
+  border-bottom: 1px solid var(--xx-border);
+  background: var(--xx-surface);
+}
+
+.xx-mermaid-modal-title {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+}
+
+.xx-mermaid-modal-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.xx-mermaid-modal-controls button {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--xx-border-strong);
+  border-radius: 0.42rem;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.xx-mermaid-modal-controls button:hover {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal);
+}
+
+.xx-mermaid-modal-controls button.is-close {
+  background: var(--xx-seal-soft);
+  border-color: color-mix(in srgb, var(--xx-seal) 35%, transparent);
+  color: var(--xx-seal);
+  font-size: 1.05rem;
+}
+
+.xx-mermaid-modal-pct {
+  min-width: 3rem;
+  text-align: center;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-2);
+}
+
+.xx-mermaid-modal-canvas {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  padding: 1.25rem;
+  touch-action: none;
+}
+
+.xx-mermaid-modal-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.xx-mermaid-modal-inner {
+  transform-origin: center center;
+  transition: transform 0.08s ease-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.xx-mermaid-modal-canvas.is-dragging .xx-mermaid-modal-inner {
+  transition: none;
+}
+
+.xx-mermaid-modal-inner svg {
+  display: block;
+  box-sizing: content-box;
+  flex-shrink: 0;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-radius: 0.7rem;
+  padding: 1rem;
+  box-shadow: var(--xx-shadow);
+}
+
+.xx-mermaid-modal-hint {
+  text-align: center;
+  padding: 0.45rem 1rem 0.65rem;
+  font-size: 0.75rem;
+  color: var(--vp-c-text-3);
+  background: var(--xx-surface);
+  border-top: 1px solid var(--xx-border);
 }
 
 @media (max-width: 768px) {
@@ -220,6 +365,14 @@
   .vp-doc tbody td {
     padding: 0.46rem 0.56rem;
     font-size: 0.82rem;
+  }
+
+  .xx-mermaid-modal-bar {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .xx-mermaid-modal-title {
+    font-size: 0.85rem;
   }
 }
 

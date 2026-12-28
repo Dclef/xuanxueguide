@@ -17,17 +17,17 @@ Traditional ZiPing determines structures in the following order: **check special
 
 ```mermaid
 flowchart TD
-    S["Start with the Four Pillars"] --> Q1{"Extreme imbalance meeting<br/>Dominant / Follow / Transform rules?"}
-    Q1 -- "Yes" --> W["Special / External Structure<br/>(Dominant 5 / Follow / Transform Qi)"]
-    Q1 -- "No" --> Q2{"Month Branch is Day Master's<br/>Prosperity (禄) or Yang Blade (刃)?"}
-    Q2 -- "Yes" --> LR["Prosperity / Blade Structure<br/>(Outside the 8 Regular Structures)"]
-    Q2 -- "No" --> Q3{"Does Month Branch Main Qi<br/>reveal in stems? (Exclude Friend/Rob)"}
-    Q3 -- "Yes" --> G1["Use the revealed Main Qi<br/>(Highest priority)"]
-    Q3 -- "No" --> Q4{"Do secondary / residual<br/>hidden stems reveal?"}
-    Q4 -- "One reveals" --> G2["Use the single revealed hidden stem"]
-    Q4 -- "Two+ reveal" --> G3["Pick the strongest one free of control/clash"]
-    Q4 -- "None reveal" --> G4["Weigh hidden stems (Renyuan) inside Month Branch"]
-    G1 --> C["Assess Success, Rescue (相神), Purity & Authenticity"]
+    S["Start with Four Pillars"] --> Q1{"Extreme imbalance meeting<br/>Dominant / Follow /<br/>Transform rules?"}
+    Q1 -- "Yes" --> W["Special / External<br/>Dominant 5 / Follow<br/>Transform Qi"]
+    Q1 -- "No" --> Q2{"Month Branch is<br/>Prosperity (禄) or<br/>Yang Blade (刃)?"}
+    Q2 -- "Yes" --> LR["Prosperity / Blade<br/>Outside the 8<br/>Regular Structures"]
+    Q2 -- "No" --> Q3{"Month Main Qi revealed<br/>in stems?<br/>(Exclude Friend/Rob)"}
+    Q3 -- "Yes" --> G1["Use revealed<br/>Main Qi<br/>(Highest priority)"]
+    Q3 -- "No" --> Q4{"Secondary / residual<br/>hidden stems reveal?"}
+    Q4 -- "One reveals" --> G2["Use the single<br/>revealed stem"]
+    Q4 -- "Two+ reveal" --> G3["Pick strongest,<br/>free of clash/control"]
+    Q4 -- "None reveal" --> G4["Weigh hidden stems<br/>(Renyuan) inside<br/>Month Branch"]
+    G1 --> C["Assess Success, Rescue (相神),<br/>Purity and Authenticity"]
     G2 --> C
     G3 --> C
     G4 --> C

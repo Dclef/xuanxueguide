@@ -21,12 +21,12 @@ Traditional Ziping texts (such as *Ziping Zhenquan* 《子平真诠》 and *Di T
 
 ```mermaid
 flowchart LR
-  A["Four Pillars Natal Chart (四柱原局)"] --> B["Divide Guest & Host: Year/Month = Guest, Day/Hour = Host"]
-  A --> C["Distinguish Body & Use: Resource/Lu/Friend-Rob = Body, Wealth/Officer-Killings = Use"]
-  B --> D["Examine Work Done: Combine-Control / Clash / Punishment-Pierce / Open Vault"]
+  A["Four Pillars<br/>Natal Chart (四柱原局)"] --> B["Divide Guest and Host<br/>Year/Month = Guest<br/>Day/Hour = Host"]
+  A --> C["Distinguish Body and Use<br/>Resource/Lu/Friend = Body<br/>Wealth/Officer = Use"]
+  B --> D["Examine Work Done<br/>Combine / Clash / Pierce<br/>Open Vault"]
   C --> D
-  D --> E["Determine Life Level & Concrete Imagery"]
-  E --> F["Pinpoint Timing via Major Luck & Annual Pillars"]
+  D --> E["Determine Level and<br/>Concrete Imagery"]
+  E --> F["Pinpoint Timing via<br/>Luck and Annual Pillars"]
 ```
 
 | Dimension | Traditional Ziping | Traditional Blind School Focus |

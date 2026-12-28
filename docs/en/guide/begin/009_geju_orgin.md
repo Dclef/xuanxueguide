@@ -9,10 +9,10 @@ From Tang-dynasty Year-Pillar *Nayin* calculations to Song-era *Ziping* Day-Stem
 
 ```mermaid
 flowchart TD
-    T["Tang · Li Xuzhong<br/>Year-Pillar &amp; NaYin"] --> S["Five Dynasties / Song<br/>Xu Ziping &amp; Yuanhai Ziping · Inner/Outer 18"]
-    S --> M["Ming · Sanming Tonghui<br/>Synthesis of Rules &amp; Ten-God Archetypes"]
-    M --> Q["Qing · Ziping Zhenquan<br/>Month-Command 8 Structures &amp; Minister God"]
-    Q --> B["Modern &amp; Blind School<br/>Guest/Host &amp; Work Done Over Labels"]
+    T["Tang · Li Xuzhong<br/>Year-Pillar and NaYin"] --> S["Five Dynasties / Song<br/>Xu Ziping and Yuanhai Ziping<br/>Inner and Outer 18 Structures"]
+    S --> M["Ming · Sanming Tonghui<br/>Synthesis of Rules<br/>Ten-God Archetypes"]
+    M --> Q["Qing · Ziping Zhenquan<br/>Month-Command 8 Structures<br/>Minister God and Rescue"]
+    Q --> B["Modern and Blind School<br/>Guest/Host and Work Done<br/>Function Over Labels"]
 ```
 
 ::: tip Reading Connections
@@ -499,8 +499,8 @@ flowchart TD
         编码 --> A["Strength Analysis (强弱分析)<br/>Climate Adjustment Analysis (调候分析)<br/>Structure / Pattern Analysis (格局分析)"]
         编码 --> 神煞系统["Symbolic Stars System (神煞系统)"]
         神煞系统 --> A
-        刑冲会合法则["Punishment, Clash, Meeting & Combination Rules (刑冲会合法则)"] --> A
-        A --> B["Temperament (性情)<br/>Illness (疾病)<br/>Six Relatives (六亲)<br/>Wealth & Officer (财官)"]
+        刑冲会合法则["Punishment, Clash, Meeting<br/>and Combination Rules<br/>(刑冲会合法则)"] --> A
+        A --> B["Temperament (性情)<br/>Illness (疾病)<br/>Six Relatives (六亲)<br/>Wealth and Officer (财官)"]
     end
     B --> 输出["Output (输出)"]
 ```
