@@ -12,6 +12,7 @@ import './styles/vars.css';
 import './styles/home.css';
 import './styles/paiban.css';
 import './styles/tools.css';
+import './styles/guide.css';
 
 export default {
   extends: DefaultTheme,

@@ -1,0 +1,573 @@
+/* Editorial Reading & Guide Index Styles — 宣纸留白 · 古籍排版 · 低噪层次 */
+
+/* Balanced CJK/EN reading rhythm inside VitePress doc pages */
+.VPDoc:not(.has-aside) .content-container {
+  max-width: 52rem;
+}
+
+.vp-doc {
+  font-size: 0.985rem;
+  line-height: 1.84;
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc p {
+  margin: 0.95rem 0;
+  line-height: 1.84;
+  text-wrap: pretty;
+}
+
+.vp-doc ul,
+.vp-doc ol {
+  margin: 0.85rem 0;
+  padding-left: 1.45rem;
+}
+
+.vp-doc li {
+  line-height: 1.78;
+}
+
+.vp-doc li + li {
+  margin-top: 0.32rem;
+}
+
+/* Serif headings with subtle seal & gold hairline rhythm */
+.vp-doc h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.68rem, 3.2vw, 2.08rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  padding-bottom: 0.55rem;
+  border-bottom: 1.5px solid var(--xx-border-strong);
+  position: relative;
+}
+
+.vp-doc h1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1.5px;
+  width: 3.4rem;
+  height: 2px;
+  background: var(--xx-seal);
+}
+
+.vp-doc h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.26rem, 2.2vw, 1.44rem);
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: 0.03em;
+  margin: 2.4rem 0 0.95rem;
+  padding: 0 0 0.42rem 0.68rem;
+  border-top: none;
+  border-bottom: 1px solid var(--xx-border);
+  position: relative;
+}
+
+.vp-doc h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.24em;
+  bottom: 0.66em;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--xx-seal);
+}
+
+.vp-doc h3 {
+  font-family: var(--font-serif);
+  font-size: 1.11rem;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 1.75rem 0 0.7rem;
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc h4 {
+  font-family: var(--font-serif);
+  font-size: 0.99rem;
+  font-weight: 700;
+  margin: 1.3rem 0 0.5rem;
+  color: var(--xx-seal);
+}
+
+/* Classical quotations */
+.vp-doc blockquote {
+  margin: 1.15rem 0;
+  padding: 0.78rem 1.1rem;
+  border-left: 3px solid var(--xx-gold);
+  border-radius: 0 0.55rem 0.55rem 0;
+  background: color-mix(in srgb, var(--xx-surface-soft) 58%, var(--xx-surface));
+  color: var(--vp-c-text-1);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.82;
+}
+
+.vp-doc blockquote > p {
+  margin: 0.45rem 0;
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc blockquote > p:first-child {
+  margin-top: 0;
+}
+
+.vp-doc blockquote > p:last-child {
+  margin-bottom: 0;
+}
+
+/* Classical custom container refinement (::: info / tip / warning) */
+.vp-doc .custom-block.info {
+  border: 1px solid var(--xx-border);
+  border-left: 3px solid var(--xx-gold);
+  padding: 0.85rem 1.15rem;
+}
+
+.vp-doc .custom-block.tip {
+  border: 1px solid color-mix(in srgb, var(--wx-wood) 22%, var(--xx-border));
+  border-left: 3px solid var(--wx-wood);
+  padding: 0.85rem 1.15rem;
+}
+
+.vp-doc .custom-block.warning {
+  border: 1px solid color-mix(in srgb, var(--wx-earth) 25%, var(--xx-border));
+  border-left: 3px solid var(--wx-earth);
+  padding: 0.85rem 1.15rem;
+}
+
+.vp-doc .custom-block .custom-block-title {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc .custom-block p,
+.vp-doc .custom-block li {
+  line-height: 1.76;
+}
+
+/* Clean editorial tables: always bounded with internal horizontal scroll on overflow */
+.vp-doc table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-radius: 0.6rem;
+  font-size: 0.86rem;
+  line-height: 1.56;
+  font-variant-numeric: tabular-nums;
+}
+
+.vp-doc thead th {
+  background: var(--xx-surface-soft);
+  color: var(--vp-c-text-1);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  padding: 0.54rem 0.64rem;
+  border-color: var(--xx-border);
+  white-space: normal;
+  word-break: break-word;
+  vertical-align: middle;
+}
+
+.vp-doc tbody td {
+  padding: 0.5rem 0.64rem;
+  border-color: var(--xx-border);
+  vertical-align: top;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.vp-doc tbody td:first-child {
+  white-space: nowrap;
+}
+
+/* Protect Mermaid SVG foreignObject labels from editorial prose line-height & margins */
+.xx-mermaid-stage,
+.xx-mermaid-stage svg,
+.xx-mermaid-stage foreignObject,
+.xx-mermaid-stage foreignObject > div,
+.xx-mermaid-stage foreignObject div,
+.xx-mermaid-stage foreignObject span,
+.xx-mermaid-stage foreignObject p {
+  font-size: 13.5px !important;
+  line-height: 1.32 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.xx-mermaid-stage .edgeLabel,
+.xx-mermaid-stage .edgeLabel span,
+.xx-mermaid-stage .edgeLabel p {
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+}
+
+@media (max-width: 768px) {
+  .vp-doc thead th,
+  .vp-doc tbody td {
+    padding: 0.46rem 0.56rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* Inline emphasis polish */
+.vp-doc strong {
+  color: var(--vp-c-text-1);
+  font-weight: 600;
+}
+
+.vp-doc a {
+  text-decoration-color: color-mix(in srgb, var(--xx-seal) 40%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+.vp-doc a:hover {
+  text-decoration-color: var(--xx-seal);
+}
+
+/* Quiet editorial hero for /guide/, /guide/begin/, /guide/high/ */
+.xx-guide-hero {
+  position: relative;
+  margin: 0.35rem 0 1.6rem;
+  padding: clamp(1.25rem, 3vw, 1.85rem) clamp(1.2rem, 3vw, 1.75rem);
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-top: 2.5px solid var(--xx-seal);
+  border-radius: 0.8rem;
+  box-shadow: 0 4px 18px rgba(58, 45, 30, 0.045);
+}
+
+.dark .xx-guide-hero {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+
+.xx-guide-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--xx-seal);
+  margin-bottom: 0.45rem;
+}
+
+.xx-guide-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 1px;
+  background: var(--xx-seal);
+  transform: rotate(45deg);
+}
+
+.vp-doc .xx-guide-hero h1 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+}
+
+.vp-doc .xx-guide-hero h1::after {
+  display: none;
+}
+
+.xx-guide-lead {
+  margin: 0.62rem 0 0 !important;
+  color: var(--vp-c-text-2);
+  font-size: 0.94rem;
+  line-height: 1.72 !important;
+  max-width: 44rem;
+}
+
+.xx-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.75rem;
+  margin-top: 1.1rem;
+}
+
+.vp-doc .xx-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.44rem 1.05rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface-soft);
+  color: var(--vp-c-text-1) !important;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.vp-doc .xx-guide-btn:hover {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal) !important;
+}
+
+.vp-doc .xx-guide-btn.is-primary {
+  background: var(--xx-seal);
+  border-color: var(--xx-seal);
+  color: #fffaf4 !important;
+}
+
+.vp-doc .xx-guide-btn.is-primary:hover {
+  background: var(--vp-c-brand-2);
+  color: #fffaf4 !important;
+}
+
+/* Two-track summary cards */
+.xx-track-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+  margin: 1rem 0 1.65rem;
+}
+
+.vp-doc .xx-track-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 1.15rem 1.25rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  border-radius: 0.75rem;
+  text-decoration: none !important;
+  color: var(--vp-c-text-1) !important;
+  box-shadow: 0 3px 14px rgba(58, 45, 30, 0.04);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vp-doc .xx-track-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--xx-seal);
+  box-shadow: var(--xx-shadow);
+}
+
+.xx-track-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--xx-gold);
+}
+
+.xx-track-title {
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--xx-seal);
+}
+
+.xx-track-desc {
+  font-size: 0.85rem;
+  color: var(--vp-c-text-2);
+  line-height: 1.6;
+}
+
+/* Numbered step-by-step path list (minimal hairline rows, non-nested) */
+.xx-step-list {
+  display: flex;
+  flex-direction: column;
+  margin: 1rem 0 1.55rem;
+  border: 1px solid var(--xx-border);
+  border-radius: 0.72rem;
+  background: var(--xx-surface);
+  overflow: hidden;
+}
+
+.vp-doc .xx-step-item {
+  display: grid;
+  grid-template-columns: 2.3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  padding: 0.88rem 1.15rem;
+  text-decoration: none !important;
+  color: var(--vp-c-text-1) !important;
+  border-bottom: 1px dashed var(--xx-border);
+  transition: background-color 0.14s ease;
+}
+
+.vp-doc .xx-step-item:last-child {
+  border-bottom: none;
+}
+
+.vp-doc .xx-step-item:hover {
+  background: color-mix(in srgb, var(--xx-surface-soft) 58%, var(--xx-surface));
+}
+
+.xx-step-num {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--xx-seal);
+  font-variant-numeric: tabular-nums;
+  width: 2.15rem;
+  height: 2.15rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--xx-seal-soft);
+}
+
+.xx-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.xx-step-title {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+}
+
+.xx-step-desc {
+  font-size: 0.82rem;
+  color: var(--vp-c-text-2);
+  line-height: 1.5;
+}
+
+.xx-step-arrow {
+  font-size: 0.88rem;
+  color: var(--vp-c-text-3);
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+
+.vp-doc .xx-step-item:hover .xx-step-arrow {
+  color: var(--xx-seal);
+  transform: translateX(3px);
+}
+
+/* Enhanced .xx-link-card subtle meta tag */
+.xx-card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: 0.8rem;
+  margin: 0.95rem 0 1.45rem;
+}
+
+.xx-link-card {
+  padding: 0.92rem 1.05rem;
+  border: 1px solid var(--xx-border);
+  border-radius: 0.68rem;
+  box-shadow: 0 2px 10px rgba(58, 45, 30, 0.035);
+}
+
+.xx-link-card .xx-card-tag {
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--xx-gold);
+  line-height: 1.2;
+}
+
+/* Quiet compact pill strip for companion tools & classical library */
+.xx-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.85rem 0 1.2rem;
+}
+
+.vp-doc .xx-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.82rem;
+  border-radius: 999px;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface);
+  color: var(--vp-c-text-1) !important;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none !important;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.vp-doc .xx-pill-link:hover {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal) !important;
+  background: var(--xx-seal-soft);
+}
+
+/* Editorial reflection block (for begin/index.md) */
+.xx-author-note {
+  margin: 1rem 0 1.4rem;
+  padding: 0.95rem 1.2rem;
+  border-left: 3px solid var(--xx-gold);
+  background: color-mix(in srgb, var(--xx-surface-soft) 50%, var(--xx-surface));
+  border-radius: 0 0.6rem 0.6rem 0;
+}
+
+.xx-author-note p {
+  margin: 0.55rem 0;
+  color: var(--vp-c-text-2);
+  font-size: 0.93rem;
+  line-height: 1.8;
+}
+
+.xx-author-note p:first-child {
+  margin-top: 0;
+}
+
+.xx-author-note p:last-child {
+  margin-bottom: 0;
+}
+
+/* Compact pillar chart visual (used in 004_geju.md & worked examples) */
+.xx-bazi-inline {
+  width: fit-content;
+  min-width: 18rem;
+  max-width: 100%;
+}
+
+.xx-bazi-inline th,
+.xx-bazi-inline td {
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 640px) {
+  .xx-track-grid {
+    grid-template-columns: 1fr;
+    gap: 0.72rem;
+  }
+
+  .vp-doc .xx-step-item {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    padding: 0.78rem 0.88rem;
+    gap: 0.2rem 0.68rem;
+  }
+
+  .xx-step-num {
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.88rem;
+  }
+
+  .xx-guide-hero {
+    padding: 1.15rem 1.05rem;
+  }
+}

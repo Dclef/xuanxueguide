@@ -116,7 +116,7 @@ async function renderMermaidBlocks(forceExisting = false) {
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
-    flowchart: { htmlLabels: true, curve: 'basis', padding: 14 },
+    flowchart: { htmlLabels: true, curve: 'basis', padding: 18, nodeSpacing: 44, rankSpacing: 48 },
     ...getThemeVars(),
   });
 

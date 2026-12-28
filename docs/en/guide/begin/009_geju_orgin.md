@@ -3,6 +3,22 @@ title: "Origins of Structures (Patterns)"
 order: 9
 ---
 
+# Origins of Chart Structures (*Geju*)
+
+From Tang-dynasty Year-Pillar *Nayin* calculations to Song-era *Ziping* Day-Stem frameworks, Ming compilations of inner and outer structures, Qing refinements in *Ziping Zhenquan* (`《子平真诠》`), and the modern Blind School emphasis on "work performed" (*zuogong*, 做功), the concept of **Structure** (格局, *geju*) evolved across a thousand years from static naming labels into dynamic relational analysis.
+
+```mermaid
+flowchart TD
+    T["Tang · Li Xuzhong<br/>Year-Pillar &amp; NaYin"] --> S["Five Dynasties / Song<br/>Xu Ziping &amp; Yuanhai Ziping · Inner/Outer 18"]
+    S --> M["Ming · Sanming Tonghui<br/>Synthesis of Rules &amp; Ten-God Archetypes"]
+    M --> Q["Qing · Ziping Zhenquan<br/>Month-Command 8 Structures &amp; Minister God"]
+    Q --> B["Modern &amp; Blind School<br/>Guest/Host &amp; Work Done Over Labels"]
+```
+
+::: tip Reading Connections
+Pair this historical overview with the hands-on guide [Determining Structures (Geju)](/en/guide/high/004_geju), and consult the original classical works in the library: <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a>, <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> (《三命通会》)</a>, and <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a>.
+:::
+
 ## 1. Regular and External Structures (*Zhengge* and *Waige*, 正格和外格)
 
 ::: info *Yuanhai Ziping* (`《渊海子平》`)
@@ -13,7 +29,7 @@ order: 9
 4. Single Noble Star on the Hour Structure (`时上一位贵格`)
 5. Flying Heaven Prosperity and Horse Structure (`飞天禄马格`)
 6. Inverted Clash Structure (`倒冲格`)
-7. Yi-Ji Rat Nobility Structure (`乙己鼠贵格`, including Six-Yi Rat Nobility Structure, `六乙鼠贵格`)
+7. Yi-Si Rat Nobility Structure (`乙巳鼠贵格`, including Six-Yi Rat Nobility Structure, `六乙鼠贵格`) *(OCR typo `乙己` corrected to `乙巳`)*
 8. Combined Prosperity Structure (`合禄格`)
 9. Zi Beckoning Si Structure (`子遥巳格`)
 10. Chou Beckoning Si Structure (`丑遥巳格`)
@@ -70,6 +86,19 @@ By and large, nobility and baseness, early death and longevity, life and death n
 :::
 
 ## 2. Essentials of the Eight Structures (*Bage Juyao*, 八格举要)
+
+Before reading each classical treatise below, here is a quick side-by-side summary of the Eight Regular Structures:
+
+| Structure | Core Trait | Classic Success Conditions | Key Taboos / Breakdown | Favorable Balance |
+| :---: | :--- | :--- | :--- | :--- |
+| **Direct Officer (正官)** | Upright, disciplined, administrative authority | Pure single Officer, hidden in Branch &amp; revealed on Stem, strong DM | Hurting Officer attacking, Officer-Killings mix, clashes, binding combination | Wealth generates Officer (strong DM); Resource transforms Officer (weak DM) |
+| **Seven Killings (七杀)** | Fierce, decisive, martial authority | Eating God restrains, Killings→Resource, or Blade matches Killings | Owl seizing Eating God, Wealth feeding Killings on weak DM, over-control | Balance control vs. transformation; Wealth nourishes weak Killings |
+| **Direct Wealth (正财)** | Steady, frugal, tangible assets &amp; wife | Catches the season, strong DM, unmixed Direct/Indirect | Rob Wealth seizing; heavy Wealth + Officer/Killings on weak DM | Resource/Friend supports weak DM; Output feeds Wealth (strong DM) |
+| **Indirect Wealth (偏财)** | Generous, entrepreneurial, liquid wealth | Strong DM + solid Wealth, **Officer guards against Rob Wealth** | Friend/Rob dividing wealth, clashes, weak DM | Strong body + Wealth + Officer protection |
+| **Direct Resource (正印)** | Benevolent, scholarly, patronage &amp; credentials | Weak-ish DM, Officer generates Resource (官印相生) | Wealth breaking Resource (weak DM), Tomb/Extinction luck | Officer/Killings sustain Resource; Wealth trims excess on strong DM |
+| **Indirect Resource (偏印)** | Intuitive, unconventional, esoteric skill | Discarding Indirect Resource for Wealth on strong DM | Owl seizing Eating God (枭印夺食) | Wealth curbs excess Owl God |
+| **Hurting Officer (伤官)** | Brilliant, expressive, nonconformist | Purged of Officer + Output→Wealth, or wearing Resource (伤官佩印) | Seeing Direct Officer (esp. Fire-Earth, Earth-Metal); Wealth-Resource clash | Strong DM→Wealth; weak DM→Resource; climate needs (Metal-Water wants Fire) |
+| **Eating God (食神)** | Mild, generous, longevity &amp; steady blessing | Strong DM &amp; Output, Wealth exposed, or controlling Killings | Owl seizing Eating God, excess shifting to Hurting Officer, Tomb/Void | Prosperity roots, Eating God ahead &amp; Killings behind |
 
 ### 2.1 Direct Officer Structure (`正官格`)
 
@@ -475,3 +504,8 @@ flowchart TD
     end
     B --> 输出["Output (输出)"]
 ```
+
+## Further Reading
+
+- **Practical Guide**: [Determining Structures (Geju)](/en/guide/high/004_geju) · [Blind School: Guest, Host &amp; Work](/en/guide/high/016_mangpai)
+- **Classical Texts (ZH)**: <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a> · <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> (《三命通会》)</a> · <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a> · <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em> (《盲派命理总编》)</a>

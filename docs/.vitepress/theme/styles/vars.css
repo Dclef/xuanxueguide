@@ -161,12 +161,8 @@ body {
   filter: invert(0.92) sepia(0.12);
 }
 
-/* Clean responsive tables */
+/* Clean responsive tables (detailed editorial styling lives in guide.css) */
 .vp-doc table {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  overflow-x: auto;
   border-collapse: collapse;
   background: var(--xx-surface);
   border: 1px solid var(--xx-border);
@@ -184,7 +180,6 @@ body {
 .vp-doc th,
 .vp-doc td {
   border-color: var(--xx-border);
-  white-space: nowrap;
 }
 
 .vp-doc tr:nth-child(2n) {

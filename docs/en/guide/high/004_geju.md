@@ -1,267 +1,268 @@
 ---
-title: "Determining Structures"
+title: "Determining Structures (Geju)"
 order: 4
 ---
 
-## The Eight Regular Structures (八格)
+# Determining Structures (*Geju*)
 
-- Direct Wealth Structure (正财格)
-- Indirect Wealth Structure (偏财格)
-- Direct Officer Structure (正官格)
-- Seven Killings Structure (七杀格)
-- Direct Resource Structure (正印格)
-- Indirect Resource Structure (偏印格)
-- Eating God Structure (食神格)
-- Hurting Officer Structure (伤官格)
+The **Structure** (格局, *geju*) serves as the pivot of ZiPing (子平) destiny analysis: anchored on the **Monthly Command** (月令提纲), it organizes the chart's primary tensions into a readable architectural model so we can assess success versus failure, purity versus turbidity, and favorable versus unfavorable forces. This revision corrects OCR typos from the source draft and adds a **selection decision tree**, **mixed-Qi rules**, a **success/rescue & Minister God (*xiangshen*) matrix**, **True vs. False Follow criteria**, and **four verified worked charts**.
 
-### How to Determine the Structure
+::: tip Reading Connections
+For the historical lineage of the Eighteen Inner/Outer Structures, read [Origins of Chart Structures](/en/guide/begin/009_geju_orgin). Next in sequence are [Selecting the Useful God](/en/guide/high/005_yongshen) and [Blind School: Guest, Host & Work](/en/guide/high/016_mangpai). Open the [Online BaZi Calculator](/en/paiban) to test charts live.
+:::
 
-If the **Main Qi (本气)** of the Month Branch reveals (透干) in the Heavenly Stems—such as Jia (甲) in Yin (寅) month, Yi (乙) in Mao (卯), Wu (戊) in Chen (辰), Bing (丙) in Si (巳), Ding (丁) in Wu (午), Ji (己) in Wei (未), Geng (庚) in Shen (申), Xin (辛) in You (酉), Wu (戊) in Xu (戌), or Ren (壬) in Hai (亥)—take that stem first to establish the structure.
+## 1. Selection Overview & Decision Flowchart
 
-This rule holds the highest priority.
+Traditional ZiPing determines structures in the following order: **check special external structures first → check Monthly Prosperity or Blade → establish one of the Eight Regular Structures via the Month Branch**.
 
-| Jia (甲) | Yi (乙) | Wu (戊) | Bing (丙) | Ding (丁) | Ji (己) | Geng (庚) | Xin (辛) | Wu (戊) | Ren (壬) |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Yin (寅) | Mao (卯) | Chen (辰) | Si (巳) | Wu (午) | Wei (未) | Shen (申) | You (酉) | Xu (戌) | Hai (亥) |
+```mermaid
+flowchart TD
+    S["Start with the Four Pillars"] --> Q1{"Extreme imbalance meeting<br/>Dominant / Follow / Transform rules?"}
+    Q1 -- "Yes" --> W["Special / External Structure<br/>(Dominant 5 / Follow / Transform Qi)"]
+    Q1 -- "No" --> Q2{"Month Branch is Day Master's<br/>Prosperity (禄) or Yang Blade (刃)?"}
+    Q2 -- "Yes" --> LR["Prosperity / Blade Structure<br/>(Outside the 8 Regular Structures)"]
+    Q2 -- "No" --> Q3{"Does Month Branch Main Qi<br/>reveal in stems? (Exclude Friend/Rob)"}
+    Q3 -- "Yes" --> G1["Use the revealed Main Qi<br/>(Highest priority)"]
+    Q3 -- "No" --> Q4{"Do secondary / residual<br/>hidden stems reveal?"}
+    Q4 -- "One reveals" --> G2["Use the single revealed hidden stem"]
+    Q4 -- "Two+ reveal" --> G3["Pick the strongest one free of control/clash"]
+    Q4 -- "None reveal" --> G4["Weigh hidden stems (Renyuan) inside Month Branch"]
+    G1 --> C["Assess Success, Rescue (相神), Purity & Authenticity"]
+    G2 --> C
+    G3 --> C
+    G4 --> C
+    LR --> C
+    W --> C
+```
 
-*(Editor's note: OCR typos in the source—`戍` for `戊`, `已` for `巳`, and `巳` for `己`—have been corrected above.)*
+### The Eight Regular Structures & 12 Month-Branch Main Qi
 
-### Generating and Controlling Relationships Among the Ten Gods
+The **Eight Regular Structures** (*bage*, 八格) are: **Direct Wealth (正财格), Indirect Wealth (偏财格), Direct Officer (正官格), Seven Killings (七杀格), Direct Resource (正印格), Indirect Resource (偏印格), Eating God (食神格), and Hurting Officer (伤官格)**. Note: **Friend (比肩) and Rob Wealth (劫财) cannot form one of the Eight Regular Structures.**
 
-| Relative to Day Master | Friend / Rob Wealth (比肩 / 劫财) | Hurting Officer / Eating God (伤官 / 食神) | Direct / Indirect Wealth (正财 / 偏财) | Direct / Indirect Officer (正官 / 偏官) | Direct / Indirect Resource (正印 / 偏印) |
-| --- | --- | --- | --- | --- | --- |
-| Generates (相生) | Hurting Officer / Eating God | Direct / Indirect Wealth | Direct / Indirect Officer | Direct / Indirect Resource | Friend / Rob Wealth |
-| Controls (相克) | Direct / Indirect Wealth | Direct / Indirect Officer | Direct / Indirect Resource | Friend / Rob Wealth | Hurting Officer / Eating God |
+The complete table of all twelve Month Branches and their Main Qi (restoring **Zi** and **Chou** omitted in the source draft, and fixing OCR typos `戍` → `戊`, `已` → `巳`, and `巳` → `己`):
 
-### Useful God Quick-Reference by Regular Structure
+| Month Branch | Yin (寅) | Mao (卯) | Chen (辰) | Si (巳) | Wu (午) | Wei (未) | Shen (申) | You (酉) | Xu (戌) | Hai (亥) | Zi (子) | Chou (丑) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Main Qi** | Jia (甲) | Yi (乙) | Wu (戊) | Bing (丙) | Ding (丁) | Ji (己) | Geng (庚) | Xin (辛) | Wu (戊) | Ren (壬) | Gui (癸) | Ji (己) |
+| **Element** | +Wood | -Wood | +Earth | +Fire | -Fire | -Earth | +Metal | -Metal | +Earth | +Water | -Water | -Earth |
 
-#### Direct Officer Structure (正官格)
+> **Priority rule**: When the Month Branch's Main Qi reveals on the Heavenly Stems, establish the structure from that Main Qi first. If it stays hidden while a secondary or residual hidden stem reveals, use the revealed stem. If none reveal, weigh all hidden stems inside the Month Branch and choose the strongest one free from control and binding.
 
-| Direct Officer \ Heavy Star | Wealth Heavy | Eating / Hurting Heavy | Officer / Killings Heavy | Friend / Rob Heavy | Resource Heavy | Eating / Hurting |
-| --- | --- | --- | --- | --- | --- | --- |
-| Weak Day Master | Friend/Rob (Resource if none) | Resource | Resource | | | |
-| Strong Day Master | | | | Officer | Wealth | Wealth |
+## 2. Mixed-Qi Months (*Chen, Xu, Chou, Wei*) Rules
 
-#### Direct & Indirect Wealth Structures (偏正财格)
+The four Earth transition months (*siji*, 辰戌丑未) each hold three hidden stems and serve as elemental **tombs/vaults**. Determining their structure requires four steps:
 
-| Wealth \ Heavy Star | Wealth Heavy | Officer / Killings Heavy | Friend / Rob Heavy | Resource Heavy | Eating / Hurting Heavy |
-| --- | --- | --- | --- | --- | --- |
-| Weak Day Master | Friend/Rob | Resource | | | |
-| Strong Day Master | | | Eating/Hurting or Officer/Killings | Wealth | Wealth |
+| Branch | Main Qi | Middle Qi | Residual Qi | Vault Property |
+| :---: | :---: | :---: | :---: | :---: |
+| **Chen (辰)** | Wu (+Earth) | Yi (-Wood) | Gui (-Water) | Water Vault (Wood remnant) |
+| **Wei (未)** | Ji (-Earth) | Ding (-Fire) | Yi (-Wood) | Wood Vault (Fire remnant) |
+| **Xu (戌)** | Wu (+Earth) | Xin (-Metal) | Ding (-Fire) | Fire Vault (Metal remnant) |
+| **Chou (丑)** | Ji (-Earth) | Gui (-Water) | Xin (-Metal) | Metal Vault (Water remnant) |
 
-#### Direct & Indirect Resource Structures (偏正印格)
+1. **Revealed Stem First**: If only one of the three hidden stems reveals on the Year, Month, or Hour stem (and is not Friend/Rob Wealth), establish the structure directly from it.
+2. **Multiple Reveals**: If two reveal simultaneously, compare their roots and proximity—take the one that is **stronger, closer, and free of damaging clashes/combines**, treating the other as a secondary/combined influence (*jiange*, 兼格).
+3. **Harmony Frame Priority**: If the Month Branch completes a Three Harmony Frame (e.g., Shen-Zi-Chen Water, Hai-Mao-Wei Wood) and the resulting element reveals on the stems, evaluate the combined elemental surge first.
+4. **Nothing Revealed**: When all three stay buried, check whether the Main Qi is broken by clashes/punishments, then weigh the relative momentum of the three hidden stems inside the full chart.
 
-| Resource \ Heavy Star | Wealth Heavy | Eating / Hurting Heavy | Officer / Killings Heavy | Friend / Rob Heavy | Resource Heavy | Wealth |
-| --- | --- | --- | --- | --- | --- | --- |
-| Weak Day Master | Friend/Rob | Resource | Resource | | | |
-| Strong Day Master | | | | Officer/Killings or Eating/Hurting | Wealth | Officer/Killings |
+## 3. Ten-Gods Interactions, Success & Rescue
 
-#### Eating God Structure (食神格)
+### Generating & Controlling Matrix
 
-| Eating God \ Heavy Star | Wealth Heavy | Eating / Hurting Heavy | Officer / Killings Heavy | Friend / Rob Heavy | Resource Heavy | Wealth |
-| --- | --- | --- | --- | --- | --- | --- |
-| Weak Day Master | Friend/Rob | Resource | Resource | | | |
-| Strong Day Master | | | | Eating/Hurting | Wealth | Officer/Killings |
-
-#### Seven Killings Structure (七杀格)
-
-| Seven Killings \ Heavy Star | Wealth Heavy | Eating / Hurting Heavy | Officer / Killings Heavy | Friend / Rob Heavy | Resource Heavy | Officer / Killings |
-| --- | --- | --- | --- | --- | --- | --- |
-| Weak Day Master | Friend/Rob | Resource | Resource | | | |
-| Strong Day Master | | | | Killings | Wealth | Eating/Hurting |
-
-#### Hurting Officer Structure (伤官格)
-
-| Hurting Officer \ Heavy Star | Wealth Heavy | Eating / Hurting Heavy | Officer / Killings Heavy | Friend / Rob Heavy | Resource Heavy |
-| --- | --- | --- | --- | --- | --- |
-| Weak Day Master | Friend/Rob | Resource | Resource | | |
-| Strong Day Master | | | | Killings | Wealth |
-
-### What a Sound Structure Requires
-
-Receiving the season (得令), receiving assistance (得助), receiving Qi (得气); Heavenly Stems free from clashes, controls, and bindings; Earthly Branches supported by the stems and free from punishments, clashes, combinations, and harms—or, if clashed or controlled, having a **rescue** (for example, Jia Wood attacked by Geng Metal, rescued by Yi Wood combining Geng or Bing Fire controlling Geng).
-
-### Distinctions in Useful Gods
-
-- **Sound Useful God (健全)**: The Useful God (用神) suffers no punishment, clash, control, or binding combination.
-- **Minister / Supporting God (相神)**: The Useful God encounters punishment, clash, control, or combination, yet another character in the chart steps in to rescue it.
-- **Combined Structure & Useful God (格局相兼)**: For instance, Direct Officer serves as the structure and Officer also serves as the Useful God.
-
-## Special / External Structures (外格)
-
-| Structure / Condition | Bent & Straight (曲直格) | Flaming Upward (炎上格) | Sowing & Reaping (稼穑格) | Following & Reforming (从革格) | Moistening Downward (润下格) |
-| --- | --- | --- | --- | --- | --- |
-| Day Stem | Jia / Yi (甲乙) | Bing / Ding (丙丁) | Wu / Ji (戊己) | Geng / Xin (庚辛) | Ren / Gui (壬癸) |
-| Season | Spring | Summer | Four Transitions | Autumn | Winter |
-| Directional Frame | Yin-Mao-Chen (寅卯辰) East | Si-Wu-Wei (巳午未) South | Chen-Xu-Chou-Wei (辰戌丑未) | Shen-You-Xu (申酉戌) West | Hai-Zi-Chou (亥子丑) North |
-| Harmony Frame | Hai-Mao-Wei (亥卯未) Wood | Yin-Wu-Xu (寅午戌) Fire | Pure Earth in all 4 pillars | Si-You-Chou (巳酉丑) Metal | Shen-Zi-Chen (申子辰) Water |
-| Absent Characters | Geng, Xin, Shen, You | Ren, Gui, Hai, Zi | Jia, Yi, Yin, Mao | Bing, Ding, Wu, Wei | Wu, Ji, Wei, Xu |
-
-### Bent & Straight (曲直格) Useful God
-
-Once formed, the refined Qi gathers entirely in the Day Master's **Wood**. Take Wood as the Useful God.
-
-Avoid Metal cutting into it. Favor Water and Wood assistance; Fire releasing the brilliance is also excellent; Earth (Wealth) is harmless if Fire is present.
-
-### Flaming Upward (炎上格) Useful God
-
-Once formed, the refined Qi gathers entirely in the Day Master's **Fire**. Take Fire as the Useful God and avoid Water extinguishing it.
-
-Favor Wood and Fire assistance; Earth releasing the brilliance is also good; Metal (Wealth) is harmless if Earth is present.
-
-### Sowing & Reaping (稼穑格) Useful God
-
-Once formed, the refined Qi gathers entirely in the Day Master's **Earth**. Take Earth as the Useful God.
-
-Avoid Wood overcoming it; favor Fire and Earth assistance; Metal releasing the brilliance is wonderful; Water (Wealth) is harmless if Metal is present.
-
-### Following & Reforming (从革格) Useful God
-
-Once formed, the refined Qi gathers entirely in the Day Master's **Metal**.
-
-Take Metal as the Useful God, avoiding Fire control. Favor Earth and Metal assistance; Water releasing the brilliance is wonderful; Wood (Wealth) is harmless if Water is present.
-
-### Moistening Downward (润下格) Useful God
-
-Once formed, the refined Qi gathers entirely in the Day Master's **Water**. Take Water as the Useful God.
-
-Avoid Earth control; favor Metal and Water assistance; Wood releasing the brilliance is wonderful; Fire (Wealth) is harmless if Wood is present.
-
-| Structure / Condition | Follow Wealth (从财格) | Follow Killings (从杀格) | Follow Officer (从官格) |
-| --- | --- | --- | --- |
-| Day Stem | Weak | Weak | Weak |
-| Life Stages | Weak | Weak | Weak |
-| Heavenly Stems | Produce and support Wealth | Produce Killings, no Resource | Produce Officer, no Resource |
-| Earthly Branches | Wealth branches | Killings branches | Officer branches |
-| Frame | Wealth frame | Killings frame | Officer frame |
-
-### Follow Wealth (从财格) Useful God
-
-Once formed, the refined Qi gathers entirely in the **Wealth** being followed. Take Wealth as the Useful God.
-
-Favor Eating God / Hurting Officer and Wealth supporting it. Avoid Friend / Rob Wealth plundering it, and avoid Resource aiding the Day Master. Encountering Officer is harmless.
-
-### Follow Killings (从杀格) Useful God
-
-Once formed, all momentum belongs to **Seven Killings (七杀)**. Take Killings as the Useful God.
-
-Unlike a regular Eight-Structure chart that uses Killings, this chart exclusively favors Wealth and Killings reinforcing each other. It avoids Resource draining Killings to feed the Day Master, and Friend/Rob Wealth resisting Killings is likewise unfavorable.
-
-### Follow Officer (从官格) Useful God
-
-When the Day Master is feeble while Officer is overwhelmingly strong and abundant with no Resource to nourish the self, the Day Master truly cannot withstand the Officer and is read as a Follow Officer structure.
-
-Its favorable and unfavorable Useful God rules are identical to Follow Killings.
-
-| Structure / Condition | Follow Child (从儿格) | Follow Prosperity (从旺格) | Follow Strength (从强格) |
-| --- | --- | --- | --- |
-| Day Stem | Weak | Strong | Strong |
-| Heavenly Stems | Produce Eating / Hurting | Resource produces, no Officer/Killings | Abundant Resource |
-| Earthly Branches | Combine into a frame | All Friend / Rob Wealth | Abundant Friend/Rob, no Officer/Killings |
-| Flow | Drained with no generation | — | — |
-
-### Follow Child (从儿格) Useful God
-
-Once formed, take **Eating God / Hurting Officer (伤食)** as the refined Qi and Useful God. It does not fear Friend / Rob Wealth, because Friend / Rob simply feed Eating / Hurting further.
-
-It delights in meeting **Wealth**—called "the child producing another child," letting refined Qi circulate continuously.
-
-Officer / Killings are unfavorable because they attack the Day Master and clash like fire and ice against Eating / Hurting. **Resource** is the single worst taboo, because Resource suppresses Eating / Hurting.
-
-Meeting additional Eating / Hurting aids the Useful God and is naturally welcome.
-
-### Follow Prosperity (从旺格) Useful God
-
-Once formed, take **Friend / Rob Wealth (比劫)** as the Useful God, favoring assistance from Resource and Friend / Rob.
-
-Meeting Officer / Killings is called "offending the prosperous" and brings sudden calamity.
-
-Meeting Wealth sparks fierce contention over profit—perilous in the extreme. If Resource is light in the chart, encountering Eating / Hurting is harmless.
-
-### Follow Strength (从强格) Useful God
-
-Once formed, take the dominant **strong elements** as the Useful God (Resource and Friend / Rob Wealth may both be used). Meeting Friend / Rob and Resource complies with the surge and is most auspicious. Eating / Hurting collide with Resource and bring misfortune; encountering Wealth or Officer / Killings provokes the dominant force and puts the chart in grave danger.
-
-| Transform Qi (化气格) | Transform Earth (化土格) | Transform Metal (化金格) | Transform Water (化水格) | Transform Wood (化木格) | Transform Fire (化火格) |
+| Relation \ Base | Friend / Rob (比劫) | Eating / Hurting (食伤) | Wealth (正偏财) | Officer / Killings (官杀) | Resource (正偏印) |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| Birth Month | Xu, Chou, Wei (戌丑未) | Si, You, Chou, Shen (巳酉丑申) | Shen, Zi, Chen, Hai (申子辰亥) | Hai, Mao, Wei, Yin (亥卯未寅) | Yin, Wu, Xu, Si (寅午戌巳) |
-| Day & Hour | Jia-Ji / Ji-Jia (甲己 / 己甲) | Yi-Geng / Geng-Yi (乙庚 / 庚乙) | Bing-Xin / Xin-Bing (丙辛 / 辛丙) | Ding-Ren / Ren-Ding (丁壬 / 壬丁) | Wu-Gui / Gui-Wu (戊癸 / 癸戊) |
-| Month & Day | Jia-Ji / Ji-Jia (甲己 / 己甲) | Yi-Geng / Geng-Yi (乙庚 / 庚乙) | Bing-Xin / Xin-Bing (丙辛 / 辛丙) | Ding-Ren / Ren-Ding (丁壬 / 壬丁) | Wu-Gui / Gui-Wu (戊癸 / 癸戊) |
-| Absent Element | Wood (木) | Fire (火) | Earth (土) | Metal (金) | Water (水) |
+| **Generates (相生)** | Eating / Hurting | Wealth | Officer / Killings | Resource | Friend / Rob |
+| **Controls (相克)** | Wealth | Officer / Killings | Resource | Friend / Rob | Eating / Hurting |
 
-*(Editor's note: OCR typos `已酉丑申` and `寅无戌已` in the source have been corrected to `巳酉丑申` and `寅午戌巳`.)*
+### Success, Breakdown & Minister God (*Xiangshen*, 相神) Table
 
-### Transform Qi (化气格) Useful God
+In *Ziping Zhenquan* (`《子平真诠》`), the heart of structure reading lies less in naming the pattern than in evaluating **whether the Minister God (*xiangshen*) preserves or rescues it**:
 
-Once formed, a Transform Qi structure naturally favors elements that produce and aid the **Transformed Spirit (化神)**. However, if the Transformed Spirit is overly strong, it may welcome drainage—taking the draining element as the Useful God. Or if the transformation suffers damage and is rescued, the rescuing character serves as the Useful God. In no case may the character that breaks the Transformed Spirit serve as Useful God. In short, whatever goes along with the Useful God is favorable, and whatever opposes it is unfavorable; weigh the extremes carefully.
+| Structure | Classic Success Config | Classic Breakdown | Typical Rescue (*Xiangshen*) |
+| :---: | :--- | :--- | :--- |
+| **Direct Officer (正官)** | Wealth & Resource support; pure single Officer | Hurting Officer attacking; Officer-Killings mix; clashes/combines | Resource controls Hurting Officer (or Wealth mediates); combine Killings to keep Officer |
+| **Seven Killings (七杀)** | Eating God controls; Killings→Resource; Blade pairs Killings | Owl seizing Eating God; Wealth feeding Killings on weak DM; over-control | Wealth breaks Owl to free Eating God; balance control vs. transformation |
+| **Wealth (正偏财)** | Wealth generates Officer; Output generates Wealth; strong DM | Rob Wealth plundering; heavy Wealth + Officer on weak DM | Officer checks Rob Wealth, or Output bridges Rob Wealth into Wealth |
+| **Resource (正偏印)** | Officer→Resource; Killings→Resource; discard Indirect Resource for Wealth | Wealth breaking Resource (weak DM); Owl seizing Eating God; excess un-drained | Friend/Rob protects Resource, or Officer combines Wealth |
+| **Eating God (食神)** | Eating God→Wealth; Eating God controls Killings; strong DM & Output | Owl seizing Eating God; excessive drain; Tomb/Void | Wealth counters Owl; Friend/Rob supports the Day Master |
+| **Hurting Officer (伤官)** | Output→Wealth; Hurting Officer + Resource; Harnessing Killings | Seeing Direct Officer (esp. Fire-Earth, Earth-Metal); Wealth-Resource clash | Wealth mediates or Resource restrains Hurting Officer; climate urgency exceptions |
+
+### Useful God Quick-Reference by Dominant Imbalance
+
+The source draft had confusing repeated column headers (`伤食`, `官杀`, `财`). They are reorganized below by **which star dominates the chart**:
+
+| Structure | Weak DM: Heavy Wealth | Weak DM: Heavy Output | Weak DM: Heavy Officer/Killings | Strong DM: Heavy Friend/Rob | Strong DM: Heavy Resource | Strong DM: Heavy Output | Strong DM: Heavy Wealth/Officer |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Direct Officer** | Friend/Rob (else Resource) | Resource | Resource | Officer | Wealth | Wealth | — |
+| **Direct / Indirect Wealth** | Friend/Rob | — | Resource | Output or Officer/Killings | Wealth | Wealth | — |
+| **Direct / Indirect Resource** | Friend/Rob | Resource | Resource | Officer/Killings or Output | Wealth | — | Officer/Killings |
+| **Eating God** | Friend/Rob | Resource | Resource | Output | Wealth | — | Officer/Killings |
+| **Seven Killings** | Friend/Rob | Resource | Resource | Killings | Wealth | — | Output (control Killings) |
+| **Hurting Officer** | Friend/Rob | Resource | Resource | Killings (or Wealth) | Wealth | — | — |
+
+### Key Concepts
+
+- **Requirements of a Sound Structure**: Seasonal timing, roots, supporting Qi, stems free of unrescued clashes/combines, and branches supported without destructive clashes—or rescued when struck (e.g., Jia attacked by Geng, rescued by Yi combining Geng or Bing controlling Geng).
+- **Sound Useful God (`健全`)**: Unharmed by punishment, clash, control, or binding combination.
+- **Minister God (`相神`)**: A rescuing character that protects or mediates when the structure or Useful God is threatened.
+- **Combined Structure & Useful God (`格局相兼`)**: The structure-forming star also serves as the chart's Useful God (e.g., Direct Officer structure using Officer).
+- **Pure vs. Turbid (`清浊`)**: Pure when taboo forces are removed or converted harmoniously; turbid when opposing forces tangle without resolution.
+
+## 4. Established Prosperity (*Jianlu*) & Monthly Blade (*Yueren*)
+
+When the Month Branch's Main Qi is the Day Master's **Friend** (*Jianlu*, 建禄) or **Rob Wealth** (*Yangren*, 阳刃), it stands **outside the Eight Regular Structures**—look elsewhere in the chart for Wealth, Officer, Killings, Output, or Resource to take as the Useful God.
 
 ### Established Prosperity Structure (建禄格)
 
-Whenever the Month Branch is the **Prosperity Branch (禄)** of the Day Stem:
+Jia in Yin, Yi in Mao, **Bing/Wu in Si** *(fixed OCR `已` → `巳`)*, Ding/Ji in Wu, Geng in Shen, Xin in You, Ren in Hai, Gui in Zi:
 
-- Jia (甲) day in Yin (寅) month
-- Yi (乙) day in Mao (卯) month
-- Bing (丙) or Wu (戊) day in Si (巳) month
-- Ding (丁) or Ji (己) day in Wu (午) month
-- Geng (庚) day in Shen (申) month
-- Xin (辛) day in You (酉) month
-- Ren (壬) day in Hai (亥) month
-- Gui (癸) day in Zi (子) month
-
-All of these form an **Established Prosperity Structure (建禄格)**.
-
-### Established Prosperity Useful God Rules
-
-- Wealth abundant, weak Day Master -> **Friend / Rob Wealth** is best.
-- Wealth abundant, strong Day Master -> **Officer / Killings** is best (Eating / Hurting also work if no Officer/Killings).
-- Officer / Killings abundant, weak Day Master -> **Resource** is best.
-- Officer / Killings abundant, strong Day Master -> **Wealth** is best.
-- Eating / Hurting abundant, weak Day Master -> **Resource** is best.
-- Eating / Hurting abundant, strong Day Master -> **Wealth** is best.
-- Friend / Rob Wealth abundant -> **Officer / Killings** is best.
-- Resource abundant -> **Wealth** is best.
+| Dominant Feature | Weak Day Master | Strong Day Master |
+| :---: | :---: | :---: |
+| Heavy Wealth | Friend / Rob Wealth | Officer / Killings (or Output) |
+| Heavy Officer / Killings | Resource | Wealth (or Output controlling Killings) |
+| Heavy Output | Resource | Wealth |
+| Heavy Friend / Rob Wealth | — | Officer / Killings (or Output draining) |
+| Heavy Resource | — | Wealth |
 
 ### Monthly Blade Structure (月刃格)
 
-Whenever the Month Branch is the **Blade (刃)** of the Day Stem—Jia (甲) day in Mao (卯) month, Geng (庚) day in You (酉) month, or Ren (壬) day in Zi (子) month—it forms a **Monthly Blade Structure (月刃格)**.
+When the Month Branch holds the **Yang Blade** of a Yang Day Stem—**Jia in Mao, Geng in You, Ren in Zi** *(fixed OCR `月壬格` → `月刃格`)*—it forms a **Monthly Blade Structure**.
 
-### Cases Not Taken as Monthly Blade
+::: info Why Many Yin Stems & Certain Months Do Not Take Blade
+Classical *Ziping Zhenquan* notes that the Yang Blade is fierce and calls for Officer/Killings discipline. When the Month Branch hides usable Wealth, Officer, Resource, or Output, those hidden stems are typically taken instead:
+- **Yi in Yin**: take Bing Fire (Hurting Officer) or Wu Earth (Indirect Wealth).
+- **Bing in Wu**: take Ji Earth (Hurting Officer) when not reading as Blade.
+- **Wu in Wu**: take Ding Fire (Direct Resource) when not reading as Blade.
+- **Ding in Si**: take Geng Metal (Direct Wealth) or Wu Earth (Hurting Officer). *(OCR `己月` fixed to `巳月`)*
+- **Ji in Si**: take Bing Fire (Direct Resource) or Geng Metal (Hurting Officer). *(OCR `己月` fixed to `巳月`)*
+- **Xin in Shen**: take Wu Earth (Direct Resource) or Ren Water (Hurting Officer).
+- **Gui in Hai**: take Jia Wood (Hurting Officer).
+:::
 
-- Yi (乙) day in Yin (寅) month: do not take Blade; take Bing Fire (Hurting Officer) or Wu Earth (Indirect Wealth) inside Yin.
-- Bing (丙) day in Wu (午) month: do not take Blade; take Ji Earth (Hurting Officer) inside Wu.
-- Wu (戊) day in Wu (午) month: do not take Blade; take Ding Fire (Direct Resource) inside Wu.
-- Ding (丁) day in Si (巳) month: do not take Blade; take Geng Metal (Direct Wealth) or Wu Earth (Hurting Officer) inside Si.
-- Ji (己) day in Si (巳) month: do not take Blade; take Bing Fire (Direct Resource) or Geng Metal (Hurting Officer) inside Si.
-- Xin (辛) day in Shen (申) month: do not take Blade; take Wu Earth (Direct Resource) or Ren Water (Hurting Officer) inside Shen.
-- Gui (癸) day in Hai (亥) month: do not take Blade; take Jia Wood (Hurting Officer) inside Hai.
+**Monthly Blade Useful God Guide**: Abundant Wealth → Officer/Killings; abundant Officer/Killings or Output → Wealth; abundant Friend/Rob → **must use Officer/Killings** (or Output); abundant Resource → Wealth; filled entirely with Wealth, Officer, and Output → Resource to support the self.
 
-*(Editor's note: OCR typos `己月` in Ding and Ji entries have been corrected to `Si month (巳月)`.)*
+## 5. Special / External Structures (*Waige*, 外格)
 
-### Monthly Blade Useful God Rules
+When one elemental force overwhelmingly dominates and ordinary balancing fails, follow the momentum carefully. Apply special structures conservatively—do not label a chart "Follow" merely because the Day Master is slightly weak.
 
-- Monthly Blade with abundant Wealth -> use **Officer / Killings**.
-- Monthly Blade with abundant Officer / Killings -> use **Wealth**.
-- Monthly Blade with abundant Eating / Hurting -> also use **Wealth**.
-- Monthly Blade with abundant Friend / Rob Wealth -> must use **Officer / Killings**.
-- Monthly Blade with abundant Resource -> use **Wealth**.
-- Monthly Blade filled entirely with Wealth, Officer, and Eating / Hurting -> take **Resource** as Useful God.
+### 1. Five Dominant Structures (*Zhuanwang*, 专旺格)
 
-## Worked Example
+| Structure | Bent & Straight (曲直格) | Flaming Upward (炎上格) | Sowing & Reaping (稼穑格) | Following & Reforming (从革格) | Moistening Downward (润下格) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **Day Stem** | Jia / Yi | Bing / Ding | Wu / Ji | Geng / Xin | Ren / Gui |
+| **Season** | Spring | Summer | Four Transitions | Autumn | Winter |
+| **Directional / Harmony Frame** | Yin-Mao-Chen / Hai-Mao-Wei | Si-Wu-Wei / Yin-Wu-Xu | Pure Chen-Xu-Chou-Wei | Shen-You-Xu / Si-You-Chou | Hai-Zi-Chou / Shen-Zi-Chen |
+| **Taboo Absent Element** | Metal (庚辛申酉) | Water (壬癸亥子) | Wood (甲乙寅卯) | Fire (丙丁午未) | Earth (戊己未戌) |
+| **Useful & Favorable** | Wood/Water; Fire output | Fire/Wood; Earth output | Earth/Fire; Metal output | Metal/Earth; Water output | Water/Metal; Wood output |
+| **Wealth Exception** | Earth harmless with Fire | Metal harmless with Earth | Water harmless with Metal | Wood harmless with Water | Fire harmless with Wood |
 
-Using the earlier chart: **Gui-Mao (癸卯), Xin-You (辛酉), Jia-Shen (甲申), Yi-Hai (乙亥)**
+### 2. Follow Structures (*Congge*, 从格)
 
-| Year | Month | Day | Hour | Row |
-| :---: | :---: | :---: | :---: | :---: |
-| Gui 癸 (Direct Resource / 正印) | Xin 辛 (Direct Officer / 正官) | Jia 甲 (Day Master) | Yi 乙 (Rob Wealth / 劫财) | Heavenly Stems |
-| Mao (卯) | You (酉) | Shen (申) | Hai (亥) | Earthly Branches |
-| Yi 乙 (Rob Wealth / 劫财) | Xin 辛 (Direct Officer / 正官) | Geng 庚 (Seven Killings / 七杀) | Ren 壬 (Owl God / 枭神) | Hidden Stems |
-| | | Ren 壬 (Owl God / 枭神) | Jia 甲 (Friend / 比肩) | |
-| | | Wu 戊 (Indirect Wealth / 偏财) | | |
+| Structure | Day Master | Heavenly Stems | Earthly Branches | Useful God & Taboos |
+| :---: | :---: | :--- | :--- | :--- |
+| **Follow Wealth (从财)** | Extremely Weak | Output feeding Wealth | Wealth land/frame | Use Wealth; favor Output & Wealth, Officer harmless; **avoid Friend/Rob & Resource** |
+| **Follow Killings (从杀)** | Extremely Weak | Feeding Killings, no Resource | Killings land/frame | Use Killings; favor Wealth→Killings; **avoid Resource & Friend/Rob** |
+| **Follow Officer (从官)** | Extremely Weak | Feeding Officer, no Resource | Officer land/frame | Same rules as Follow Killings |
+| **Follow Child (从儿)** | Extremely Weak | Drained, no generation | Output frame | Use Output; welcomes Friend/Rob & **Wealth** ("child produces child"); **avoid Officer/Killings & especially Resource** |
+| **Follow Prosperity (从旺)** | Extremely Strong | Resource feeds, no Officer/Killings | All Friend/Rob | Use Friend/Rob; **Officer/Killings trigger disaster; Wealth provokes fierce loss** |
+| **Follow Strength (从强)** | Extremely Strong | Heavy Resource | Abundant Friend/Rob, no Officer/Killings | Use Resource & Friend/Rob; **avoid Output clashing Resource, and Wealth/Officer provoking strength** |
 
-Look at the Month Pillar: it is You (酉) month, and Xin (辛) reveals directly on the Month Stem. Therefore, this is a **Direct Officer Structure (正官格)**.
+#### True Follow vs. False Follow
 
-### Additional Fallback Rules
+| Dimension | True Follow (*Zhencong*, 真从) | False Follow (*Jiacong*, 假从) |
+| :---: | :--- | :--- |
+| **Day Master Roots** | Zero native roots or Resource roots; no stem support | Tiny hidden root (tomb/residual) or floating Resource/Friend suppressed |
+| **Purity of Momentum** | Entire chart flows toward the followed element | Minor resisting Qi remains and needs luck cycles to clear |
+| **Luck Cycle Response** | Strongly favors complying luck; opposing luck sparks sharp reversals | Favors clearing the tiny root ("false turns true"); strong self-support luck creates swings |
 
-- If the Month Branch's **Main Qi** does not reveal in the stems, but another **hidden stem** inside the Month Branch does reveal (for example, in Yin month, Jia does not reveal, yet Bing or Wu reveals), take that revealing stem as the structure. If two hidden stems both reveal, choose the stronger one free from control and binding.
-- If neither the Main Qi nor any hidden stem of the Month Branch reveals on the stems, weigh all the hidden stems (*Renyuan*) inside the Month Branch and choose the strongest one free from control and binding.
-- **Friend / Rob Wealth (比劫)** cannot establish one of the Eight Regular Structures; Prosperity (禄) and Blade (刃) lie outside the Eight Regular Structures.
+### 3. Five Transform Qi Structures (*Huaqi*, 化气格)
+
+| Structure | Transform Earth (化土) | Transform Metal (化金) | Transform Water (化水) | Transform Wood (化木) | Transform Fire (化火) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **Adjacent Pair** | Jia-Ji / Ji-Jia | Yi-Geng / Geng-Yi | Bing-Xin / Xin-Bing | Ding-Ren / Ren-Ding | Wu-Gui / Gui-Wu |
+| **Favorable Months** | Chen, Xu, Chou, Wei | Si, You, Chou, Shen | Shen, Zi, Chen, Hai | Hai, Mao, Wei, Yin | Yin, Wu, Xu, Si |
+| **Taboo Element** | Wood | Fire | Earth | Metal | Water |
+
+*(Editor's note: OCR typos `已酉丑申` and `寅无戌已` are corrected to `巳酉丑申` and `寅午戌巳`.)*
+
+> **Three requirements for true transformation**: (1) The combining stems must sit **adjacent** to the Day Master (Month-Day or Day-Hour); (2) the **Month Branch** must carry the transformed element's momentum (or form its harmony frame); (3) there is no element breaking the Transformed Spirit and no competing third stem (*zhenghe*, 争合).
+
+## 6. Four Verified Worked Examples
+
+Each chart below has been verified for Five Tigers, Five Rats, and Hidden Stems; test them directly in the [Online BaZi Calculator](/en/paiban).
+
+### Example 1: Direct Officer via Revealed Main Qi
+
+Four Pillars: **Gui-Mao (癸卯) · Xin-You (辛酉) · Jia-Shen (甲申) · Yi-Hai (乙亥)**
+
+<table class="xx-bazi-inline">
+  <thead>
+    <tr><th>Row</th><th>Year</th><th>Month</th><th>Day</th><th>Hour</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Stem</strong></td><td>Gui 癸 (DR)</td><td>Xin 辛 (DO)</td><td><strong>Jia 甲 (DM)</strong></td><td>Yi 乙 (RW)</td></tr>
+    <tr><td><strong>Branch</strong></td><td>Mao (卯)</td><td>You (酉)</td><td>Shen (申)</td><td>Hai (亥)</td></tr>
+    <tr><td><strong>Hidden</strong></td><td>Yi (RW)</td><td>Xin (DO)</td><td>Geng (7K) Ren (IR) Wu (IW)</td><td>Ren (IR) Jia (F)</td></tr>
+  </tbody>
+</table>
+
+- **Structure**: **You (酉)** month's Main Qi **Xin (辛)** reveals directly on the Month Stem → **Direct Officer Structure (正官格)**.
+- **Reading Note**: Gui Resource and Yi-Hai bolster Jia Wood; watch the hidden Geng Killings in Shen mixing with Xin Officer and the Mao-You clash shaking the Monthly Command.
+
+### Example 2: Mixed-Qi Month via Residual Revealed Stem
+
+Four Pillars: **Yi-Chou (乙丑) · Geng-Chen (庚辰) · Ren-Wu (壬午) · Xin-Hai (辛亥)**
+
+<table class="xx-bazi-inline">
+  <thead>
+    <tr><th>Row</th><th>Year</th><th>Month</th><th>Day</th><th>Hour</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Stem</strong></td><td>Yi 乙 (HO)</td><td>Geng 庚 (IR)</td><td><strong>Ren 壬 (DM)</strong></td><td>Xin 辛 (DR)</td></tr>
+    <tr><td><strong>Branch</strong></td><td>Chou (丑)</td><td>Chen (辰)</td><td>Wu (午)</td><td>Hai (亥)</td></tr>
+    <tr><td><strong>Hidden</strong></td><td>Ji (DO) Gui (RW) Xin (DR)</td><td>Wu (7K) Yi (HO) Gui (RW)</td><td>Ding (DW) Ji (DO)</td><td>Ren (F) Jia (EG)</td></tr>
+  </tbody>
+</table>
+
+- **Structure**: **Chen (辰)** hides Wu (Main), Yi (Middle), and Gui (Residual). Neither Wu nor Gui reveals on the stems; only **Yi Wood (Hurting Officer)** reveals on the Year Stem → **Hurting Officer Structure (伤官格)**.
+- **Reading Note**: Geng (IR) and Xin (DR) sit on Month and Hour Stems alongside a rooted Ren Day Master—illustrating Hurting Officer paired with Resource, where Yi-Geng binding and Resource weight must be balanced carefully.
+
+### Example 3: Established Prosperity (*Jianlu*) Outside the Eight Structures
+
+Four Pillars: **Geng-Wu (庚午) · Wu-Yin (戊寅) · Jia-Zi (甲子) · Bing-Yin (丙寅)**
+
+<table class="xx-bazi-inline">
+  <thead>
+    <tr><th>Row</th><th>Year</th><th>Month</th><th>Day</th><th>Hour</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Stem</strong></td><td>Geng 庚 (7K)</td><td>Wu 戊 (IW)</td><td><strong>Jia 甲 (DM)</strong></td><td>Bing 丙 (EG)</td></tr>
+    <tr><td><strong>Branch</strong></td><td>Wu (午)</td><td>Yin (寅)</td><td>Zi (子)</td><td>Yin (寅)</td></tr>
+    <tr><td><strong>Hidden</strong></td><td>Ding (HO) Ji (DW)</td><td>Jia (F) Bing (EG) Wu (IW)</td><td>Gui (DR)</td><td>Jia (F) Bing (EG) Wu (IW)</td></tr>
+  </tbody>
+</table>
+
+- **Structure**: Jia born in **Yin (寅)** month stands on its Prosperity Branch → **Established Prosperity Structure (建禄格)**, outside the Eight Regular Structures.
+- **Reading Note**: Double Yin roots plus Zi Resource make Jia strong. Both **Bing (Eating God)** and **Wu (Indirect Wealth)** reveal from Yin to counter and balance Year Stem **Geng (Seven Killings)**—an instructive **Eating God controlling Killings while nourishing Wealth** configuration.
+
+### Example 4: True Follow Wealth Structure
+
+Four Pillars: **Bing-Wu (丙午) · Wu-Xu (戊戌) · Yi-Si (乙巳) · Bing-Xu (丙戌)**
+
+<table class="xx-bazi-inline">
+  <thead>
+    <tr><th>Row</th><th>Year</th><th>Month</th><th>Day</th><th>Hour</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Stem</strong></td><td>Bing 丙 (HO)</td><td>Wu 戊 (DW)</td><td><strong>Yi 乙 (DM)</strong></td><td>Bing 丙 (HO)</td></tr>
+    <tr><td><strong>Branch</strong></td><td>Wu (午)</td><td>Xu (戌)</td><td>Si (巳)</td><td>Xu (戌)</td></tr>
+    <tr><td><strong>Hidden</strong></td><td>Ding (EG) Ji (IW)</td><td>Wu (DW) Xin (7K) Ding (EG)</td><td>Bing (HO) Geng (DO) Wu (DW)</td><td>Wu (DW) Xin (7K) Ding (EG)</td></tr>
+  </tbody>
+</table>
+
+- **Structure**: Yi Wood born in **Wu-Xu (戊戌)** month with double Bing, double Xu, Wu, and Si—**zero Water (Resource) and zero Wood (Friend/Rob)** anywhere in the stems or hidden stems, and no adjacent combining stem for Yi → textbook **True Follow Wealth Structure (Output generating Wealth)**.
+- **Reading Note**: Follow the momentum with Fire and Earth (Output → Wealth). Luck cycles entering Water or Wood (Hai, Zi, Yin, Mao) resist the dominant surge and require caution.
+
+## Further Reading
+
+- **Guide Chapters**: [Origins of Chart Structures](/en/guide/begin/009_geju_orgin) · [Selecting the Useful God](/en/guide/high/005_yongshen) · [Blind School: Guest, Host & Work](/en/guide/high/016_mangpai)
+- **Classical Texts (ZH)**: <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a> · <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a> · <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em> (《盲派命理总编》)</a> · <a href="/docs/盲派口诀技法/" target="_self"><em>Blind School Verses</em> (《盲派口诀技法》)</a>
