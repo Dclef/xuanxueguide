@@ -80,7 +80,7 @@ Search and read the organized public-domain Blind School verses in the Classical
 
 <div class="xx-card-grid">
   <a class="xx-link-card" href="/docs/盲派口诀技法/" target="_self">
-    <strong>Blind School Verse Techniques (9 Volumes, ZH) →</strong>
+    <strong>Blind School Verse Techniques (20 Volumes, ZH) →</strong>
     <span>Pure verse edition: Guest & Host, Ten Gods & Lu/Blade, Clashes & Vaults, marriage, and luck timing</span>
   </a>
   <a class="xx-link-card" href="/docs/盲派命理总编/" target="_self">

@@ -79,7 +79,7 @@ flowchart LR
 
 <div class="xx-card-grid">
   <a class="xx-link-card" href="/docs/盲派口诀技法/" target="_self">
-    <strong>《盲派口诀技法》全九卷 →</strong>
+    <strong>《盲派口诀技法》全二十卷 →</strong>
     <span>纯口诀部：宾主体用、十神禄刃、刑冲暗合墓库、婚姻与串宫压运</span>
   </a>
   <a class="xx-link-card" href="/docs/盲派命理总编/" target="_self">
