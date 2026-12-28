@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useData } from 'vitepress';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { CITY_LONGITUDES } from '../data/cities';
 import {
   type BaziTermReference,
@@ -152,6 +152,20 @@ function hourToTimeIndex(hour: number): number {
   if (hour === 23) return 12;
   return Math.floor((hour + 1) / 2);
 }
+
+function syncShichenFromTime(timeStr: string) {
+  const parts = (timeStr || '').split(':');
+  const hr = parseInt(parts[0] ?? '', 10);
+  if (!Number.isInteger(hr) || hr < 0 || hr > 23) return;
+  const nextIdx = hourToTimeIndex(hr);
+  if (solarShichen.value !== nextIdx) {
+    solarShichen.value = nextIdx;
+  }
+}
+
+watch(solarTime, (val) => {
+  syncShichenFromTime(val);
+});
 
 function onShichenChange() {
   const defaults = ['00:30','02:00','04:00','06:00','08:00','10:00','12:00','14:00','16:00','18:00','20:00','22:00','23:30'];
