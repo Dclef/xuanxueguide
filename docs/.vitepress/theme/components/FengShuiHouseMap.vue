@@ -963,6 +963,24 @@ const currentTransformText = computed(() => {
         <polygon :points="wallQuad(0, 3, 3, 3, CURB_H)" class="iso-wall-front" />
         <polygon :points="wallQuad(3, 0, 3, 3, CURB_H)" class="iso-wall-front-r" />
 
+        <!-- 真实外墙入户门洞（前墙齐平剖面矮墙，门标外置在台座外缘，不遮挡室内标签） -->
+        <g v-if="doorOpening" pointer-events="none">
+          <polygon
+            :points="wallQuad(doorOpening.u1, doorOpening.v1, doorOpening.u2, doorOpening.v2, doorOpening.edge === 'S' || doorOpening.edge === 'E' ? 30 : CURB_H)"
+            fill="#8f3226" stroke="#fff7ec" stroke-width="1.2"
+          />
+          <g
+            :transform="doorOpening.edge === 'S' || doorOpening.edge === 'E'
+              ? `translate(${doorMidPt()[0]}, ${doorMidPt()[1] - 22})`
+              : doorOpening.edge === 'N'
+                ? `translate(${doorMidPt()[0] - 22}, ${doorMidPt()[1] + 45})`
+                : `translate(${doorMidPt()[0] + 22}, ${doorMidPt()[1] + 45})`"
+          >
+            <rect x="-22" y="-10" width="44" height="19" rx="5" fill="#8f3226" stroke="#fff7ec" stroke-width="1" />
+            <text x="0" y="3" text-anchor="middle" fill="#fffaf4" font-size="10.5" font-weight="700">{{ tr('入户门', 'Door') }}</text>
+          </g>
+        </g>
+
         <!-- 顶层胶囊标签（合并客厅显示一个居中大标签） -->
         <g pointer-events="none">
           <template v-for="cell in isoCells" :key="`lbl-${cell.key}`">
@@ -970,11 +988,19 @@ const currentTransformText = computed(() => {
               v-if="!mergedLiving || cell.key !== mergedLiving.secondary.key"
               :transform="`translate(${pt(
                 mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerC + 0.5 : cell.c + 0.5,
-                mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerR + 0.72 : cell.r + 0.84,
+                mergedLiving && cell.key === mergedLiving.primary.key
+                  ? mergedLiving.centerR + 0.72
+                  : cell.isDoor && cell.r === 2
+                    ? cell.r + 0.56
+                    : cell.r + 0.84,
                 0,
               )[0].toFixed(1)}, ${pt(
                 mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerC + 0.5 : cell.c + 0.5,
-                mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerR + 0.72 : cell.r + 0.84,
+                mergedLiving && cell.key === mergedLiving.primary.key
+                  ? mergedLiving.centerR + 0.72
+                  : cell.isDoor && cell.r === 2
+                    ? cell.r + 0.56
+                    : cell.r + 0.84,
                 0,
               )[1].toFixed(1)})`"
             >
@@ -1003,23 +1029,11 @@ const currentTransformText = computed(() => {
           </template>
         </g>
 
-        <!-- 真实外墙入户门洞 -->
-        <g v-if="doorOpening" pointer-events="none">
-          <polygon
-            :points="wallQuad(doorOpening.u1, doorOpening.v1, doorOpening.u2, doorOpening.v2, doorOpening.edge === 'S' || doorOpening.edge === 'E' ? 30 : 20)"
-            fill="#8f3226" stroke="#fff7ec" stroke-width="1.2"
-          />
-          <g :transform="`translate(${doorMidPt()[0]}, ${doorMidPt()[1] - (doorOpening.edge === 'S' || doorOpening.edge === 'E' ? 22 : 14)})`">
-            <rect x="-22" y="-10" width="44" height="19" rx="5" fill="#8f3226" stroke="#fff7ec" stroke-width="1" />
-            <text x="0" y="3" text-anchor="middle" fill="#fffaf4" font-size="10.5" font-weight="700">{{ tr('入户门', 'Door') }}</text>
-          </g>
-        </g>
-
         <!-- 罗盘四极方位（固定不动） -->
         <text x="466" y="76" text-anchor="middle" class="iso-compass">{{ tr('南 · 离（火）', 'S') }}</text>
-        <text x="174" y="328" text-anchor="middle" class="iso-compass">{{ tr('北 · 坎（水）', 'N') }}</text>
+        <text x="160" y="352" text-anchor="middle" class="iso-compass">{{ tr('北 · 坎（水）', 'N') }}</text>
         <text x="174" y="76" text-anchor="middle" class="iso-compass">{{ tr('东 · 震（木）', 'E') }}</text>
-        <text x="466" y="328" text-anchor="middle" class="iso-compass">{{ tr('西 · 兑（金）', 'W') }}</text>
+        <text x="480" y="352" text-anchor="middle" class="iso-compass">{{ tr('西 · 兑（金）', 'W') }}</text>
       </svg>
     </div>
 
@@ -1115,7 +1129,7 @@ const currentTransformText = computed(() => {
         <g
           v-if="mergedLiving"
           pointer-events="none"
-          :transform="`translate(${(bx(mergedLiving.centerC) + B_CELL / 2).toFixed(1)}, ${(mergedLiving.sameRow ? by(mergedLiving.centerR) + B_CELL - 19 : by(mergedLiving.centerR) + B_CELL / 2).toFixed(1)})`"
+          :transform="`translate(${(bx(mergedLiving.centerC) + B_CELL / 2).toFixed(1)}, ${(mergedLiving.sameRow ? by(mergedLiving.centerR) + B_CELL - 19 : by(mergedLiving.centerR) + B_CELL / 2 - 19).toFixed(1)})`"
         >
           <rect
             x="-46"
