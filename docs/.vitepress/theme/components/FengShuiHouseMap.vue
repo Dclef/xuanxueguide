@@ -12,25 +12,35 @@ const { isDark } = useData();
 const { tr } = useUiLang();
 
 type ViewMode = '3d' | '2d';
-type LayoutPreset = '2b1l' | '3b2l' | '1b1l';
+type LayoutPreset = 'classic_2b' | 'wide_3b' | 'hall_3b' | 'studio_1b' | 'kua_auto';
 type RoomKind = 'living' | 'entry' | 'master' | 'study' | 'second' | 'dining' | 'kitchen' | 'bath' | 'storage' | 'balcony';
 
 const viewMode = ref<ViewMode>('3d');
-const layoutPreset = ref<LayoutPreset>('2b1l');
-const doorDir = ref<DirKey>('S');
+const layoutPreset = ref<LayoutPreset>('classic_2b');
+const rotSteps = ref(0); // 0=0°, 1=90°, 2=180°, 3=270° (顺时针旋转户型，罗盘四向固定)
+const mirrored = ref(false); // 左右镜像，一键互换主卧与次卧所在侧
+const manualDoorDir = ref<DirKey>('N'); // 仅用于 kua_auto 模式
 const showStars = ref(true);
 const showFurniture = ref(true);
 const selectedKey = ref<DirKey | 'C'>('SE');
 
 const DOOR_OPTIONS: Array<{ key: DirKey; label: string; deg: string }> = [
-  { key: 'S', label: '正南', deg: '158°–202°' },
-  { key: 'SE', label: '东南', deg: '113°–157°' },
-  { key: 'E', label: '正东', deg: '68°–112°' },
-  { key: 'NE', label: '东北', deg: '23°–67°' },
   { key: 'N', label: '正北', deg: '338°–22°' },
-  { key: 'NW', label: '西北', deg: '293°–337°' },
+  { key: 'E', label: '正东', deg: '68°–112°' },
+  { key: 'S', label: '正南', deg: '158°–202°' },
   { key: 'W', label: '正西', deg: '248°–292°' },
+  { key: 'NE', label: '东北', deg: '23°–67°' },
+  { key: 'SE', label: '东南', deg: '113°–157°' },
   { key: 'SW', label: '西南', deg: '203°–247°' },
+  { key: 'NW', label: '西北', deg: '293°–337°' },
+];
+
+const LAYOUT_OPTIONS: Array<{ key: LayoutPreset; label: string; labelEn: string; desc: string }> = [
+  { key: 'classic_2b', label: '两室一厅（双卧分左右）', labelEn: '2B1L (Split Bedrooms)', desc: '三开间朝南，主卧与次卧分居左右两翼，客厅居中。' },
+  { key: 'wide_3b', label: '三室两厅（主卧在右翼）', labelEn: '3B2L (Master Right)', desc: '主卧位于西/右翼，次卧在东/左翼，餐客居中动静分区。' },
+  { key: 'hall_3b', label: '三室两厅（南向大横厅）', labelEn: '3B2L (Wide Hall)', desc: '两格合并宽幕客厅占南向双开间，三房错落分布。' },
+  { key: 'studio_1b', label: '一居室/开间（双格宽厅）', labelEn: 'Studio / 1B1L', desc: '双格合并起居区，卧室/书桌靠南向采光，厨卫居北。' },
+  { key: 'kua_auto', label: '八宅九宫（按命卦推演）', labelEn: 'Kua Ideal Grid', desc: '不拘固定墙体，按本命吉凶排序推荐理想功能落位。' },
 ];
 
 const ROOM_NAME: Record<RoomKind, string> = {
@@ -59,19 +69,12 @@ const ROOM_HOW_TO: Record<RoomKind, string> = {
   balcony: '保持采光通风，晾晒整齐不遮死客厅光线；可摆喜用色系花盆与常青绿植，勿堆满纸箱废品。',
 };
 
-interface CellMeta {
-  key: DirKey | 'C';
-  r: number; // 0=南(back-right/top), 1=中, 2=北(front-left/bottom)
-  c: number; // 0=东(back-left/left), 1=中, 2=西(front-right/right)
-  dirLabel: string;
-  trigram: string;
-  element: WuXingCN;
-  kua?: KuaDirectionItem;
-  star: FlyingStarCell;
-  room: RoomKind;
-  zoneTone: 'golden' | 'good' | 'caution' | 'danger' | 'center';
-  isDoor: boolean;
-}
+// 固定罗盘坐标: r=0南(后右), r=1中, r=2北(前左); c=0东(后左), c=1中, c=2西(前右)
+const COORD_TO_DIR: Array<Array<DirKey | 'C'>> = [
+  ['SE', 'S', 'SW'],
+  ['E', 'C', 'W'],
+  ['NE', 'N', 'NW'],
+];
 
 const GRID_POS: Array<{ key: DirKey | 'C'; r: number; c: number }> = [
   { key: 'SE', r: 0, c: 0 },
@@ -85,6 +88,48 @@ const GRID_POS: Array<{ key: DirKey | 'C'; r: number; c: number }> = [
   { key: 'NW', r: 2, c: 2 },
 ];
 
+// 真实户型基础模板（在 rot=0, mirrored=false 时的 3x3 排布）
+const TEMPLATE_GRIDS: Record<Exclude<LayoutPreset, 'kua_auto'>, RoomKind[][]> = {
+  // 双卧分左右：主卧东南(左) / 客厅正南 / 次卧西南(右)
+  classic_2b: [
+    ['master', 'living', 'second'],
+    ['study', 'dining', 'bath'],
+    ['kitchen', 'entry', 'balcony'],
+  ],
+  // 主卧在右翼(西南)、次卧在左翼(正东)、书房东北(左)
+  wide_3b: [
+    ['balcony', 'living', 'master'],
+    ['second', 'dining', 'bath'],
+    ['study', 'entry', 'kitchen'],
+  ],
+  // 南向大横厅占两格 (0,0)+(0,1)，主卧右翼西南，次卧东北，书房西北
+  hall_3b: [
+    ['living', 'living', 'master'],
+    ['kitchen', 'dining', 'bath'],
+    ['second', 'entry', 'study'],
+  ],
+  // 一居室开间：双格横宽客厅 (1,0)+(1,1)，主卧正南居中
+  studio_1b: [
+    ['balcony', 'master', 'study'],
+    ['living', 'living', 'dining'],
+    ['kitchen', 'entry', 'bath'],
+  ],
+};
+
+function transformCoord(r: number, c: number, rot: number, flip: boolean): [number, number] {
+  let nr = r;
+  let nc = flip ? 2 - c : c;
+  for (let i = 0; i < ((rot % 4) + 4) % 4; i++) {
+    const tr = nc;
+    const tc = 2 - nr;
+    nr = tr;
+    nc = tc;
+  }
+  return [nr, nc];
+}
+
+const activeLayoutMeta = computed(() => LAYOUT_OPTIONS.find((x) => x.key === layoutPreset.value) || LAYOUT_OPTIONS[0]);
+
 const kuaByDir = computed(() => {
   const m = new Map<DirKey, KuaDirectionItem>();
   for (const d of props.summary.directions) m.set(d.dir, d);
@@ -97,35 +142,93 @@ const starByDir = computed(() => {
   return m;
 });
 
-// 按「吉位居人（主卧/书房/客厅/餐厅），凶位压厨卫储物」智能排布推荐户型
+// 实际落位映射（支持真实户型旋转/镜像，以及八宅理想九宫）
 const roomAssignment = computed(() => {
   const map = new Map<DirKey | 'C', RoomKind>();
-  map.set('C', 'living');
-  map.set(doorDir.value, 'entry');
+  if (layoutPreset.value === 'kua_auto') {
+    map.set('C', 'living');
+    map.set(manualDoorDir.value, 'entry');
+    const remain = props.summary.directions
+      .filter((d) => d.dir !== manualDoorDir.value)
+      .sort((a, b) => {
+        const sa = starByDir.value.get(a.dir)!;
+        const sb = starByDir.value.get(b.dir)!;
+        const aSha = sa.starNum === 5 || sa.starNum === 2 ? 10 : 0;
+        const bSha = sb.starNum === 5 || sb.starNum === 2 ? 10 : 0;
+        const aFav = a.isFavorableMatch ? -1.5 : 0;
+        const bFav = b.isFavorableMatch ? -1.5 : 0;
+        return a.rank + aSha + aFav - (b.rank + bSha + bFav);
+      });
+    const seq: RoomKind[] = ['master', 'study', 'second', 'dining', 'balcony', 'kitchen', 'bath'];
+    remain.forEach((d, idx) => map.set(d.dir, seq[idx] || 'storage'));
+    return map;
+  }
 
-  const remain = props.summary.directions
-    .filter((d) => d.dir !== doorDir.value)
-    .sort((a, b) => {
-      const sa = starByDir.value.get(a.dir)!;
-      const sb = starByDir.value.get(b.dir)!;
-      const aSha = sa.starNum === 5 || sa.starNum === 2 ? 10 : 0;
-      const bSha = sb.starNum === 5 || sb.starNum === 2 ? 10 : 0;
-      const aFav = a.isFavorableMatch ? -1.5 : 0;
-      const bFav = b.isFavorableMatch ? -1.5 : 0;
-      return a.rank + aSha + aFav - (b.rank + bSha + bFav);
-    });
-
-  const presets: Record<LayoutPreset, RoomKind[]> = {
-    '2b1l': ['master', 'study', 'second', 'dining', 'balcony', 'kitchen', 'bath'],
-    '3b2l': ['master', 'second', 'study', 'second', 'dining', 'kitchen', 'bath'],
-    '1b1l': ['master', 'study', 'dining', 'balcony', 'storage', 'kitchen', 'bath'],
-  };
-  const seq = presets[layoutPreset.value];
-  remain.forEach((d, idx) => {
-    map.set(d.dir, seq[idx] || 'storage');
-  });
+  const base = TEMPLATE_GRIDS[layoutPreset.value];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const [tr, tc] = transformCoord(r, c, rotSteps.value, mirrored.value);
+      map.set(COORD_TO_DIR[tr][tc], base[r][c]);
+    }
+  }
   return map;
 });
+
+// 当前实际的入户门方位（真实户型下随旋转/镜像同步变动）
+const currentDoorDir = computed<DirKey>(() => {
+  if (layoutPreset.value === 'kua_auto') return manualDoorDir.value;
+  for (const [k, v] of roomAssignment.value.entries()) {
+    if (v === 'entry' && k !== 'C') return k;
+  }
+  return 'N';
+});
+
+const doorOptionsForMode = computed(() =>
+  layoutPreset.value === 'kua_auto' ? DOOR_OPTIONS : DOOR_OPTIONS.slice(0, 4),
+);
+
+// 当用户在下拉框选「入户门」时：真实户型自动旋转到匹配边，八宅模式直接改门位
+function onDoorSelect(dir: DirKey) {
+  if (layoutPreset.value === 'kua_auto') {
+    manualDoorDir.value = dir;
+    return;
+  }
+  const baseEntry: [number, number] = [2, 1];
+  for (let r = 0; r < 4; r++) {
+    const [tr, tc] = transformCoord(baseEntry[0], baseEntry[1], r, mirrored.value);
+    if (COORD_TO_DIR[tr][tc] === dir) {
+      rotSteps.value = r;
+      return;
+    }
+  }
+}
+
+function rotateCW() {
+  rotSteps.value = (rotSteps.value + 1) % 4;
+}
+
+function toggleMirror() {
+  mirrored.value = !mirrored.value;
+}
+
+function onPresetChange(next: LayoutPreset) {
+  layoutPreset.value = next;
+  // 切换户型时保持当前旋转与镜像，便于直接对比
+}
+
+interface CellMeta {
+  key: DirKey | 'C';
+  r: number;
+  c: number;
+  dirLabel: string;
+  trigram: string;
+  element: WuXingCN;
+  kua?: KuaDirectionItem;
+  star: FlyingStarCell;
+  room: RoomKind;
+  zoneTone: 'golden' | 'good' | 'caution' | 'danger' | 'center';
+  isDoor: boolean;
+}
 
 const cells = computed<CellMeta[]>(() =>
   GRID_POS.map(({ key, r, c }) => {
@@ -153,53 +256,98 @@ const cells = computed<CellMeta[]>(() =>
       trigram: kua.trigram,
       element: kua.element,
       kua, star, room, zoneTone,
-      isDoor: doorDir.value === key,
+      isDoor: currentDoorDir.value === key,
     };
   }),
 );
 
-// 排序用于 3D 等轴测画家算法（从后向前绘制，永无遮挡错乱）
+// 识别合并的双格大客厅（避免在两个相邻 living 格里画隔墙和重复标签）
+const mergedLiving = computed(() => {
+  const livs = cells.value.filter((x) => x.room === 'living');
+  if (livs.length !== 2) return null;
+  const [a, b] = livs;
+  const sameRow = a.r === b.r && Math.abs(a.c - b.c) === 1;
+  const sameCol = a.c === b.c && Math.abs(a.r - b.r) === 1;
+  if (!sameRow && !sameCol) return null;
+  return {
+    keys: [a.key, b.key],
+    primary: a.r + a.c <= b.r + b.c ? a : b,
+    secondary: a.r + a.c <= b.r + b.c ? b : a,
+    sameRow,
+    centerR: (a.r + b.r) / 2,
+    centerC: (a.c + b.c) / 2,
+  };
+});
+
+function hasInnerDivider(cell: CellMeta, side: 'right' | 'bottom'): boolean {
+  const ml = mergedLiving.value;
+  if (side === 'right') {
+    if (cell.c >= 2) return false;
+    const neighbor = cells.value.find((x) => x.r === cell.r && x.c === cell.c + 1);
+    if (ml && ml.sameRow && neighbor && ml.keys.includes(cell.key) && ml.keys.includes(neighbor.key)) return false;
+    return true;
+  }
+  if (cell.r >= 2) return false;
+  const neighbor = cells.value.find((x) => x.r === cell.r + 1 && x.c === cell.c);
+  if (ml && !ml.sameRow && neighbor && ml.keys.includes(cell.key) && ml.keys.includes(neighbor.key)) return false;
+  return true;
+}
+
 const isoCells = computed(() => [...cells.value].sort((a, b) => a.r + a.c - (b.r + b.c) || a.c - b.c));
 const activeCell = computed(() => cells.value.find((c) => c.key === selectedKey.value) || cells.value[0]);
 
-// 新手「5 大家具具体怎么摆」清单
+// 根据「当前实际旋转/镜像后的户型」动态诊断 5 大家具摆放
 const placementGuide = computed(() => {
   const master = cells.value.find((x) => x.room === 'master');
   const study = cells.value.find((x) => x.room === 'study');
-  const living = cells.value.find((x) => x.room === 'living');
-  const entry = cells.value.find((x) => x.key === doorDir.value);
+  const living = mergedLiving.value?.primary || cells.value.find((x) => x.room === 'living');
+  const entry = cells.value.find((x) => x.key === currentDoorDir.value);
   const sha5 = cells.value.find((x) => x.star.starNum === 5);
   const sha2 = cells.value.find((x) => x.star.starNum === 2);
+  const bestDir = [...props.summary.directions]
+    .sort((a, b) => a.rank + (a.isFavorableMatch ? -1.2 : 0) - (b.rank + (b.isFavorableMatch ? -1.2 : 0)))[0];
   const favColors = props.summary.favorableEls.length
     ? ({ 木: '浅绿/原木', 火: '暖白/米橘', 土: '米黄/燕麦', 金: '素白/银灰', 水: '雾蓝/藏青' }[props.summary.favorableEls[0]] || '素雅暖白')
     : '素雅暖白';
+
+  const evalNote = (cell: CellMeta | undefined, label: string) => {
+    if (!cell?.kua) return `${label}居中宫明堂，保持开阔明亮、沙发靠实墙即可。`;
+    const isSha = cell.star.starNum === 5 || cell.star.starNum === 2;
+    if (cell.kua.isAuspicious && !isSha) {
+      return `当前在「${cell.dirLabel}（${cell.kua.star}·${cell.star.starName}）」${cell.kua.isFavorableMatch ? '★ 契合喜用' : ''}——位置很顺，按常规靠实墙摆放、搭配「${favColors}」即可。`;
+    }
+    if (cell.kua.isAuspicious && isSha) {
+      return `底盘属吉方「${cell.kua.star}」，但${props.summary.flyingYear}逢「${cell.star.starName}」——今年此房宜保持素雅安静，少大动干戈，床头/桌角可摆素白或金属静物缓冲。`;
+    }
+    return `当前落入「${cell.dirLabel}（${cell.kua.star}）」不利方，不必拆改墙体：可优先将床头/座椅转向吉方（如${bestDir.dirLabel}·${bestDir.star}）靠实墙，或与吉位房间对调功能。`;
+  };
 
   return [
     {
       icon: '🛏',
       title: '床怎么摆（主卧）',
-      where: master ? `优先放 ${master.dirLabel}（${master.kua?.star || '吉方'}）` : '优先选天医/延年位',
-      how: `床头紧靠实墙（首选靠${master?.dirLabel || '实'}面墙），枕头侧留床头柜；床品可带「${favColors}」。`,
+      where: master ? `当前 ${master.dirLabel}（${master.kua?.star || '中宫'}${master.kua?.isAuspicious ? '' : ' · 需调和'}）` : '优先选天医/延年位',
+      how: evalNote(master, '主卧'),
       avoid: '床头勿悬空背窗，勿正对卧室门或卫生间门。',
     },
     {
       icon: '🖥',
-      title: '书桌怎么摆（办公/学习）',
-      where: study ? `优先放 ${study.dirLabel}（${study.kua?.star || '生气'}）` : '优先选生气/四绿文昌',
-      how: '背靠实墙、面向房内开阔处或窗侧（斜看光最护眼），桌面左高（台灯/书立）右低整洁。',
+      title: '书桌怎么摆（书房/办公）',
+      where: study ? `当前 ${study.dirLabel}（${study.kua?.star || '中宫'}${study.kua?.isAuspicious ? '' : ' · 需调和'}）` : `建议移至 ${bestDir.dirLabel}（${bestDir.star}）`,
+      how: study ? evalNote(study, '书房') : `该户型无独立书房，建议在「${bestDir.dirLabel}」设靠墙办公角，面向开阔处。`,
       avoid: '忌背对房门让人走动（易分心），忌在五黄/二黑角敲打折腾。',
     },
     {
       icon: '🛋',
       title: '沙发怎么摆（客厅明堂）',
-      where: living ? '居中宫明堂（或延年位）' : '居客厅宽敞主墙',
+      where: living ? (mergedLiving.value ? `大横厅（跨 ${mergedLiving.value.primary.dirLabel}/${mergedLiving.value.secondary.dirLabel}）` : `当前 ${living.dirLabel}`) : '居客厅宽敞主墙',
       how: '主沙发贴实墙、茶几留足走道，电视墙清爽简洁；抱枕或地毯可呼应八字喜用色系。',
       avoid: '忌沙发背无靠直冲入户门，忌客厅堆成杂物通道。',
     },
     {
       icon: '🚪',
       title: '入户门怎么调',
-      where: entry ? `当前设在 ${entry.dirLabel}（${entry.kua?.star} / ${entry.star.starName}）` : '按实际户门',
+      where: entry ? `当前 ${entry.dirLabel}（${entry.kua?.star} / ${entry.star.starName}）` : '按实际户门',
       how: entry?.kua?.isAuspicious && entry.star.starNum !== 5 && entry.star.starNum !== 2
         ? '此门属命卦吉方：保持门厅灯亮、鞋柜整洁、不挡过道即可迎气。'
         : '无需砸门改向：门内设半高鞋柜/屏风缓冲直冲，常亮暖灯，垫素灰或米白门垫即可化解。',
@@ -215,7 +363,7 @@ const placementGuide = computed(() => {
   ];
 });
 
-// ================= 3D 等轴测投影几何（纯 SVG，无 CSS preserve-3d BUG） =================
+// ================= 3D 等轴测投影几何 =================
 const OX = 320;
 const OY = 88;
 const SX = 80;
@@ -232,7 +380,7 @@ function ptsStr(list: Array<[number, number]>): string {
   return list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 }
 
-function floorPoly(r: number, c: number, inset = 0.025): string {
+function floorPoly(r: number, c: number, inset = 0.02): string {
   return ptsStr([
     pt(c + inset, r + inset, 0),
     pt(c + 1 - inset, r + inset, 0),
@@ -269,16 +417,15 @@ function elClass(el: WuXingCN): string {
   return 'wx-water';
 }
 
-// 门洞位置计算（按选定的 doorDir 在对应的外墙开真实门洞！）
+// 门洞位置计算（按当前 entry 所在外墙开洞）
 const doorOpening = computed(() => {
-  const dc = cells.value.find((x) => x.key === doorDir.value);
+  const dc = cells.value.find((x) => x.key === currentDoorDir.value);
   if (!dc) return null;
   const { r, c } = dc;
-  // 决定门洞开在哪条外墙
-  if (r === 0) return { edge: 'S' as const, r, c, u1: c + 0.3, v1: 0, u2: c + 0.7, v2: 0 };
-  if (r === 2) return { edge: 'N' as const, r, c, u1: c + 0.3, v1: 3, u2: c + 0.7, v2: 3 };
-  if (c === 0) return { edge: 'E' as const, r, c, u1: 0, v1: r + 0.3, u2: 0, v2: r + 0.7 };
-  return { edge: 'W' as const, r, c, u1: 3, v1: r + 0.3, u2: 3, v2: r + 0.7 };
+  if (r === 0) return { edge: 'S' as const, u1: c + 0.3, v1: 0, u2: c + 0.7, v2: 0 };
+  if (r === 2) return { edge: 'N' as const, u1: c + 0.3, v1: 3, u2: c + 0.7, v2: 3 };
+  if (c === 0) return { edge: 'E' as const, u1: 0, v1: r + 0.3, u2: 0, v2: r + 0.7 };
+  return { edge: 'W' as const, u1: 3, v1: r + 0.3, u2: 3, v2: r + 0.7 };
 });
 
 function doorMidPt(): [number, number] {
@@ -293,10 +440,15 @@ const B_PAD = 36;
 const B_CELL = (B_SIZE - B_PAD * 2) / 3;
 function bx(c: number): number { return B_PAD + c * B_CELL; }
 function by(r: number): number { return B_PAD + r * B_CELL; }
+
+const currentTransformText = computed(() => {
+  if (layoutPreset.value === 'kua_auto') return tr('按命卦动态排布', 'Auto Kua layout');
+  return `${rotSteps.value * 90}°${mirrored.value ? ' · 镜像' : ''}`;
+});
 </script>
 
 <template>
-  <div class="fsm-wrap" :class="{ 'is-dark': isDark }" :aria-label="tr('房屋方位示意图（带真实房间与家具）', 'Interactive 2D/3D House Map')">
+  <div class="fsm-wrap" :class="{ 'is-dark': isDark }" :aria-label="tr('房屋方位示意图（多户型可旋转镜像）', 'Interactive 2D/3D House Map')">
     <!-- 顶部工具栏 -->
     <div class="fsm-toolbar">
       <div class="fsm-seg" role="tablist" :aria-label="tr('视图模式', 'View mode')">
@@ -311,20 +463,31 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
       <div class="fsm-controls">
         <label class="fsm-select-lbl">
           <span>{{ tr('户型', 'Layout') }}</span>
-          <select v-model="layoutPreset">
-            <option value="2b1l">{{ tr('两室一厅（推荐）', '2 Bed 1 Living') }}</option>
-            <option value="3b2l">{{ tr('三室两厅', '3 Bed 2 Living') }}</option>
-            <option value="1b1l">{{ tr('一居室/开间', 'Studio / 1 Bed') }}</option>
+          <select :value="layoutPreset" @change="onPresetChange(($event.target as HTMLSelectElement).value as LayoutPreset)">
+            <option v-for="opt in LAYOUT_OPTIONS" :key="opt.key" :value="opt.key">
+              {{ tr(opt.label, opt.labelEn) }}
+            </option>
           </select>
         </label>
+
+        <template v-if="layoutPreset !== 'kua_auto'">
+          <button type="button" class="fsm-toggle" :title="tr('顺时针旋转户型 90°（罗盘不变）', 'Rotate house 90°')" @click="rotateCW">
+            ↻ {{ tr('旋转', 'Rotate') }} {{ rotSteps * 90 }}°
+          </button>
+          <button type="button" class="fsm-toggle" :class="{ 'is-on': mirrored }" :title="tr('左右镜像互换主卧与次卧所在翼', 'Mirror left/right')" @click="toggleMirror">
+            ↔ {{ tr('镜像', 'Mirror') }}
+          </button>
+        </template>
+
         <label class="fsm-select-lbl">
           <span>{{ tr('入户门', 'Door') }}</span>
-          <select v-model="doorDir">
-            <option v-for="opt in DOOR_OPTIONS" :key="opt.key" :value="opt.key">
+          <select :value="currentDoorDir" @change="onDoorSelect(($event.target as HTMLSelectElement).value as DirKey)">
+            <option v-for="opt in doorOptionsForMode" :key="opt.key" :value="opt.key">
               {{ opt.label }}（{{ opt.deg }}）
             </option>
           </select>
         </label>
+
         <button type="button" class="fsm-toggle" :class="{ 'is-on': showStars }" @click="showStars = !showStars">
           {{ tr('飞星', 'Stars') }}
         </button>
@@ -334,60 +497,55 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
       </div>
     </div>
 
-    <!-- 新手 3 步怎么看 -->
+    <!-- 当前户型说明 + 3 步怎么看 -->
     <div class="fsm-guide-strip">
-      <strong>{{ tr('怎么看 · 3 步上手：', 'How to read: ') }}</strong>
-      <span>{{ tr('① 站客厅正中打开手机指南针，看大门在哪个方位并在上方「入户门」选好', '1. Stand in the center with a compass & pick your door direction') }}</span>
-      <span>{{ tr('② 绿/金色格（吉方）放主卧、书桌、沙发，红/灰格放厨卫或保持安静', '2. Green/Gold = bed, desk, sofa; Red/Gray = bath, storage, quiet') }}</span>
-      <span>{{ tr('③ 点图里任一房间看「怎么摆」', '3. Click any room for placement tips') }}</span>
+      <strong>{{ activeLayoutMeta.label }}（{{ currentTransformText }}）：</strong>
+      <span>{{ activeLayoutMeta.desc }}</span>
+      <span class="fsm-guide-tip">{{ tr('用「旋转 / 镜像」把主卧、次卧和入户门转到你家真实方位（罗盘南/北/东/西固定），即可按颜色看吉凶与摆法。', 'Use Rotate / Mirror to align bedrooms & door to your real compass orientation.') }}</span>
     </div>
 
-    <!-- ================= 3D 等轴测立体剖面屋模（纯 SVG，零遮挡错位 BUG） ================= -->
+    <!-- ================= 3D 等轴测立体剖面屋模 ================= -->
     <div v-if="viewMode === '3d'" class="fsm-svg-stage">
       <svg class="fsm-iso-svg" viewBox="0 0 640 400" role="img" :aria-label="tr('3D 立体房屋风水示意模型', '3D isometric house Feng Shui diagram')">
         <!-- 投影阴影 -->
         <polygon :points="ptsStr([pt(0, 3, -PLINTH_H), pt(3, 3, -PLINTH_H), pt(3, 0, -PLINTH_H), pt(0, 0, -PLINTH_H)])" fill="rgba(40,30,20,0.09)" transform="translate(0, 12)" />
 
-        <!-- 地基台座侧面（左前 + 右前） -->
+        <!-- 地基台座侧面 -->
         <polygon :points="ptsStr([pt(0, 3, 0), pt(3, 3, 0), pt(3, 3, -PLINTH_H), pt(0, 3, -PLINTH_H)])" class="iso-plinth-left" />
         <polygon :points="ptsStr([pt(3, 0, 0), pt(3, 3, 0), pt(3, 3, -PLINTH_H), pt(3, 0, -PLINTH_H)])" class="iso-plinth-right" />
 
-        <!-- 后方高外墙（东 u=0 & 南 v=0，置于地板之前以免遮挡室内家具） -->
+        <!-- 后方高外墙 -->
         <polygon :points="wallQuad(0, 0, 3, 0, WALL_H)" class="iso-wall-back-r" />
         <polygon :points="wallQuad(0, 0, 0, 3, WALL_H)" class="iso-wall-back-l" />
-        <!-- 墙顶压边厚度 -->
         <polygon :points="ptsStr([pt(0, -0.07, WALL_H), pt(3, -0.07, WALL_H), pt(3, 0, WALL_H), pt(0, 0, WALL_H)])" class="iso-wall-cap" />
         <polygon :points="ptsStr([pt(-0.07, 0, WALL_H), pt(0, 0, WALL_H), pt(0, 3, WALL_H), pt(-0.07, 3, WALL_H)])" class="iso-wall-cap" />
-
-        <!-- 后墙采光窗户 -->
+        <!-- 后墙窗户 -->
         <polygon :points="ptsStr([pt(0.35, 0, 14), pt(0.85, 0, 14), pt(0.85, 0, 29), pt(0.35, 0, 29)])" class="iso-win" />
         <polygon :points="ptsStr([pt(2.15, 0, 14), pt(2.65, 0, 14), pt(2.65, 0, 29), pt(2.15, 0, 29)])" class="iso-win" />
         <polygon :points="ptsStr([pt(0, 0.35, 14), pt(0, 0.85, 14), pt(0, 0.85, 29), pt(0, 0.35, 29)])" class="iso-win" />
         <polygon :points="ptsStr([pt(0, 2.15, 14), pt(0, 2.65, 14), pt(0, 2.65, 29), pt(0, 2.15, 29)])" class="iso-win" />
 
-        <!-- 9 宫格地板（含颜色区分与点击高亮） -->
+        <!-- 9 宫格地板与家具 -->
         <g v-for="cell in isoCells" :key="cell.key" class="iso-room-g" @click="selectedKey = cell.key">
           <polygon
-            :points="floorPoly(cell.r, cell.c, 0.02)"
+            :points="floorPoly(cell.r, cell.c, 0.015)"
             :fill="zoneFill(cell.zoneTone)"
             :stroke="selectedKey === cell.key ? 'var(--xx-seal)' : 'var(--fsm-grid-line)'"
-            :stroke-width="selectedKey === cell.key ? 2.6 : 1"
+            :stroke-width="selectedKey === cell.key ? 2.6 : 0.9"
           />
-          <!-- 房间内轻量化 3D 家具立体示意（按画家顺序） -->
+
           <g v-if="showFurniture" pointer-events="none">
-            <!-- 主卧 / 次卧：双人床 + 枕头 + 被褥 -->
+            <!-- 主卧 / 次卧 -->
             <template v-if="cell.room === 'master' || cell.room === 'second'">
               <polygon :points="boxPolys(cell.c + 0.22, cell.r + 0.16, cell.c + 0.78, cell.r + 0.72, 0, 10).left" fill="#cbb9a1" />
               <polygon :points="boxPolys(cell.c + 0.22, cell.r + 0.16, cell.c + 0.78, cell.r + 0.72, 0, 10).right" fill="#b49e84" />
               <polygon :points="boxPolys(cell.c + 0.22, cell.r + 0.16, cell.c + 0.78, cell.r + 0.72, 0, 10).top" :fill="cell.room === 'master' ? '#d8c5ae' : '#c8d0c6'" stroke="#96846f" stroke-width="0.6" />
-              <!-- 枕头 -->
               <polygon :points="boxPolys(cell.c + 0.27, cell.r + 0.2, cell.c + 0.47, cell.r + 0.34, 10, 14).top" fill="#fffaf3" stroke="#b9a993" stroke-width="0.6" />
               <polygon :points="boxPolys(cell.c + 0.53, cell.r + 0.2, cell.c + 0.73, cell.r + 0.34, 10, 14).top" fill="#fffaf3" stroke="#b9a993" stroke-width="0.6" />
-              <!-- 床头板 -->
               <polygon :points="wallQuad(cell.c + 0.2, cell.r + 0.15, cell.c + 0.8, cell.r + 0.15, 19)" fill="#7d6048" />
             </template>
 
-            <!-- 书房/办公：书桌 + 电脑 + 椅子 -->
+            <!-- 书房/办公 -->
             <template v-else-if="cell.room === 'study'">
               <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.18, cell.c + 0.8, cell.r + 0.48, 8, 12).left" fill="#9a7554" />
               <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.18, cell.c + 0.8, cell.r + 0.48, 8, 12).right" fill="#826043" />
@@ -396,25 +554,34 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
               <polygon :points="boxPolys(cell.c + 0.4, cell.r + 0.56, cell.c + 0.6, cell.r + 0.72, 0, 8).top" fill="#6f8472" stroke="#48574a" stroke-width="0.6" />
             </template>
 
-            <!-- 客厅：L 沙发 + 茶几 + 地毯 -->
+            <!-- 客厅（合并时只在主格绘制宽幕地毯沙发，副格绘制茶几/绿植） -->
             <template v-else-if="cell.room === 'living'">
-              <polygon :points="ptsStr([pt(cell.c + 0.16, cell.r + 0.18, 0.5), pt(cell.c + 0.84, cell.r + 0.18, 0.5), pt(cell.c + 0.84, cell.r + 0.82, 0.5), pt(cell.c + 0.16, cell.r + 0.82, 0.5)])" fill="rgba(140,110,47,0.12)" stroke="rgba(140,110,47,0.35)" stroke-width="0.7" />
-              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).left" fill="#9c8a75" />
-              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).right" fill="#85735f" />
-              <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).top" fill="#baa790" stroke="#7d6c59" stroke-width="0.6" />
-              <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).left" fill="#8b6b4d" />
-              <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).right" fill="#73563c" />
-              <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).top" fill="#b38f6a" stroke="#6d5239" stroke-width="0.6" />
+              <template v-if="!mergedLiving || cell.key === mergedLiving.primary.key">
+                <polygon :points="ptsStr([pt(cell.c + 0.16, cell.r + 0.18, 0.5), pt(cell.c + 0.84, cell.r + 0.18, 0.5), pt(cell.c + 0.84, cell.r + 0.82, 0.5), pt(cell.c + 0.16, cell.r + 0.82, 0.5)])" fill="rgba(140,110,47,0.12)" stroke="rgba(140,110,47,0.35)" stroke-width="0.7" />
+                <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).left" fill="#9c8a75" />
+                <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).right" fill="#85735f" />
+                <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.2, cell.c + 0.78, cell.r + 0.4, 0, 12).top" fill="#baa790" stroke="#7d6c59" stroke-width="0.6" />
+                <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).left" fill="#8b6b4d" />
+                <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).right" fill="#73563c" />
+                <polygon :points="boxPolys(cell.c + 0.34, cell.r + 0.52, cell.c + 0.66, cell.r + 0.72, 0, 7).top" fill="#b38f6a" stroke="#6d5239" stroke-width="0.6" />
+              </template>
+              <template v-else>
+                <polygon :points="ptsStr([pt(cell.c + 0.14, cell.r + 0.2, 0.5), pt(cell.c + 0.86, cell.r + 0.2, 0.5), pt(cell.c + 0.86, cell.r + 0.76, 0.5), pt(cell.c + 0.14, cell.r + 0.76, 0.5)])" fill="rgba(140,110,47,0.09)" stroke="rgba(140,110,47,0.28)" stroke-width="0.7" />
+                <polygon :points="boxPolys(cell.c + 0.28, cell.r + 0.3, cell.c + 0.68, cell.r + 0.52, 0, 8).left" fill="#8b6b4d" />
+                <polygon :points="boxPolys(cell.c + 0.28, cell.r + 0.3, cell.c + 0.68, cell.r + 0.52, 0, 8).right" fill="#73563c" />
+                <polygon :points="boxPolys(cell.c + 0.28, cell.r + 0.3, cell.c + 0.68, cell.r + 0.52, 0, 8).top" fill="#b38f6a" stroke="#6d5239" stroke-width="0.6" />
+                <circle :cx="pt(cell.c + 0.78, cell.r + 0.66, 10)[0]" :cy="pt(cell.c + 0.78, cell.r + 0.66, 10)[1]" r="6.5" fill="#5e9b6b" stroke="#3c6b46" stroke-width="0.7" />
+              </template>
             </template>
 
-            <!-- 餐厅：餐桌 -->
+            <!-- 餐厅 -->
             <template v-else-if="cell.room === 'dining'">
               <polygon :points="boxPolys(cell.c + 0.26, cell.r + 0.28, cell.c + 0.74, cell.r + 0.68, 6, 11).left" fill="#8e6c4c" />
               <polygon :points="boxPolys(cell.c + 0.26, cell.r + 0.28, cell.c + 0.74, cell.r + 0.68, 6, 11).right" fill="#76573b" />
               <polygon :points="boxPolys(cell.c + 0.26, cell.r + 0.28, cell.c + 0.74, cell.r + 0.68, 6, 11).top" fill="#c39d75" stroke="#74563a" stroke-width="0.6" />
             </template>
 
-            <!-- 厨房：灶台橱柜 + 双灶圈 -->
+            <!-- 厨房 -->
             <template v-else-if="cell.room === 'kitchen'">
               <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.16, cell.c + 0.84, cell.r + 0.44, 0, 14).left" fill="#b9b2a8" />
               <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.16, cell.c + 0.84, cell.r + 0.44, 0, 14).right" fill="#9c958b" />
@@ -423,68 +590,92 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
               <ellipse :cx="pt(cell.c + 0.6, cell.r + 0.3, 14.5)[0]" :cy="pt(cell.c + 0.6, cell.r + 0.3, 14.5)[1]" rx="6" ry="3.2" fill="#46423d" />
             </template>
 
-            <!-- 卫生间：洗手台 + 瓷器 -->
+            <!-- 卫生间 -->
             <template v-else-if="cell.room === 'bath'">
               <polygon :points="boxPolys(cell.c + 0.2, cell.r + 0.18, cell.c + 0.56, cell.r + 0.42, 0, 12).top" fill="#f3f6f8" stroke="#9aa8b2" stroke-width="0.7" />
               <ellipse :cx="pt(cell.c + 0.68, cell.r + 0.56, 8)[0]" :cy="pt(cell.c + 0.68, cell.r + 0.56, 8)[1]" rx="9" ry="5.5" fill="#f7fafc" stroke="#9aa8b2" stroke-width="0.8" />
             </template>
 
-            <!-- 阳台 / 绿植 -->
+            <!-- 阳台 -->
             <template v-else-if="cell.room === 'balcony'">
               <circle :cx="pt(cell.c + 0.32, cell.r + 0.38, 12)[0]" :cy="pt(cell.c + 0.32, cell.r + 0.38, 12)[1]" r="8" fill="#5e9b6b" stroke="#3c6b46" stroke-width="0.7" />
               <circle :cx="pt(cell.c + 0.64, cell.r + 0.5, 10)[0]" :cy="pt(cell.c + 0.64, cell.r + 0.5, 10)[1]" r="6.5" fill="#6fb07c" stroke="#3c6b46" stroke-width="0.7" />
             </template>
 
-            <!-- 玄关：鞋柜 + 脚垫 -->
+            <!-- 玄关 -->
             <template v-else-if="cell.room === 'entry'">
               <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.44, cell.c + 0.36, cell.r + 0.84, 0, 16).left" fill="#9c7a58" />
               <polygon :points="boxPolys(cell.c + 0.16, cell.r + 0.44, cell.c + 0.36, cell.r + 0.84, 0, 16).top" fill="#c3a17d" stroke="#7d6044" stroke-width="0.6" />
               <polygon :points="ptsStr([pt(cell.c + 0.4, cell.r + 0.4, 0.8), pt(cell.c + 0.72, cell.r + 0.4, 0.8), pt(cell.c + 0.72, cell.r + 0.66, 0.8), pt(cell.c + 0.4, cell.r + 0.66, 0.8)])" fill="#8f3226" opacity="0.58" />
             </template>
 
-            <!-- 储物间：收纳箱 -->
+            <!-- 储物间 -->
             <template v-else>
               <polygon :points="boxPolys(cell.c + 0.25, cell.r + 0.24, cell.c + 0.55, cell.r + 0.54, 0, 12).left" fill="#b7a48a" />
               <polygon :points="boxPolys(cell.c + 0.25, cell.r + 0.24, cell.c + 0.55, cell.r + 0.54, 0, 12).top" fill="#d3c3ad" stroke="#8f7e67" stroke-width="0.6" />
             </template>
           </g>
 
-          <!-- 内部低矮隔墙（不遮挡文字与家具！） -->
+          <!-- 内部隔断线（合并客厅之间不画隔墙） -->
           <line
-            v-if="cell.c < 2"
-            :x1="pt(cell.c + 1, cell.r + 0.05, 0)[0]" :y1="pt(cell.c + 1, cell.r + 0.05, 0)[1]"
-            :x2="pt(cell.c + 1, cell.r + 0.95, 0)[0]" :y2="pt(cell.c + 1, cell.r + 0.95, 0)[1]"
-            stroke="var(--fsm-inner-wall)" stroke-width="2" stroke-dasharray="14 6" opacity="0.65"
+            v-if="hasInnerDivider(cell, 'right')"
+            :x1="pt(cell.c + 1, cell.r + 0.04, 0)[0]" :y1="pt(cell.c + 1, cell.r + 0.04, 0)[1]"
+            :x2="pt(cell.c + 1, cell.r + 0.96, 0)[0]" :y2="pt(cell.c + 1, cell.r + 0.96, 0)[1]"
+            stroke="var(--fsm-inner-wall)" stroke-width="2" opacity="0.65"
+          />
+          <line
+            v-if="hasInnerDivider(cell, 'bottom')"
+            :x1="pt(cell.c + 0.04, cell.r + 1, 0)[0]" :y1="pt(cell.c + 0.04, cell.r + 1, 0)[1]"
+            :x2="pt(cell.c + 0.96, cell.r + 1, 0)[0]" :y2="pt(cell.c + 0.96, cell.r + 1, 0)[1]"
+            stroke="var(--fsm-inner-wall)" stroke-width="2" opacity="0.65"
           />
         </g>
 
-        <!-- 前方剖面低矮外墙（保证内部一览无遗！） -->
+        <!-- 前方剖面低矮外墙 -->
         <polygon :points="wallQuad(0, 3, 3, 3, CURB_H)" class="iso-wall-front" />
         <polygon :points="wallQuad(3, 0, 3, 3, CURB_H)" class="iso-wall-front-r" />
 
-        <!-- 房间标签独立顶层绘制（带半透明胶囊底板，永不被家具或墙边遮挡） -->
+        <!-- 顶层胶囊标签（合并客厅显示一个居中大标签） -->
         <g pointer-events="none">
-          <g
-            v-for="cell in isoCells"
-            :key="`lbl-${cell.key}`"
-            :transform="`translate(${pt(cell.c + 0.5, cell.r + 0.84, 0)[0].toFixed(1)}, ${pt(cell.c + 0.5, cell.r + 0.84, 0)[1].toFixed(1)})`"
-          >
-            <rect
-              x="-38" y="-12" width="76" height="23" rx="5"
-              class="iso-pill-bg"
-              :stroke="selectedKey === cell.key ? 'var(--xx-seal)' : 'var(--fsm-pill-border)'"
-              :stroke-width="selectedKey === cell.key ? 1.4 : 0.8"
-            />
-            <text x="0" y="-1.5" text-anchor="middle" class="iso-lbl-room">
-              {{ ROOM_NAME[cell.room] }}{{ cell.zoneTone === 'golden' ? ' ★' : '' }}
-            </text>
-            <text x="0" y="8.5" text-anchor="middle" class="iso-lbl-sub">
-              {{ cell.dirLabel }}{{ cell.kua ? `·${cell.kua.star}` : '' }}{{ showStars ? `·${cell.star.starNum}${cell.star.starName.slice(1, 2)}` : '' }}
-            </text>
-          </g>
+          <template v-for="cell in isoCells" :key="`lbl-${cell.key}`">
+            <g
+              v-if="!mergedLiving || cell.key !== mergedLiving.secondary.key"
+              :transform="`translate(${pt(
+                mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerC + 0.5 : cell.c + 0.5,
+                mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerR + 0.72 : cell.r + 0.84,
+                0,
+              )[0].toFixed(1)}, ${pt(
+                mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerC + 0.5 : cell.c + 0.5,
+                mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.centerR + 0.72 : cell.r + 0.84,
+                0,
+              )[1].toFixed(1)})`"
+            >
+              <rect
+                :x="mergedLiving && cell.key === mergedLiving.primary.key ? -44 : -38"
+                y="-12"
+                :width="mergedLiving && cell.key === mergedLiving.primary.key ? 88 : 76"
+                height="23"
+                rx="5"
+                class="iso-pill-bg"
+                :stroke="(mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.keys.includes(selectedKey) : selectedKey === cell.key) ? 'var(--xx-seal)' : 'var(--fsm-pill-border)'"
+                :stroke-width="(mergedLiving && cell.key === mergedLiving.primary.key ? mergedLiving.keys.includes(selectedKey) : selectedKey === cell.key) ? 1.4 : 0.8"
+              />
+              <text x="0" y="-1.5" text-anchor="middle" class="iso-lbl-room">
+                {{ mergedLiving && cell.key === mergedLiving.primary.key ? '宽幕大横厅' : ROOM_NAME[cell.room] }}{{ (mergedLiving && cell.key === mergedLiving.primary.key ? (mergedLiving.primary.zoneTone === 'golden' || mergedLiving.secondary.zoneTone === 'golden') : cell.zoneTone === 'golden') ? ' ★' : '' }}
+              </text>
+              <text x="0" y="8.5" text-anchor="middle" class="iso-lbl-sub">
+                <template v-if="mergedLiving && cell.key === mergedLiving.primary.key">
+                  {{ mergedLiving.primary.dirLabel }}/{{ mergedLiving.secondary.dirLabel }}
+                </template>
+                <template v-else>
+                  {{ cell.dirLabel }}{{ cell.kua ? `·${cell.kua.star}` : '' }}{{ showStars ? `·${cell.star.starNum}${cell.star.starName.slice(1, 2)}` : '' }}
+                </template>
+              </text>
+            </g>
+          </template>
         </g>
 
-        <!-- 真实外墙入户门洞（高亮朱砂木门） -->
+        <!-- 真实外墙入户门洞 -->
         <g v-if="doorOpening" pointer-events="none">
           <polygon
             :points="wallQuad(doorOpening.u1, doorOpening.v1, doorOpening.u2, doorOpening.v2, doorOpening.edge === 'S' || doorOpening.edge === 'E' ? 30 : 20)"
@@ -496,7 +687,7 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
           </g>
         </g>
 
-        <!-- 罗盘四极方位（完全在屋模外侧，零重叠） -->
+        <!-- 罗盘四极方位（固定不动） -->
         <text x="466" y="76" text-anchor="middle" class="iso-compass">{{ tr('南 · 离（火）', 'S') }}</text>
         <text x="174" y="328" text-anchor="middle" class="iso-compass">{{ tr('北 · 坎（水）', 'N') }}</text>
         <text x="174" y="76" text-anchor="middle" class="iso-compass">{{ tr('东 · 震（木）', 'E') }}</text>
@@ -504,27 +695,28 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
       </svg>
     </div>
 
-    <!-- ================= 2D 建筑平面蓝图（纯 SVG） ================= -->
+    <!-- ================= 2D 建筑平面蓝图 ================= -->
     <div v-else class="fsm-svg-stage">
       <svg class="fsm-2d-svg" :viewBox="`0 0 ${B_SIZE} ${B_SIZE}`" role="img" :aria-label="tr('2D 户型平面风水蓝图', '2D architectural Feng Shui plan')">
-        <!-- 罗盘四向 -->
         <text :x="B_SIZE / 2" y="20" text-anchor="middle" class="iso-compass">{{ tr('南 · 离（火）', 'South (S)') }}</text>
         <text :x="B_SIZE / 2" :y="B_SIZE - 10" text-anchor="middle" class="iso-compass">{{ tr('北 · 坎（水）', 'North (N)') }}</text>
         <text x="16" :y="B_SIZE / 2" text-anchor="middle" class="iso-compass">{{ tr('东', 'E') }}</text>
         <text :x="B_SIZE - 16" :y="B_SIZE / 2" text-anchor="middle" class="iso-compass">{{ tr('西', 'W') }}</text>
 
-        <!-- 外承重墙框 -->
         <rect :x="B_PAD - 4" :y="B_PAD - 4" :width="B_CELL * 3 + 8" :height="B_CELL * 3 + 8" rx="4" fill="none" stroke="var(--xx-border-strong)" stroke-width="6" />
 
         <g v-for="cell in cells" :key="cell.key" class="iso-room-g" @click="selectedKey = cell.key">
           <rect
             :x="bx(cell.c)" :y="by(cell.r)" :width="B_CELL" :height="B_CELL"
             :fill="zoneFill(cell.zoneTone)"
-            :stroke="selectedKey === cell.key ? 'var(--xx-seal)' : 'var(--fsm-inner-wall)'"
-            :stroke-width="selectedKey === cell.key ? 2.6 : 1.4"
+            :stroke="selectedKey === cell.key ? 'var(--xx-seal)' : 'none'"
+            :stroke-width="selectedKey === cell.key ? 2.6 : 0"
           />
+          <!-- 仅在不属于合并大横厅内界时画内墙线 -->
+          <line v-if="hasInnerDivider(cell, 'right')" :x1="bx(cell.c + 1)" :y1="by(cell.r)" :x2="bx(cell.c + 1)" :y2="by(cell.r + 1)" stroke="var(--fsm-inner-wall)" stroke-width="2" />
+          <line v-if="hasInnerDivider(cell, 'bottom')" :x1="bx(cell.c)" :y1="by(cell.r + 1)" :x2="bx(cell.c + 1)" :y2="by(cell.r + 1)" stroke="var(--fsm-inner-wall)" stroke-width="2" />
 
-          <!-- 2D 顶视家具符号 -->
+          <!-- 2D 顶视家具 -->
           <g v-if="showFurniture" pointer-events="none" opacity="0.88">
             <template v-if="cell.room === 'master' || cell.room === 'second'">
               <rect :x="bx(cell.c) + 22" :y="by(cell.r) + 22" width="60" height="44" rx="3" fill="#e2d1ba" stroke="#8a7459" stroke-width="1.2" />
@@ -537,8 +729,15 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
               <circle :cx="bx(cell.c) + 52" :cy="by(cell.r) + 54" r="7" fill="#6f8572" stroke="#455648" stroke-width="1" />
             </template>
             <template v-else-if="cell.room === 'living'">
-              <rect :x="bx(cell.c) + 20" :y="by(cell.r) + 22" width="64" height="16" rx="3" fill="#bfb09c" stroke="#7c6d5a" stroke-width="1.1" />
-              <rect :x="bx(cell.c) + 34" :y="by(cell.r) + 46" width="36" height="16" rx="2" fill="#b7956f" stroke="#75593d" stroke-width="1.1" />
+              <template v-if="!mergedLiving || cell.key === mergedLiving.primary.key">
+                <rect :x="bx(cell.c) + 20" :y="by(cell.r) + 22" width="64" height="16" rx="3" fill="#bfb09c" stroke="#7c6d5a" stroke-width="1.1" />
+                <rect :x="bx(cell.c) + 34" :y="by(cell.r) + 46" width="36" height="16" rx="2" fill="#b7956f" stroke="#75593d" stroke-width="1.1" />
+              </template>
+              <template v-else>
+                <rect :x="bx(cell.c) + 18" :y="by(cell.r) + 24" width="70" height="46" rx="4" fill="rgba(140,110,47,0.12)" stroke="rgba(140,110,47,0.35)" stroke-width="1" stroke-dasharray="3 2" />
+                <circle :cx="bx(cell.c) + 42" :cy="by(cell.r) + 46" r="10" fill="#c7a57e" stroke="#7a5e40" stroke-width="1" />
+                <circle :cx="bx(cell.c) + 72" :cy="by(cell.r) + 54" r="7.5" fill="#5e9b6b" stroke="#3c6b46" stroke-width="0.9" />
+              </template>
             </template>
             <template v-else-if="cell.room === 'dining'">
               <rect :x="bx(cell.c) + 30" :y="by(cell.r) + 28" width="44" height="30" rx="5" fill="#c8a27b" stroke="#7d5f41" stroke-width="1.2" />
@@ -565,30 +764,45 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
             </template>
           </g>
 
-          <!-- 顶栏方位与飞星 -->
           <text :x="bx(cell.c) + 7" :y="by(cell.r) + 15" class="bp-dir">{{ cell.dirLabel }}{{ cell.zoneTone === 'golden' ? ' ★' : '' }}</text>
           <text v-if="showStars" :x="bx(cell.c) + B_CELL - 7" :y="by(cell.r) + 15" text-anchor="end" class="bp-star" :class="`fly-${cell.star.tone}`">
             {{ cell.star.starNum }}{{ cell.star.starName.slice(1, 2) }}
           </text>
-          <!-- 底部房间名与八宅星 -->
-          <text :x="bx(cell.c) + B_CELL / 2" :y="by(cell.r) + B_CELL - 22" text-anchor="middle" class="bp-room">{{ ROOM_NAME[cell.room] }}</text>
-          <text :x="bx(cell.c) + B_CELL / 2" :y="by(cell.r) + B_CELL - 8" text-anchor="middle" class="bp-kua">
-            {{ cell.kua ? `${cell.kua.star}（${cell.trigram}）` : tr('明堂中宫', 'Center') }}
-          </text>
+          <template v-if="!mergedLiving || cell.room !== 'living'">
+            <text :x="bx(cell.c) + B_CELL / 2" :y="by(cell.r) + B_CELL - 22" text-anchor="middle" class="bp-room">
+              {{ ROOM_NAME[cell.room] }}
+            </text>
+            <text :x="bx(cell.c) + B_CELL / 2" :y="by(cell.r) + B_CELL - 8" text-anchor="middle" class="bp-kua">
+              {{ cell.kua ? `${cell.kua.star}（${cell.trigram}）` : tr('明堂中宫', 'Center') }}
+            </text>
+          </template>
 
-          <!-- 2D 外墙门洞高亮标记 -->
+          <rect v-if="cell.isDoor && cell.r === 0" :x="bx(cell.c) + 34" :y="by(cell.r) - 7" width="38" height="10" rx="2" fill="#8f3226" />
+          <rect v-if="cell.isDoor && cell.r === 2" :x="bx(cell.c) + 34" :y="by(cell.r) + B_CELL - 3" width="38" height="10" rx="2" fill="#8f3226" />
+          <rect v-if="cell.isDoor && cell.c === 0" :x="bx(cell.c) - 7" :y="by(cell.r) + 34" width="10" height="38" rx="2" fill="#8f3226" />
+          <rect v-if="cell.isDoor && cell.c === 2" :x="bx(cell.c) + B_CELL - 3" :y="by(cell.r) + 34" width="10" height="38" rx="2" fill="#8f3226" />
+        </g>
+
+        <!-- 2D 合并大横厅居中单一标题（带底衬胶囊，旋转至竖厅也不遮家具文字） -->
+        <g
+          v-if="mergedLiving"
+          pointer-events="none"
+          :transform="`translate(${(bx(mergedLiving.centerC) + B_CELL / 2).toFixed(1)}, ${(mergedLiving.sameRow ? by(mergedLiving.centerR) + B_CELL - 19 : by(mergedLiving.centerR) + B_CELL / 2).toFixed(1)})`"
+        >
           <rect
-            v-if="cell.isDoor && cell.r === 0" :x="bx(cell.c) + 34" :y="by(cell.r) - 7" width="38" height="10" rx="2" fill="#8f3226"
+            x="-46"
+            y="-14"
+            width="92"
+            height="30"
+            rx="6"
+            class="iso-pill-bg"
+            :stroke="mergedLiving.keys.includes(selectedKey) ? 'var(--xx-seal)' : 'var(--fsm-pill-border)'"
+            :stroke-width="mergedLiving.keys.includes(selectedKey) ? 1.4 : 0.9"
           />
-          <rect
-            v-if="cell.isDoor && cell.r === 2" :x="bx(cell.c) + 34" :y="by(cell.r) + B_CELL - 3" width="38" height="10" rx="2" fill="#8f3226"
-          />
-          <rect
-            v-if="cell.isDoor && cell.c === 0" :x="bx(cell.c) - 7" :y="by(cell.r) + 34" width="10" height="38" rx="2" fill="#8f3226"
-          />
-          <rect
-            v-if="cell.isDoor && cell.c === 2" :x="bx(cell.c) + B_CELL - 3" :y="by(cell.r) + 34" width="10" height="38" rx="2" fill="#8f3226"
-          />
+          <text x="0" y="-1" text-anchor="middle" class="bp-room">宽幕大横厅</text>
+          <text x="0" y="11" text-anchor="middle" class="bp-kua">
+            {{ mergedLiving.primary.dirLabel }} / {{ mergedLiving.secondary.dirLabel }}
+          </text>
         </g>
       </svg>
     </div>
@@ -602,7 +816,7 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
       <span class="fsm-leg"><i class="dot-door"></i>{{ tr('红标 = 入户门', 'Red = Door') }}</span>
     </div>
 
-    <!-- 点击房间即时详解 -->
+    <!-- 点击房间详解 -->
     <div class="fsm-sel-box">
       <div class="fsm-sel-head">
         <strong>
@@ -620,11 +834,11 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
       <p class="fsm-sel-desc"><strong>{{ tr('流年调和：', 'Annual tip: ') }}</strong>{{ activeCell.star.meaning }}；{{ activeCell.star.remedy }}</p>
     </div>
 
-    <!-- 照做清单：5 大家具具体怎么摆 -->
+    <!-- 照做清单（3+2 平衡布局） -->
     <div class="fsm-howto">
       <div class="fsm-howto-head">
         <h4>{{ tr('具体怎么摆 · 照做清单（床 / 书桌 / 沙发 / 门 / 忌动位）', 'Practical Placement Checklist') }}</h4>
-        <span>{{ tr('房子不能换时，优先调这 5 处最管用', 'Ideal layout reference — adjust these 5 spots first') }}</span>
+        <span>{{ tr('随户型旋转与镜像实时重新诊断', 'Updates live as you rotate or mirror') }}</span>
       </div>
       <div class="fsm-howto-grid">
         <article v-for="item in placementGuide" :key="item.title" class="fsm-howto-card">
@@ -753,7 +967,7 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
 .fsm-guide-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.85rem;
+  gap: 0.22rem 0.7rem;
   margin-top: 0.58rem;
   padding: 0.52rem 0.72rem;
   border-radius: 0.48rem;
@@ -765,6 +979,10 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
 
 .fsm-guide-strip strong {
   color: var(--xx-seal);
+}
+
+.fsm-guide-tip {
+  color: var(--sl-color-gray-3);
 }
 
 .fsm-svg-stage {
