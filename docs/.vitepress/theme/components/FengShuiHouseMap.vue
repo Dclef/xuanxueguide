@@ -12,8 +12,11 @@ const { isDark } = useData();
 const { tr } = useUiLang();
 
 type ViewMode = '3d' | '2d';
-type LayoutPreset = 'classic_2b' | 'wide_3b' | 'hall_3b' | 'studio_1b' | 'kua_auto';
+type LayoutPreset = 'classic_2b' | 'wide_3b' | 'hall_3b' | 'studio_1b' | 'kua_auto' | 'custom';
 type RoomKind = 'living' | 'entry' | 'master' | 'study' | 'second' | 'dining' | 'kitchen' | 'bath' | 'storage' | 'balcony';
+
+const STORAGE_KEY = 'xxg-fsm-custom-v1';
+const ROOM_OPTIONS: RoomKind[] = ['living', 'entry', 'master', 'second', 'study', 'dining', 'kitchen', 'bath', 'balcony', 'storage'];
 
 const viewMode = ref<ViewMode>('3d');
 const layoutPreset = ref<LayoutPreset>('classic_2b');
@@ -23,6 +26,13 @@ const manualDoorDir = ref<DirKey>('N'); // 仅用于 kua_auto 模式
 const showStars = ref(true);
 const showFurniture = ref(true);
 const selectedKey = ref<DirKey | 'C'>('SE');
+const hasCustomSaved = ref(false);
+const customDoorDir = ref<DirKey>('N');
+const customGrid = ref<RoomKind[][]>([
+  ['master', 'living', 'second'],
+  ['study', 'dining', 'bath'],
+  ['kitchen', 'entry', 'balcony'],
+]);
 
 const DOOR_OPTIONS: Array<{ key: DirKey; label: string; deg: string }> = [
   { key: 'N', label: '正北', deg: '338°–22°' },
@@ -41,6 +51,7 @@ const LAYOUT_OPTIONS: Array<{ key: LayoutPreset; label: string; labelEn: string;
   { key: 'hall_3b', label: '三室两厅（南向大横厅）', labelEn: '3B2L (Wide Hall)', desc: '两格合并宽幕客厅占南向双开间，三房错落分布。' },
   { key: 'studio_1b', label: '一居室/开间（双格宽厅）', labelEn: 'Studio / 1B1L', desc: '双格合并起居区，卧室/书桌靠南向采光，厨卫居北。' },
   { key: 'kua_auto', label: '八宅九宫（按命卦推演）', labelEn: 'Kua Ideal Grid', desc: '不拘固定墙体，按本命吉凶排序推荐理想功能落位。' },
+  { key: 'custom', label: '自定义户型（自由搭配）', labelEn: 'Custom Layout', desc: '按自家实际格局自由指派九宫房间与入户门，实时更新吉凶诊断。' },
 ];
 
 const ROOM_NAME: Record<RoomKind, string> = {
@@ -89,7 +100,7 @@ const GRID_POS: Array<{ key: DirKey | 'C'; r: number; c: number }> = [
 ];
 
 // 真实户型基础模板（在 rot=0, mirrored=false 时的 3x3 排布）
-const TEMPLATE_GRIDS: Record<Exclude<LayoutPreset, 'kua_auto'>, RoomKind[][]> = {
+const TEMPLATE_GRIDS: Record<Exclude<LayoutPreset, 'kua_auto' | 'custom'>, RoomKind[][]> = {
   // 双卧分左右：主卧东南(左) / 客厅正南 / 次卧西南(右)
   classic_2b: [
     ['master', 'living', 'second'],
@@ -116,6 +127,18 @@ const TEMPLATE_GRIDS: Record<Exclude<LayoutPreset, 'kua_auto'>, RoomKind[][]> = 
   ],
 };
 
+function isValidRoom(v: unknown): v is RoomKind {
+  return typeof v === 'string' && ROOM_OPTIONS.includes(v as RoomKind);
+}
+
+function isValidDir(v: unknown): v is DirKey {
+  return typeof v === 'string' && DOOR_OPTIONS.some((d) => d.key === v);
+}
+
+function cloneGrid(grid: RoomKind[][]): RoomKind[][] {
+  return grid.map((row) => [...row]);
+}
+
 function transformCoord(r: number, c: number, rot: number, flip: boolean): [number, number] {
   let nr = r;
   let nc = flip ? 2 - c : c;
@@ -126,6 +149,42 @@ function transformCoord(r: number, c: number, rot: number, flip: boolean): [numb
     nc = tc;
   }
   return [nr, nc];
+}
+
+// 浏览器端读取已保存的自定义户型（SSR 安全）
+if (typeof window !== 'undefined') {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (
+        Array.isArray(parsed?.grid)
+        && parsed.grid.length === 3
+        && parsed.grid.every((row: unknown) => Array.isArray(row) && row.length === 3 && row.every(isValidRoom))
+      ) {
+        customGrid.value = parsed.grid;
+        hasCustomSaved.value = true;
+      }
+      if (isValidDir(parsed?.door)) {
+        customDoorDir.value = parsed.door;
+      }
+    }
+  } catch {
+    // 忽略本地存储异常
+  }
+}
+
+function saveCustomState() {
+  hasCustomSaved.value = true;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      grid: customGrid.value,
+      door: customDoorDir.value,
+    }));
+  } catch {
+    // 忽略隐私模式配额错误
+  }
 }
 
 const activeLayoutMeta = computed(() => LAYOUT_OPTIONS.find((x) => x.key === layoutPreset.value) || LAYOUT_OPTIONS[0]);
@@ -142,25 +201,39 @@ const starByDir = computed(() => {
   return m;
 });
 
-// 实际落位映射（支持真实户型旋转/镜像，以及八宅理想九宫）
-const roomAssignment = computed(() => {
+function buildKuaIdealMap(doorDir: DirKey): Map<DirKey | 'C', RoomKind> {
   const map = new Map<DirKey | 'C', RoomKind>();
+  map.set('C', 'living');
+  map.set(doorDir, 'entry');
+  const remain = props.summary.directions
+    .filter((d) => d.dir !== doorDir)
+    .sort((a, b) => {
+      const sa = starByDir.value.get(a.dir)!;
+      const sb = starByDir.value.get(b.dir)!;
+      const aSha = sa.starNum === 5 || sa.starNum === 2 ? 10 : 0;
+      const bSha = sb.starNum === 5 || sb.starNum === 2 ? 10 : 0;
+      const aFav = a.isFavorableMatch ? -1.5 : 0;
+      const bFav = b.isFavorableMatch ? -1.5 : 0;
+      return a.rank + aSha + aFav - (b.rank + bSha + bFav);
+    });
+  const seq: RoomKind[] = ['master', 'study', 'second', 'dining', 'balcony', 'kitchen', 'bath'];
+  remain.forEach((d, idx) => map.set(d.dir, seq[idx] || 'storage'));
+  return map;
+}
+
+// 实际落位映射（支持真实户型旋转/镜像、八宅理想九宫、以及自定义自由搭配）
+const roomAssignment = computed(() => {
   if (layoutPreset.value === 'kua_auto') {
-    map.set('C', 'living');
-    map.set(manualDoorDir.value, 'entry');
-    const remain = props.summary.directions
-      .filter((d) => d.dir !== manualDoorDir.value)
-      .sort((a, b) => {
-        const sa = starByDir.value.get(a.dir)!;
-        const sb = starByDir.value.get(b.dir)!;
-        const aSha = sa.starNum === 5 || sa.starNum === 2 ? 10 : 0;
-        const bSha = sb.starNum === 5 || sb.starNum === 2 ? 10 : 0;
-        const aFav = a.isFavorableMatch ? -1.5 : 0;
-        const bFav = b.isFavorableMatch ? -1.5 : 0;
-        return a.rank + aSha + aFav - (b.rank + bSha + bFav);
-      });
-    const seq: RoomKind[] = ['master', 'study', 'second', 'dining', 'balcony', 'kitchen', 'bath'];
-    remain.forEach((d, idx) => map.set(d.dir, seq[idx] || 'storage'));
+    return buildKuaIdealMap(manualDoorDir.value);
+  }
+
+  const map = new Map<DirKey | 'C', RoomKind>();
+  if (layoutPreset.value === 'custom') {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        map.set(COORD_TO_DIR[r][c], customGrid.value[r][c]);
+      }
+    }
     return map;
   }
 
@@ -174,9 +247,10 @@ const roomAssignment = computed(() => {
   return map;
 });
 
-// 当前实际的入户门方位（真实户型下随旋转/镜像同步变动）
+// 当前实际的入户门方位
 const currentDoorDir = computed<DirKey>(() => {
   if (layoutPreset.value === 'kua_auto') return manualDoorDir.value;
+  if (layoutPreset.value === 'custom') return customDoorDir.value;
   for (const [k, v] of roomAssignment.value.entries()) {
     if (v === 'entry' && k !== 'C') return k;
   }
@@ -184,13 +258,94 @@ const currentDoorDir = computed<DirKey>(() => {
 });
 
 const doorOptionsForMode = computed(() =>
-  layoutPreset.value === 'kua_auto' ? DOOR_OPTIONS : DOOR_OPTIONS.slice(0, 4),
+  layoutPreset.value === 'kua_auto' || layoutPreset.value === 'custom' ? DOOR_OPTIONS : DOOR_OPTIONS.slice(0, 4),
 );
 
-// 当用户在下拉框选「入户门」时：真实户型自动旋转到匹配边，八宅模式直接改门位
+function snapshotCurrentToCustom() {
+  const next: RoomKind[][] = [
+    ['master', 'living', 'second'],
+    ['study', 'dining', 'bath'],
+    ['kitchen', 'entry', 'balcony'],
+  ];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      next[r][c] = roomAssignment.value.get(COORD_TO_DIR[r][c]) || 'storage';
+    }
+  }
+  customDoorDir.value = currentDoorDir.value;
+  customGrid.value = next;
+  saveCustomState();
+}
+
+function enterCustomFromCurrent() {
+  snapshotCurrentToCustom();
+  layoutPreset.value = 'custom';
+}
+
+function applyPresetToCustom(preset: Exclude<LayoutPreset, 'custom'>) {
+  if (preset === 'kua_auto') {
+    const ideal = buildKuaIdealMap(customDoorDir.value);
+    const next: RoomKind[][] = [
+      ['storage', 'storage', 'storage'],
+      ['storage', 'storage', 'storage'],
+      ['storage', 'storage', 'storage'],
+    ];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        next[r][c] = ideal.get(COORD_TO_DIR[r][c]) || 'storage';
+      }
+    }
+    customGrid.value = next;
+    saveCustomState();
+    return;
+  }
+  customGrid.value = cloneGrid(TEMPLATE_GRIDS[preset]);
+  customDoorDir.value = 'N';
+  saveCustomState();
+}
+
+function onCustomCellChange(r: number, c: number, room: RoomKind) {
+  const next = cloneGrid(customGrid.value);
+  next[r][c] = room;
+  customGrid.value = next;
+  const cellDir = COORD_TO_DIR[r][c];
+  if (room === 'entry' && cellDir !== 'C') {
+    customDoorDir.value = cellDir;
+  }
+  saveCustomState();
+}
+
+function transformCustomInPlace(rot: number, flip: boolean) {
+  const next: RoomKind[][] = [
+    ['storage', 'storage', 'storage'],
+    ['storage', 'storage', 'storage'],
+    ['storage', 'storage', 'storage'],
+  ];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const [tr, tc] = transformCoord(r, c, rot, flip);
+      next[tr][tc] = customGrid.value[r][c];
+    }
+  }
+  const doorPos = GRID_POS.find((p) => p.key === customDoorDir.value);
+  if (doorPos) {
+    const [nr, nc] = transformCoord(doorPos.r, doorPos.c, rot, flip);
+    const nextDir = COORD_TO_DIR[nr][nc];
+    if (nextDir !== 'C') customDoorDir.value = nextDir;
+  }
+  customGrid.value = next;
+  saveCustomState();
+}
+
+// 当用户在下拉框选「入户门」时：真实户型自动旋转到匹配边，八宅/自定义模式直接移动红门
 function onDoorSelect(dir: DirKey) {
   if (layoutPreset.value === 'kua_auto') {
     manualDoorDir.value = dir;
+    return;
+  }
+  if (layoutPreset.value === 'custom') {
+    customDoorDir.value = dir;
+    saveCustomState();
     return;
   }
   const baseEntry: [number, number] = [2, 1];
@@ -204,16 +359,26 @@ function onDoorSelect(dir: DirKey) {
 }
 
 function rotateCW() {
+  if (layoutPreset.value === 'custom') {
+    transformCustomInPlace(1, false);
+    return;
+  }
   rotSteps.value = (rotSteps.value + 1) % 4;
 }
 
 function toggleMirror() {
+  if (layoutPreset.value === 'custom') {
+    transformCustomInPlace(0, true);
+    return;
+  }
   mirrored.value = !mirrored.value;
 }
 
 function onPresetChange(next: LayoutPreset) {
+  if (next === 'custom' && !hasCustomSaved.value) {
+    snapshotCurrentToCustom();
+  }
   layoutPreset.value = next;
-  // 切换户型时保持当前旋转与镜像，便于直接对比
 }
 
 interface CellMeta {
@@ -363,6 +528,98 @@ const placementGuide = computed(() => {
   ];
 });
 
+interface LayoutCheckItem {
+  tone: 'good' | 'warn' | 'info';
+  title: string;
+  detail: string;
+}
+
+const layoutChecks = computed<LayoutCheckItem[]>(() => {
+  const list: LayoutCheckItem[] = [];
+  const center = cells.value.find((c) => c.key === 'C');
+  const nw = cells.value.find((c) => c.key === 'NW');
+  const doorCell = cells.value.find((c) => c.key === currentDoorDir.value);
+  const masters = cells.value.filter((c) => c.room === 'master');
+
+  if (mergedLiving.value) {
+    list.push({
+      tone: 'good',
+      title: '宽幕大横厅已合并',
+      detail: `相邻两格「客厅明堂」已连通为横厅（跨 ${mergedLiving.value.primary.dirLabel}/${mergedLiving.value.secondary.dirLabel}），模型自动隐藏内隔墙。`,
+    });
+  }
+
+  if (center?.room === 'bath') {
+    list.push({
+      tone: 'warn',
+      title: '卫生间居中宫（传统忌讳）',
+      detail: '传统认为中宫宜净宜明，卫生间居中易聚潮湿秽气。建议常关门、开排气扇保持干爽，或考虑改放客厅/餐厅。',
+    });
+  }
+
+  if (nw?.room === 'kitchen') {
+    list.push({
+      tone: 'warn',
+      title: '厨房居西北（传统称火烧天门）',
+      detail: '传统多忌西北重火燥气，日常只需加强油烟排风、台面清爽，配色可用素白/米黄中和燥感。',
+    });
+  }
+
+  if (doorCell && (doorCell.room === 'bath' || doorCell.room === 'kitchen')) {
+    list.push({
+      tone: 'warn',
+      title: `入户门直连${ROOM_NAME[doorCell.room]}`,
+      detail: `进门宜有缓冲：可加半高玄关柜或素雅帘/绿植过渡，${ROOM_NAME[doorCell.room]}门随手关好，避免湿气油烟外散。`,
+    });
+  }
+
+  if (masters.length === 0) {
+    list.push({
+      tone: 'info',
+      title: '尚未指定「主卧」',
+      detail: '可在上方九宫格中选择至少一格作为「主卧」，以获得精准的床头方位诊断。',
+    });
+  } else {
+    for (const m of masters) {
+      const isSha = m.star.starNum === 5 || m.star.starNum === 2;
+      if (isSha) {
+        list.push({
+          tone: 'warn',
+          title: `主卧（${m.dirLabel}）逢${props.summary.flyingYear}${m.star.starName}`,
+          detail: '今年此房宜保持素雅安静，床头/桌角可点缀素白或金属静物，少大动干戈。',
+        });
+      } else if (m.kua && !m.kua.isAuspicious) {
+        list.push({
+          tone: 'warn',
+          title: `主卧（${m.dirLabel}）落八宅「${m.kua.star}」`,
+          detail: '不必大改户型：优先把床头靠吉方实墙，或与吉位次卧/书房对调使用。',
+        });
+      } else if (m.kua?.isAuspicious) {
+        list.push({
+          tone: 'good',
+          title: `主卧落位吉利（${m.dirLabel}·${m.kua.star}）`,
+          detail: `八宅吉方且避开五黄二黑${m.kua.isFavorableMatch ? '，并契合八字喜用五行' : ''}，适合作为日常休养主空间。`,
+        });
+      }
+    }
+  }
+
+  const badDoor = doorCell?.kua && (!doorCell.kua.isAuspicious || doorCell.star.starNum === 5 || doorCell.star.starNum === 2);
+  if (doorCell && !badDoor && doorCell.room !== 'bath' && doorCell.room !== 'kitchen') {
+    list.push({
+      tone: 'good',
+      title: `入户门迎吉（${doorCell.dirLabel}·${doorCell.kua?.star || ''}）`,
+      detail: '门口保持灯亮整洁、鞋柜贴边不过高即可聚气纳明。',
+    });
+  }
+
+  return list;
+});
+
+const customMatrixRows = computed(() =>
+  [0, 1, 2].map((r) => [0, 1, 2].map((c) => cells.value.find((cell) => cell.r === r && cell.c === c)!)),
+);
+
 // ================= 3D 等轴测投影几何 =================
 const OX = 320;
 const OY = 88;
@@ -443,12 +700,13 @@ function by(r: number): number { return B_PAD + r * B_CELL; }
 
 const currentTransformText = computed(() => {
   if (layoutPreset.value === 'kua_auto') return tr('按命卦动态排布', 'Auto Kua layout');
+  if (layoutPreset.value === 'custom') return hasCustomSaved.value ? tr('自由搭配 · 已存本机', 'Custom · Saved') : tr('自由搭配', 'Custom');
   return `${rotSteps.value * 90}°${mirrored.value ? ' · 镜像' : ''}`;
 });
 </script>
 
 <template>
-  <div class="fsm-wrap" :class="{ 'is-dark': isDark }" :aria-label="tr('房屋方位示意图（多户型可旋转镜像）', 'Interactive 2D/3D House Map')">
+  <div class="fsm-wrap" :class="{ 'is-dark': isDark }" :aria-label="tr('房屋方位示意图（多户型可旋转镜像与自定义）', 'Interactive 2D/3D House Map')">
     <!-- 顶部工具栏 -->
     <div class="fsm-toolbar">
       <div class="fsm-seg" role="tablist" :aria-label="tr('视图模式', 'View mode')">
@@ -470,11 +728,28 @@ const currentTransformText = computed(() => {
           </select>
         </label>
 
+        <button
+          v-if="layoutPreset !== 'custom'"
+          type="button"
+          class="fsm-toggle fsm-edit-btn"
+          :title="tr('把当前户型复制到自定义模式自由改房间', 'Customize current layout')"
+          @click="enterCustomFromCurrent"
+        >
+          ✎ {{ tr('自定义搭配', 'Customize') }}
+        </button>
+
         <template v-if="layoutPreset !== 'kua_auto'">
           <button type="button" class="fsm-toggle" :title="tr('顺时针旋转户型 90°（罗盘不变）', 'Rotate house 90°')" @click="rotateCW">
-            ↻ {{ tr('旋转', 'Rotate') }} {{ rotSteps * 90 }}°
+            <template v-if="layoutPreset === 'custom'">↻ {{ tr('顺时针 90°', 'Rotate 90°') }}</template>
+            <template v-else>↻ {{ tr('旋转', 'Rotate') }} {{ rotSteps * 90 }}°</template>
           </button>
-          <button type="button" class="fsm-toggle" :class="{ 'is-on': mirrored }" :title="tr('左右镜像互换主卧与次卧所在翼', 'Mirror left/right')" @click="toggleMirror">
+          <button
+            type="button"
+            class="fsm-toggle"
+            :class="{ 'is-on': layoutPreset !== 'custom' && mirrored }"
+            :title="tr('左右镜像互换主卧与次卧所在翼', 'Mirror left/right')"
+            @click="toggleMirror"
+          >
             ↔ {{ tr('镜像', 'Mirror') }}
           </button>
         </template>
@@ -497,12 +772,65 @@ const currentTransformText = computed(() => {
       </div>
     </div>
 
-    <!-- 当前户型说明 + 3 步怎么看 -->
+    <!-- 当前户型说明 -->
     <div class="fsm-guide-strip">
       <strong>{{ activeLayoutMeta.label }}（{{ currentTransformText }}）：</strong>
       <span>{{ activeLayoutMeta.desc }}</span>
-      <span class="fsm-guide-tip">{{ tr('用「旋转 / 镜像」把主卧、次卧和入户门转到你家真实方位（罗盘南/北/东/西固定），即可按颜色看吉凶与摆法。', 'Use Rotate / Mirror to align bedrooms & door to your real compass orientation.') }}</span>
+      <span v-if="layoutPreset !== 'custom'" class="fsm-guide-tip">{{ tr('用「旋转 / 镜像」对齐自家朝向，或点「自定义搭配」逐格修改房间位置。', 'Use Rotate / Mirror to align orientation, or click Customize to edit every room.') }}</span>
+      <span v-else class="fsm-guide-tip">{{ tr('在下方九宫盘自由选择房间，相邻两格都选「客厅明堂」会自动合并为宽幕大横厅；更改自动保存于本机。', 'Assign each compass cell below. Two adjacent Living rooms merge into a wide hall.') }}</span>
     </div>
+
+    <!-- 自定义九宫搭配编辑面板 -->
+    <section v-if="layoutPreset === 'custom'" class="fsm-custom-panel" :aria-label="tr('自定义户型九宫编辑器', 'Custom 3x3 Floorplan Editor')">
+      <div class="fsm-custom-head">
+        <strong>{{ tr('九宫自由搭配（上南下北 · 左东右西）', 'Custom Room Assignment (South Top · East Left)') }}</strong>
+        <div class="fsm-custom-quick">
+          <span class="fsm-quick-lbl">{{ tr('一键套用起点：', 'Load template:') }}</span>
+          <button type="button" class="fsm-qbtn" @click="applyPresetToCustom('classic_2b')">{{ tr('两室左右', '2B Split') }}</button>
+          <button type="button" class="fsm-qbtn" @click="applyPresetToCustom('wide_3b')">{{ tr('三室右主', '3B Right') }}</button>
+          <button type="button" class="fsm-qbtn" @click="applyPresetToCustom('hall_3b')">{{ tr('大横厅', 'Wide Hall') }}</button>
+          <button type="button" class="fsm-qbtn" @click="applyPresetToCustom('studio_1b')">{{ tr('一居开间', 'Studio') }}</button>
+          <button type="button" class="fsm-qbtn is-accent" @click="applyPresetToCustom('kua_auto')">{{ tr('按命卦理想排布', 'Kua Ideal') }}</button>
+        </div>
+      </div>
+
+      <div class="fsm-custom-grid">
+        <template v-for="(row, rIdx) in customMatrixRows" :key="`crow-${rIdx}`">
+          <div
+            v-for="(cell, cIdx) in row"
+            :key="`cc-${cell.key}`"
+            class="fsm-custom-cell"
+            :class="[`tone-${cell.zoneTone}`, { 'is-selected': selectedKey === cell.key }]"
+            @click="selectedKey = cell.key"
+          >
+            <div class="fsm-cc-top">
+              <span class="fsm-cc-dir">{{ cell.dirLabel }}{{ cell.zoneTone === 'golden' ? ' ★' : '' }}</span>
+              <span v-if="cell.isDoor" class="fsm-cc-door">{{ tr('门', 'Door') }}</span>
+              <span v-else-if="cell.kua" class="fsm-cc-kua">{{ cell.kua.star }}</span>
+              <span v-else class="fsm-cc-kua">{{ tr('中宫', 'Center') }}</span>
+            </div>
+            <select
+              class="fsm-cc-select"
+              :value="cell.room"
+              :aria-label="`${cell.dirLabel}${tr('房间类型', ' room')}`"
+              @change="onCustomCellChange(rIdx, cIdx, ($event.target as HTMLSelectElement).value as RoomKind)"
+              @click.stop
+            >
+              <option v-for="rk in ROOM_OPTIONS" :key="rk" :value="rk">
+                {{ ROOM_NAME[rk] }}
+              </option>
+            </select>
+            <div class="fsm-cc-meta">
+              <span v-if="showStars" class="fsm-cc-star" :class="`fly-${cell.star.tone}`">
+                {{ cell.star.starNum }}{{ cell.star.starName.slice(1, 2) }}
+              </span>
+              <span v-if="cell.kua" class="fsm-cc-tag">{{ cell.kua.isAuspicious ? tr('吉', 'Good') : tr('忌', 'Warn') }}</span>
+              <span v-else class="fsm-cc-tag">{{ tr('明堂', 'Core') }}</span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
 
     <!-- ================= 3D 等轴测立体剖面屋模 ================= -->
     <div v-if="viewMode === '3d'" class="fsm-svg-stage">
@@ -834,11 +1162,28 @@ const currentTransformText = computed(() => {
       <p class="fsm-sel-desc"><strong>{{ tr('流年调和：', 'Annual tip: ') }}</strong>{{ activeCell.star.meaning }}；{{ activeCell.star.remedy }}</p>
     </div>
 
+    <!-- 格局自检提醒（随搭配/旋转/镜像实时更新） -->
+    <div v-if="layoutChecks.length" class="fsm-checks">
+      <div class="fsm-checks-head">
+        <strong>{{ tr('格局自检提示', 'Layout Check') }}</strong>
+        <span>{{ tr('仅供参考，不作拆改硬性要求', 'Cultural reference only') }}</span>
+      </div>
+      <div class="fsm-checks-list">
+        <div v-for="chk in layoutChecks" :key="chk.title" class="fsm-check-item" :class="`is-${chk.tone}`">
+          <span class="fsm-check-dot" aria-hidden="true"></span>
+          <div>
+            <strong>{{ chk.title }}</strong>
+            <span>：{{ chk.detail }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 照做清单（3+2 平衡布局） -->
     <div class="fsm-howto">
       <div class="fsm-howto-head">
         <h4>{{ tr('具体怎么摆 · 照做清单（床 / 书桌 / 沙发 / 门 / 忌动位）', 'Practical Placement Checklist') }}</h4>
-        <span>{{ tr('随户型旋转与镜像实时重新诊断', 'Updates live as you rotate or mirror') }}</span>
+        <span>{{ tr('随户型搭配 / 旋转 / 镜像实时重新诊断', 'Updates live as you edit, rotate or mirror') }}</span>
       </div>
       <div class="fsm-howto-grid">
         <article v-for="item in placementGuide" :key="item.title" class="fsm-howto-card">
@@ -1267,6 +1612,213 @@ const currentTransformText = computed(() => {
   color: var(--sl-color-gray-2);
 }
 
+.fsm-edit-btn {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal);
+}
+
+.fsm-edit-btn:hover {
+  background: var(--xx-seal);
+  color: #fffaf4;
+}
+
+.fsm-custom-panel {
+  margin-top: 0.65rem;
+  padding: 0.72rem 0.78rem;
+  border-radius: 0.56rem;
+  border: 1px dashed var(--xx-border-strong);
+  background: var(--xx-surface-soft);
+}
+
+.fsm-custom-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.42rem 0.75rem;
+  margin-bottom: 0.56rem;
+}
+
+.fsm-custom-head strong {
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  color: var(--sl-color-white);
+}
+
+.fsm-custom-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.fsm-quick-lbl {
+  font-size: 0.72rem;
+  color: var(--sl-color-gray-3);
+}
+
+.fsm-qbtn {
+  height: 1.56rem;
+  padding: 0 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface);
+  color: var(--sl-color-gray-2);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fsm-qbtn:hover {
+  border-color: var(--xx-gold);
+  color: var(--xx-gold);
+}
+
+.fsm-qbtn.is-accent {
+  border-color: var(--xx-gold);
+  background: var(--xx-gold-soft);
+  color: var(--xx-gold);
+}
+
+.fsm-custom-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.48rem;
+}
+
+.fsm-custom-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.48rem 0.52rem;
+  border-radius: 0.46rem;
+  border: 1px solid var(--fsm-grid-line);
+  background: var(--fsm-z-center);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.fsm-custom-cell.tone-golden { background: var(--fsm-z-golden); }
+.fsm-custom-cell.tone-good { background: var(--fsm-z-good); }
+.fsm-custom-cell.tone-caution { background: var(--fsm-z-caution); }
+.fsm-custom-cell.tone-danger { background: var(--fsm-z-danger); }
+
+.fsm-custom-cell.is-selected {
+  border-color: var(--xx-seal);
+  box-shadow: 0 0 0 1px var(--xx-seal);
+}
+
+.fsm-cc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.fsm-cc-dir {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.fsm-cc-kua {
+  font-size: 0.68rem;
+  color: var(--sl-color-gray-2);
+}
+
+.fsm-cc-door {
+  padding: 0.06rem 0.32rem;
+  border-radius: 999px;
+  background: #8f3226;
+  color: #fffaf4;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.fsm-cc-select {
+  width: 100%;
+  height: 1.82rem;
+  padding: 0 0.32rem;
+  border-radius: 0.34rem;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface);
+  color: var(--sl-color-white);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.fsm-cc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.67rem;
+  color: var(--sl-color-gray-2);
+}
+
+.fsm-cc-star.fly-auspicious { color: var(--xx-auspicious); font-weight: 700; }
+.fsm-cc-star.fly-caution { color: var(--xx-seal); font-weight: 700; }
+
+.fsm-checks {
+  margin-top: 0.68rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface-soft);
+}
+
+.fsm-checks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.6rem;
+  margin-bottom: 0.36rem;
+}
+
+.fsm-checks-head strong {
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  color: var(--sl-color-white);
+}
+
+.fsm-checks-head span {
+  font-size: 0.71rem;
+  color: var(--sl-color-gray-3);
+}
+
+.fsm-checks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+}
+
+.fsm-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.42rem;
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: var(--sl-color-gray-2);
+}
+
+.fsm-check-dot {
+  flex: none;
+  width: 0.48rem;
+  height: 0.48rem;
+  margin-top: 0.42rem;
+  border-radius: 50%;
+  background: var(--xx-gold);
+}
+
+.fsm-check-item.is-good .fsm-check-dot { background: var(--xx-auspicious); }
+.fsm-check-item.is-warn .fsm-check-dot { background: var(--xx-seal); }
+
+.fsm-check-item strong {
+  color: var(--sl-color-white);
+}
+
 @media (max-width: 560px) {
   .fsm-wrap {
     padding: 0.72rem 0.62rem;
@@ -1275,6 +1827,23 @@ const currentTransformText = computed(() => {
   .fsm-guide-strip {
     flex-direction: column;
     gap: 0.18rem;
+  }
+
+  .fsm-custom-panel {
+    padding: 0.62rem 0.56rem;
+  }
+
+  .fsm-custom-grid {
+    gap: 0.34rem;
+  }
+
+  .fsm-custom-cell {
+    padding: 0.38rem 0.34rem;
+  }
+
+  .fsm-cc-select {
+    font-size: 0.72rem;
+    padding: 0 0.18rem;
   }
 }
 </style>
