@@ -496,27 +496,35 @@ async function copySummary() {
                       'is-both': highlightedUpperId === item.id && highlightedLowerId === item.id,
                     }"
                   >
-                    <circle
-                      v-if="highlightedUpperId === item.id || highlightedLowerId === item.id"
-                      :cx="compassPoint(item.deg, 76.5).x"
-                      :cy="compassPoint(item.deg, 76.5).y"
-                      r="14"
-                      class="mh-sector-hl"
-                    />
-                    <text
-                      :x="compassPoint(item.deg, 82).x"
-                      :y="compassPoint(item.deg, 82).y"
-                      class="mh-svg-sym"
-                      text-anchor="middle"
-                      dominant-baseline="central"
-                    >{{ item.symbol }}</text>
-                    <text
-                      :x="compassPoint(item.deg, 69.5).x"
-                      :y="compassPoint(item.deg, 69.5).y"
-                      class="mh-svg-name"
-                      text-anchor="middle"
-                      dominant-baseline="central"
-                    >{{ item.name }}{{ item.id }}</text>
+                    <g
+                      class="mh-sector-upright"
+                      :style="{
+                        transformOrigin: `${compassPoint(item.deg, 76.5).x}px ${compassPoint(item.deg, 76.5).y}px`,
+                        transform: `rotate(${-compassDeg}deg)`,
+                      }"
+                    >
+                      <circle
+                        v-if="highlightedUpperId === item.id || highlightedLowerId === item.id"
+                        :cx="compassPoint(item.deg, 76.5).x"
+                        :cy="compassPoint(item.deg, 76.5).y"
+                        r="14.5"
+                        class="mh-sector-hl"
+                      />
+                      <text
+                        :x="compassPoint(item.deg, 76.5).x"
+                        :y="compassPoint(item.deg, 76.5).y - 4.2"
+                        class="mh-svg-sym"
+                        text-anchor="middle"
+                        dominant-baseline="central"
+                      >{{ item.symbol }}</text>
+                      <text
+                        :x="compassPoint(item.deg, 76.5).x"
+                        :y="compassPoint(item.deg, 76.5).y + 6.5"
+                        class="mh-svg-name"
+                        text-anchor="middle"
+                        dominant-baseline="central"
+                      >{{ item.name }}{{ item.id }}</text>
+                    </g>
                   </g>
                 </g>
               </g>
@@ -990,6 +998,11 @@ async function copySummary() {
 .mh-compass-rotor {
   transform-box: view-box;
   transform-origin: 100px 100px;
+  transition: transform 0.62s cubic-bezier(0.18, 0.88, 0.28, 1);
+}
+
+.mh-sector-upright {
+  transform-box: view-box;
   transition: transform 0.62s cubic-bezier(0.18, 0.88, 0.28, 1);
 }
 
@@ -1587,7 +1600,8 @@ async function copySummary() {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mh-compass-rotor {
+  .mh-compass-rotor,
+  .mh-sector-upright {
     transition: none;
   }
 
