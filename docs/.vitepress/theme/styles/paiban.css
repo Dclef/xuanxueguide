@@ -2013,6 +2013,118 @@ body {
   color: var(--sl-color-gray-1);
 }
 
+/* Cross-reference links & 24-book archive distribution */
+.pb-classic-library-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.34rem 0.48rem;
+  margin-bottom: 0.65rem;
+  padding: 0.48rem 0.72rem;
+  border-radius: 0.56rem;
+  border: 1px dashed var(--xx-border-strong);
+  background: var(--xx-surface);
+  font-size: 0.73rem;
+}
+
+.pb-classic-lib-lbl {
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+  margin-right: 0.1rem;
+}
+
+.pb-classic-lib-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface-soft);
+  color: var(--sl-color-gray-1);
+  text-decoration: none;
+  font-weight: 500;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.pb-classic-lib-link:hover {
+  border-color: var(--xx-gold);
+  color: var(--xx-seal);
+}
+
+.pb-classic-lib-link small {
+  color: var(--sl-color-gray-3);
+  font-size: 0.66rem;
+}
+
+.pb-archive-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem 0.42rem;
+  margin: -0.25rem 0 0.72rem;
+  padding: 0.5rem 0.72rem;
+  border-radius: 0.52rem;
+  background: var(--xx-surface-soft);
+  border: 1px solid var(--xx-border);
+  font-size: 0.71rem;
+}
+
+.pb-archive-chip {
+  padding: 0.12rem 0.44rem;
+  border-radius: 0.3rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+  color: var(--sl-color-gray-2);
+}
+
+.pb-archive-chip b {
+  color: var(--sl-color-white);
+  margin-left: 0.18rem;
+}
+
+.pb-book-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.34rem 0.42rem;
+  margin: -0.45rem 0 0.85rem;
+  padding: 0.48rem 0.76rem;
+  border-radius: 0.56rem;
+  background: var(--xx-surface-soft);
+  border: 1px solid var(--xx-border);
+}
+
+.pb-book-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.54rem;
+  border-radius: 999px;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface);
+  color: var(--sl-color-gray-2);
+  font-family: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.pb-book-chip:hover {
+  border-color: var(--xx-gold);
+  color: var(--sl-color-white);
+}
+
+.pb-book-chip.is-active {
+  background: var(--xx-seal);
+  border-color: var(--xx-seal);
+  color: #fffaf4;
+}
+
+.pb-book-chip small {
+  opacity: 0.82;
+  font-size: 0.67rem;
+}
+
 /* Pillar filter controls */
 .pb-pillar-filter-bar {
   display: flex;

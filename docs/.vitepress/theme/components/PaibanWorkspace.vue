@@ -1886,7 +1886,7 @@ onBeforeUnmount(() => {
         <button type="button" class="pb-teaser-card" @click="viewTab = 'cases'; window.scrollTo({ top: 0, behavior: 'smooth' })">
           <div>
             <span class="pb-teaser-title">{{ tr('古籍案例与日时断', 'Classical Cases & Day-Hour Readings') }}</span>
-            <span class="pb-teaser-sub">{{ tr('比对《三命通会》《穷通宝鉴》等历代四柱原例', 'Match against Sanming Tonghui & Qiongtong Baojian (ZH)') }}</span>
+            <span class="pb-teaser-sub">{{ tr('比对《滴天髓阐微》《神峰通考》《三命通会》《千里命稿》等千余例（两柱及以上同）', 'Match 1,200+ charts from Di Tian Sui, Shenfeng, Sanming & more (2+ pillars)') }}</span>
           </div>
           <span class="pb-teaser-arrow">{{ tr('查看 →', 'Open →') }}</span>
         </button>

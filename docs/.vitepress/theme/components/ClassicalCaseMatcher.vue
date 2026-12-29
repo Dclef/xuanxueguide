@@ -73,9 +73,33 @@ const reqY = ref(false);
 const reqM = ref(false);
 const reqD = ref(false);
 const reqH = ref(false);
+const selectedBook = ref('');
+const showArchiveStats = ref(false);
 const visibleLimit = ref(12);
 
+const CLASSIC_LINKS: Array<{ label: string; labelEn: string; href: string; countHint?: string }> = [
+  { label: '《滴天髓阐微》', labelEn: 'Di Tian Sui', href: '/docs/滴天髓阐微/', countHint: '501' },
+  { label: '《神峰通考》', labelEn: 'Shenfeng Tongkao', href: '/docs/神锋通考/', countHint: '289' },
+  { label: '《千里命稿》', labelEn: 'Qianli Minggao', href: '/docs/千里名稿/', countHint: '143' },
+  { label: '《三命通会》', labelEn: 'Sanming Tonghui', href: '/docs/三命通会/', countHint: '119' },
+  { label: '《五行精纪》', labelEn: 'Wuxing Jingji', href: '/docs/五行精纪/', countHint: '105' },
+  { label: '《子平真诠》', labelEn: 'Ziping Zhenquan', href: '/docs/子平真诠/', countHint: '32' },
+  { label: '《渊海子平》', labelEn: 'Yuanhai Ziping', href: '/docs/渊海子平/', countHint: '23' },
+  { label: '《盲派命理总编》', labelEn: 'Blind School Compendium', href: '/docs/盲派命理总编/', countHint: '12' },
+];
+
 const hasRequiredFilter = computed(() => reqY.value || reqM.value || reqD.value || reqH.value);
+const hasAnyFilter = computed(() => hasRequiredFilter.value || !!selectedBook.value);
+
+const bookStats = computed(() => {
+  const counts = new Map<string, number>();
+  for (const item of allCases.value) {
+    counts.set(item.book, (counts.get(item.book) || 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([book, count]) => ({ book, count }))
+    .sort((a, b) => b.count - a.count);
+});
 
 const currentRishi = computed<RishiEntry | null>(() => {
   if (!props.dayGz || !props.hourGz) return null;
@@ -113,7 +137,7 @@ const allScoredMatches = computed<MatchedCase[]>(() => {
     const hitD = item.d === props.dayGz;
     const hitH = item.h === props.hourGz;
     const hitCount = (hitY ? 1 : 0) + (hitM ? 1 : 0) + (hitD ? 1 : 0) + (hitH ? 1 : 0);
-    // 至少两柱及以上相同才算古例，过滤单柱偶合
+    // 严格保持两柱及以上相同，过滤单柱偶合
     if (hitCount < 2) continue;
     const score =
       hitCount * 100 + (hitD ? 30 : 0) + (hitM ? 22 : 0) + (hitH ? 18 : 0) + (hitY ? 10 : 0);
@@ -140,7 +164,7 @@ const matchStats = computed(() => {
   return { exact4, three, two, total: allScoredMatches.value.length };
 });
 
-const filteredMatches = computed<MatchedCase[]>(() => {
+const pillarFilteredMatches = computed<MatchedCase[]>(() => {
   if (!hasRequiredFilter.value) return allScoredMatches.value;
   return allScoredMatches.value.filter(
     (m) =>
@@ -149,6 +173,21 @@ const filteredMatches = computed<MatchedCase[]>(() => {
       (!reqD.value || m.hitD) &&
       (!reqH.value || m.hitH),
   );
+});
+
+const matchedBookChips = computed(() => {
+  const counts = new Map<string, number>();
+  for (const m of pillarFilteredMatches.value) {
+    counts.set(m.item.book, (counts.get(m.item.book) || 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([book, count]) => ({ book, count }))
+    .sort((a, b) => b.count - a.count);
+});
+
+const filteredMatches = computed<MatchedCase[]>(() => {
+  if (!selectedBook.value) return pillarFilteredMatches.value;
+  return pillarFilteredMatches.value.filter((m) => m.item.book === selectedBook.value);
 });
 
 const displayedMatches = computed<MatchedCase[]>(() => {
@@ -161,6 +200,7 @@ function clearFilters() {
   reqM.value = false;
   reqD.value = false;
   reqH.value = false;
+  selectedBook.value = '';
   visibleLimit.value = 12;
 }
 
@@ -169,6 +209,7 @@ function applyPreset(preset: 'all' | 'all4' | 'dh' | 'md' | 'd' | 'h' | 'm' | 'y
   reqM.value = preset === 'all4' || preset === 'md' || preset === 'm';
   reqD.value = preset === 'all4' || preset === 'dh' || preset === 'md' || preset === 'd';
   reqH.value = preset === 'all4' || preset === 'dh' || preset === 'h';
+  selectedBook.value = '';
   visibleLimit.value = 12;
 }
 
@@ -178,6 +219,7 @@ const activeFilterSummary = computed(() => {
   if (reqM.value) parts.push(`${tr('月柱', 'Month')} ${props.monthGz}`);
   if (reqD.value) parts.push(`${tr('日柱', 'Day')} ${props.dayGz}`);
   if (reqH.value) parts.push(`${tr('时柱', 'Hour')} ${props.hourGz}`);
+  if (selectedBook.value) parts.push(`《${selectedBook.value}》`);
   return parts.join(' + ');
 });
 
@@ -216,7 +258,7 @@ onMounted(async () => {
         <h2 class="pb-classic-title">
           {{ tr('古籍四柱比对与原典断语', 'Classical Cases & Source Readings') }}
           <span v-if="!loading && allCases.length" class="pb-classic-count">
-            {{ isEn ? `${allCases.length} archival charts · 4 classics indexed (ZH)` : `${allCases.length} 则四柱古例 · 4 部典籍按柱直查` }}
+            {{ isEn ? `${allCases.length} verified charts · ${bookStats.length} books (2+ pillars)` : `${allCases.length} 则古例 · ${bookStats.length} 部典籍（历法校验 · 两柱及以上）` }}
           </span>
         </h2>
         <p class="pb-classic-sub">
@@ -344,6 +386,37 @@ onMounted(async () => {
         </button>
       </div>
 
+      <!-- Cross-book quick links & archive breakdown (hidden in compact teaser) -->
+      <div v-if="!compact" class="pb-classic-library-bar">
+        <span class="pb-classic-lib-lbl">{{ tr('其余原典直达：', 'More classics:') }}</span>
+        <a
+          v-for="cl in CLASSIC_LINKS"
+          :key="cl.href"
+          class="pb-classic-lib-link"
+          :href="cl.href"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ isEn ? cl.labelEn : cl.label }}<small v-if="cl.countHint">{{ cl.countHint }}</small> ↗
+        </a>
+        <button
+          type="button"
+          class="pb-hint-pill"
+          @click="showArchiveStats = !showArchiveStats"
+        >
+          {{
+            showArchiveStats
+              ? tr('收起全部典籍分布 ↑', 'Hide Breakdown ↑')
+              : tr(`典籍分布（${bookStats.length} 部）↓`, `${bookStats.length} Books ↓`)
+          }}
+        </button>
+      </div>
+      <div v-if="!compact && showArchiveStats" class="pb-archive-stats">
+        <span v-for="bs in bookStats" :key="bs.book" class="pb-archive-chip">
+          《{{ bs.book }}》<b>{{ bs.count }}</b>
+        </span>
+      </div>
+
       <!-- Interactive Pillar Filter Bar -->
       <div class="pb-pillar-filter-bar">
         <div class="pb-pillar-toggles" role="group" :aria-label="tr('按年/月/日/时柱筛选古籍案例', 'Filter classical cases by pillar')">
@@ -383,11 +456,34 @@ onMounted(async () => {
         </div>
 
         <div class="pb-pillar-presets">
-          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !hasRequiredFilter }" @click="applyPreset('all')">{{ tr('两柱及以上', '2+ Pillars') }}</button>
+          <button type="button" class="pb-preset-btn" :class="{ 'is-active': !hasAnyFilter }" @click="applyPreset('all')">{{ tr('两柱及以上', '2+ Pillars') }}</button>
           <button type="button" class="pb-preset-btn" :class="{ 'is-active': reqY && reqM && reqD && reqH }" @click="applyPreset('all4')">{{ tr('四柱全同', 'All 4') }}</button>
           <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && !reqM && reqD && reqH }" @click="applyPreset('dh')">{{ tr('同日+时', 'Day+Hour') }}</button>
           <button type="button" class="pb-preset-btn" :class="{ 'is-active': !reqY && reqM && reqD && !reqH }" @click="applyPreset('md')">{{ tr('同月+日', 'Mo+Day') }}</button>
         </div>
+      </div>
+
+      <!-- Book-source filter bar for current 2+ pillar match set -->
+      <div v-if="!compact && matchedBookChips.length > 1" class="pb-book-filter-bar" role="group" :aria-label="tr('按典籍来源筛选命中案例', 'Filter matched cases by classic source')">
+        <span class="pb-pf-label">{{ tr('按典籍：', 'Source:') }}</span>
+        <button
+          type="button"
+          class="pb-book-chip"
+          :class="{ 'is-active': !selectedBook }"
+          @click="selectedBook = ''; visibleLimit = 12"
+        >
+          {{ tr('全部典籍', 'All Books') }} <small>({{ pillarFilteredMatches.length }})</small>
+        </button>
+        <button
+          v-for="bc in matchedBookChips"
+          :key="bc.book"
+          type="button"
+          class="pb-book-chip"
+          :class="{ 'is-active': selectedBook === bc.book }"
+          @click="selectedBook = selectedBook === bc.book ? '' : bc.book; visibleLimit = 12"
+        >
+          《{{ bc.book }}》<small>({{ bc.count }})</small>
+        </button>
       </div>
 
       <!-- Matched Classical 4-Pillar Cases Grid -->
@@ -448,15 +544,16 @@ onMounted(async () => {
               :href="m.item.href"
               target="_blank"
               rel="noopener noreferrer"
+              :title="m.item.href.startsWith('http') ? tr('跳转至公版维基文库查看原书全文', 'View public-domain source on Wikisource') : tr('阅读站内原文', 'Read source in library')"
             >
-              {{ tr('阅读原文 ↗', 'Source (ZH) ↗') }}
+              {{ m.item.href.startsWith('http') ? tr('维基文库 ↗', 'Wikisource ↗') : tr('阅读原文 ↗', 'Source (ZH) ↗') }}
             </a>
           </div>
         </article>
       </div>
 
       <div v-else class="pb-cc-empty">
-        <p v-if="hasRequiredFilter">
+        <p v-if="hasAnyFilter">
           <template v-if="isEn">
             Among {{ allCases.length }} indexed classical charts, none share 2+ pillars while matching
             <strong>{{ activeFilterSummary }}</strong>.
@@ -469,13 +566,13 @@ onMounted(async () => {
         </p>
         <p v-else>
           <template v-if="isEn">
-            Among {{ allCases.length }} indexed classical charts, none share <strong>2+ pillars</strong> with this chart (single-pillar coincidences are filtered out). Refer to the four classic source readings above.
+            Among {{ allCases.length }} indexed classical charts, none share <strong>2+ pillars</strong> with this chart (single-pillar coincidences are filtered out). Refer to the classic source readings above.
           </template>
           <template v-else>
-            已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见与当前命盘<strong>两柱及以上相同</strong>的古例（单柱偶合已过滤）。可直接参考上方四部典籍的日时断语与月令专论。
+            已收录的 {{ allCases.length }} 则古籍四柱原例中，暂未见与当前命盘<strong>两柱及以上相同</strong>的古例（单柱偶合已过滤）。可直接参考上方各部原典链接与日时断语。
           </template>
         </p>
-        <button v-if="hasRequiredFilter && matchStats.total > 0" type="button" class="pb-hint-pill" @click="clearFilters">
+        <button v-if="hasAnyFilter && matchStats.total > 0" type="button" class="pb-hint-pill" @click="clearFilters">
           {{ isEn ? `Show all 2+ pillar matches (${matchStats.total})` : `切回全部两柱及以上古例（${matchStats.total} 例）` }}
         </button>
       </div>
