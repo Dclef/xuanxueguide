@@ -1,4 +1,5 @@
 import type { IFunctionalAstrolabe } from './bazi';
+import { analyzeGeju } from './bazi/astro/geju';
 import type { FiveElementKey } from './bazi/data/constants';
 import { earthlyBranches, heavenlyStems } from './bazi/data';
 
@@ -79,6 +80,12 @@ export function exportChartAsPng(chart: IFunctionalAstrolabe, theme: 'light' | '
   ctx.textBaseline = 'middle';
   ctx.fillText('玄', 77, 74);
 
+  const geju = chart.pillarList.length === 4 ? analyzeGeju(chart) : null;
+  const extraNames = geju ? [...geju.inner18, ...geju.outer18].map((g) => g.name) : [];
+  const gejuLabel = geju
+    ? `格局：${geju.primary.name}${extraNames.length ? ` · ${extraNames.slice(0, 2).join('、')}` : ''}`
+    : '';
+
   ctx.textAlign = 'left';
   ctx.fillStyle = text;
   ctx.font = `700 30px ${serif}`;
@@ -92,9 +99,14 @@ export function exportChartAsPng(chart: IFunctionalAstrolabe, theme: 'light' | '
   ctx.fillText(dateLine, 114, 100);
 
   ctx.textAlign = 'right';
+  if (gejuLabel) {
+    ctx.fillStyle = seal;
+    ctx.font = `600 15px ${serif}`;
+    ctx.fillText(gejuLabel, width - 56, 70);
+  }
   ctx.fillStyle = muted;
-  ctx.font = `500 14px ${sans}`;
-  ctx.fillText('xuanxue.dclef.com/paiban', width - 56, 72);
+  ctx.font = `500 13px ${sans}`;
+  ctx.fillText('xuanxue.dclef.com/paiban', width - 56, 98);
 
   // Divider
   ctx.strokeStyle = border;

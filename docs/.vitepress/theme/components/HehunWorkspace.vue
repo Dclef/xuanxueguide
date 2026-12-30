@@ -54,6 +54,8 @@ const personB = reactive<PersonInput>({
 const chartA = ref<IFunctionalAstrolabe | null>(null);
 const chartB = ref<IFunctionalAstrolabe | null>(null);
 const report = ref<SynastryReport | null>(null);
+const gejuA = computed(() => (chartA.value ? bazi.analyzeGeju(chartA.value) : null));
+const gejuB = computed(() => (chartB.value ? bazi.analyzeGeju(chartB.value) : null));
 
 const shichenOpts = computed(() => shichenOptions13(isEn.value));
 
@@ -306,7 +308,10 @@ onMounted(() => {
             <div class="hh-chart-strip">
               <div class="hh-strip-head">
                 <span class="hh-who">{{ personA.name }} ({{ chartA.yinYang }} · {{ chartA.zodiac }})</span>
-                <span class="hh-fav">{{ tr('喜用：', 'Favorable: ') }}{{ chartA.fiveElements.favorableElements.map((e) => fmtEl(e, isEn)).join(isEn ? ', ' : '、') || tr('中和', 'Balanced') }}</span>
+                <span class="hh-fav">
+                  <template v-if="gejuA">{{ tr('格局：', 'Geju: ') }}<strong>{{ isEn ? gejuA.primary.nameEn : gejuA.primary.name }}</strong> · </template>
+                  {{ tr('喜用：', 'Favorable: ') }}{{ chartA.fiveElements.favorableElements.map((e) => fmtEl(e, isEn)).join(isEn ? ', ' : '、') || tr('中和', 'Balanced') }}
+                </span>
               </div>
               <div class="hh-4p">
                 <span v-for="(p, i) in chartA.pillarList" :key="p.key" class="hh-p-chip">
@@ -318,7 +323,10 @@ onMounted(() => {
             <div class="hh-chart-strip">
               <div class="hh-strip-head">
                 <span class="hh-who">{{ personB.name }} ({{ chartB.yinYang }} · {{ chartB.zodiac }})</span>
-                <span class="hh-fav">{{ tr('喜用：', 'Favorable: ') }}{{ chartB.fiveElements.favorableElements.map((e) => fmtEl(e, isEn)).join(isEn ? ', ' : '、') || tr('中和', 'Balanced') }}</span>
+                <span class="hh-fav">
+                  <template v-if="gejuB">{{ tr('格局：', 'Geju: ') }}<strong>{{ isEn ? gejuB.primary.nameEn : gejuB.primary.name }}</strong> · </template>
+                  {{ tr('喜用：', 'Favorable: ') }}{{ chartB.fiveElements.favorableElements.map((e) => fmtEl(e, isEn)).join(isEn ? ', ' : '、') || tr('中和', 'Balanced') }}
+                </span>
               </div>
               <div class="hh-4p">
                 <span v-for="(p, i) in chartB.pillarList" :key="p.key" class="hh-p-chip">

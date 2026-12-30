@@ -975,15 +975,31 @@ async function onCopyAi() {
 async function onCopyText() {
   const c = chart.value;
   if (!c) return;
+  const g = geju.value;
+  const gejuLineEn = g
+    ? `\nStructure: ${g.primary.nameEn}${g.secondary ? ` / ${g.secondary.nameEn}` : ''}${gejuExtraList.value.length ? ` · ${gejuExtraList.value.map((x) => x.nameEn).join(', ')}` : ''}`
+    : '';
+  const gejuLineZh = g
+    ? `\n格局：${g.primary.name}${g.secondary ? `（兼${g.secondary.name}）` : ''}${gejuExtraList.value.length ? ` · ${gejuExtraList.value.map((x) => x.name).join('、')}` : ''}`
+    : '';
   const txt = isEn.value
-    ? `[XuanXue Guide · BaZi Chart]\n${fmtBaziTerm(c.yinYang, true)} · ${c.chineseDate}\nTen Gods: ${c.pillarList.map((p) => fmtBaziTerm(p.tenGod, true)).join('  ')}\nNaYin: ${c.pillarList.map((p) => fmtBaziTerm(p.naYin, true)).join('  ')}\nThree Palaces: ${c.taiYuan.ganZhi} / ${c.mingGong.ganZhi} / ${c.shenGong.ganZhi}\n${window.location.href}`
-    : `【玄学指南 · 八字命盘】\n${c.yinYang} · ${c.chineseDate}\n十神：${c.pillarList.map((p) => p.tenGod).join('  ')}\n纳音：${c.pillarList.map((p) => p.naYin).join('  ')}\n三垣：${c.taiYuan.ganZhi} / ${c.mingGong.ganZhi} / ${c.shenGong.ganZhi}\n${window.location.href}`;
+    ? `[XuanXue Guide · BaZi Chart]\n${fmtBaziTerm(c.yinYang, true)} · ${c.chineseDate}${gejuLineEn}\nTen Gods: ${c.pillarList.map((p) => fmtBaziTerm(p.tenGod, true)).join('  ')}\nNaYin: ${c.pillarList.map((p) => fmtBaziTerm(p.naYin, true)).join('  ')}\nThree Palaces: ${c.taiYuan.ganZhi} / ${c.mingGong.ganZhi} / ${c.shenGong.ganZhi}\n${window.location.href}`
+    : `【玄学指南 · 八字命盘】\n${c.yinYang} · ${c.chineseDate}${gejuLineZh}\n十神：${c.pillarList.map((p) => p.tenGod).join('  ')}\n纳音：${c.pillarList.map((p) => p.naYin).join('  ')}\n三垣：${c.taiYuan.ganZhi} / ${c.mingGong.ganZhi} / ${c.shenGong.ganZhi}\n${window.location.href}`;
   try {
     await navigator.clipboard.writeText(txt);
     showToast(tr('已复制文本盘面', 'Chart text copied'));
   } catch {
     showToast(tr('无法访问剪贴板', 'Clipboard unavailable'));
   }
+}
+
+function scrollToGeju() {
+  if (viewTab.value !== 'pro') {
+    viewTab.value = 'pro';
+  }
+  window.setTimeout(() => {
+    document.getElementById('pb-geju-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 40);
 }
 
 async function onShare() {
@@ -1054,9 +1070,9 @@ onBeforeUnmount(() => {
             <span class="pb-case-badge">
               {{ fmtBaziTerm(chart.yinYang, isEn) }} · {{ chart.dayMaster }}{{ isEn ? ` ${fmtBaziTerm(chart.dayMasterElement, true)}` : chart.dayMasterElement }}
             </span>
-            <span v-if="geju" class="pb-case-badge is-gold">
+            <button v-if="geju" type="button" class="pb-case-badge is-gold" style="cursor:pointer" :title="tr('定位到子平格局与正外十八格详批', 'Jump to ZiPing Structure & Inner/Outer 18 panel')" @click="scrollToGeju">
               {{ tr('格局：', 'Geju: ') }}{{ isEn ? geju.primary.nameEn : geju.primary.name }}<template v-if="gejuExtraList.length"> · +{{ gejuExtraList.length }}</template>
-            </span>
+            </button>
             <label v-if="mode !== 'pillars'" class="pb-switch-wrap">
               <input v-model="showTaiMingShen" type="checkbox" class="pb-switch-input" />
               <span>{{ tr('胎命身', '3 Palaces') }}</span>
@@ -1692,13 +1708,23 @@ onBeforeUnmount(() => {
                     }}
                   </span>
                 </div>
+                <div v-if="geju" class="pb-strength-row" style="margin-top:0.42rem;padding-top:0.42rem;border-top:1px dashed var(--xx-border)">
+                  <span>
+                    {{ tr('子平格局：', 'Structure: ') }}
+                    <strong style="color:var(--xx-seal)">{{ isEn ? geju.primary.nameEn : geju.primary.name }}</strong>
+                    <template v-if="gejuExtraList.length">
+                      · {{ gejuExtraList.map((x) => (isEn ? x.nameEn : x.name)).join(isEn ? ', ' : '、') }}
+                    </template>
+                  </span>
+                  <button type="button" class="pb-hint-pill" @click="scrollToGeju">{{ tr('正外十八格详批 ↓', '36-Pattern Details ↓') }}</button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         <!-- ZiPing Primary Structure & Inner/Outer 18 Patterns Card -->
-        <section v-if="geju" class="pb-card pb-card-pad pb-geju-card" :aria-label="tr('子平格局与正外十八格判读', 'ZiPing Structure and Inner/Outer 18 analysis')">
+        <section v-if="geju" id="pb-geju-section" class="pb-card pb-card-pad pb-geju-card" :aria-label="tr('子平格局与正外十八格判读', 'ZiPing Structure and Inner/Outer 18 analysis')">
           <div class="pb-geju-head">
             <div class="pb-geju-head-left">
               <h2 class="pb-geju-title">{{ tr('子平格局 · 正外十八格', 'ZiPing Structure · Inner & Outer 18') }}</h2>
