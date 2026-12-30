@@ -262,7 +262,22 @@ Four Pillars: **Bing-Wu (丙午) · Wu-Xu (戊戌) · Yi-Si (乙巳) · Bing-Xu 
 - **Structure**: Yi Wood born in **Wu-Xu (戊戌)** month with double Bing, double Xu, Wu, and Si—**zero Water (Resource) and zero Wood (Friend/Rob)** anywhere in the stems or hidden stems, and no adjacent combining stem for Yi → textbook **True Follow Wealth Structure (Output generating Wealth)**.
 - **Reading Note**: Follow the momentum with Fire and Earth (Output → Wealth). Luck cycles entering Water or Wood (Hai, Zi, Yin, Mao) resist the dominant surge and require caution.
 
+## 7. Bridging the Classical Inner &amp; Outer 18 with Modern ZiPing
+
+*Yuanhai Ziping*'s **Eighteen Inner** and **Eighteen Outer** structures (36 in total) map cleanly into four operational buckets in modern ZiPing reading:
+
+| Classical Group | Representative Structures | How Modern ZiPing Applies Them |
+| :--- | :--- | :--- |
+| **Monthly Regular &amp; Mixed-Qi** | Direct Officer, Monthly Killings, Resource, Hurting Officer | Maps directly to the **Eight Regular Structures** above—evaluate Minister God (*xiangshen*) success and rescue |
+| **Dominant &amp; Abandon-Self** | Quzhi, Yanshang, Jiase, Congge, Runxia; Follow Wealth / Killings | Maps directly to **Section 5 External Structures**—enforce strict purity rules |
+| **Hour / Year Purity** | Single Indirect Wealth on Hour, Single Noble on Hour, Return to Prosperity; Year Virtue | Highlights positional purity in the Host (Hour) or Ancestral (Year) pillar while still weighing whole-chart strength |
+| **Hidden Clash, Arching &amp; Uniform Qi** | Flying Heaven, Inverted Clash, Well-Railing Fork, Ren Riding Dragon, Six-Yi Rat, Helu, Arching Lu/Gui, Two Stems Unmixed, Single Qi | Per *Ziping Zhenquan*, read these as structural annotations reflecting Output flow or climate balance rather than overriding the Monthly Command |
+
+::: tip Automated Detection
+The [Online BaZi Calculator](/en/paiban) automatically evaluates the primary ZiPing structure alongside all 36 classical Inner &amp; Outer 18 patterns with direct links to original chapters. See [Origins of Chart Structures](/en/guide/begin/009_geju_orgin) for the complete 36-pattern table.
+:::
+
 ## Further Reading
 
-- **ZiPing Core Track**: [Origins of Chart Structures](/en/guide/begin/009_geju_orgin) · [Selecting the Useful God](/en/guide/high/005_yongshen) · Auxiliary: [Blind School Notes](/en/guide/high/016_mangpai)
-- **Classical Texts (ZH)**: Core <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a> · <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a> ｜ Auxiliary <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em> (《盲派命理总编》)</a> · <a href="/docs/盲派口诀技法/" target="_self"><em>Blind School Verses</em> (《盲派口诀技法》)</a>
+- **ZiPing Core Track**: [Origins of Chart Structures (with Full 36-Pattern Reference)](/en/guide/begin/009_geju_orgin) · [Selecting the Useful God](/en/guide/high/005_yongshen) · Auxiliary: [Blind School Notes](/en/guide/high/016_mangpai)
+- **Classical Texts (ZH)**: Core <a href="/docs/子平真诠/044第47章%20论杂格" target="_self"><em>Ziping Zhenquan — Misc. Structures</em></a> · <a href="/docs/《渊海子平》/《渊海子平》格局/" target="_self"><em>Yuanhai Ziping — Structures</em></a> ｜ Auxiliary <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em></a> · <a href="/docs/盲派口诀技法/" target="_self"><em>Blind School Verses</em></a>

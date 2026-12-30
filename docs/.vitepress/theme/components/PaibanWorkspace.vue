@@ -15,7 +15,9 @@ import ClassicalCaseMatcher from './ClassicalCaseMatcher.vue';
 import FengShuiPanel from './FengShuiPanel.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
+import type { GejuAnalysis } from '../lib/bazi/astro/geju';
 import { earthlyBranches, heavenlyStems } from '../lib/bazi/data';
+import { getCachedClassicalData, prefetchClassicalData } from '../lib/classicalCache';
 import { exportChartAsPng } from '../lib/export-card';
 import {
   EL_LABEL,
@@ -125,6 +127,13 @@ let pillarClassicsLoaded = false;
 
 async function ensurePillarClassicsLoaded() {
   if (pillarClassicsLoaded) return;
+  const cachedPc = getCachedClassicalData()?.pillarClassics;
+  if (cachedPc) {
+    pillarClassicsLoaded = true;
+    nayin60Map.value = cachedPc.nayin60;
+    nayin60Href.value = cachedPc.nayin60Href;
+    return;
+  }
   pillarClassicsLoaded = true;
   try {
     const res = await fetch('/data/pillar-classics.json');
@@ -352,6 +361,7 @@ function calculate(record = true) {
     }
 
     chart.value = c;
+    prefetchClassicalData();
     if (mode.value !== 'pillars') {
       try {
         decadals.value = c.decadalList(10);
@@ -460,6 +470,70 @@ const currentYearRows = computed(() => {
 const seasonPhases = computed(() =>
   chart.value ? computeSeasonalPhases(chart.value.pillars.month.branchKey) : [],
 );
+
+const geju = computed<GejuAnalysis | null>(() =>
+  chart.value && chart.value.pillarList.length === 4 ? bazi.analyzeGeju(chart.value) : null,
+);
+
+const showGejuCatalog = ref(false);
+
+const INNER_18_CATALOG: ReadonlyArray<{ id: string; zh: string; en: string; matchIds: string[] }> = [
+  { id: 'i01', zh: '正官格（杂气财官）', en: 'Direct Officer', matchIds: ['zhengguan'] },
+  { id: 'i02', zh: '月上偏官格', en: 'Monthly Killings', matchIds: ['qisha'] },
+  { id: 'i03', zh: '时上偏财格', en: 'Hour Indirect Wealth', matchIds: ['in_shishang_piancai'] },
+  { id: 'i04', zh: '时上一位贵格', en: 'Hour Single Noble', matchIds: ['in_shishang_yiweigui'] },
+  { id: 'i05', zh: '飞天禄马格', en: 'Flying Heaven Lu-Ma', matchIds: ['in_feitian_luma'] },
+  { id: 'i06', zh: '倒冲格', en: 'Inverted Clash', matchIds: ['in_daochong'] },
+  { id: 'i07', zh: '六乙鼠贵格', en: 'Six-Yi Rat Nobility', matchIds: ['in_liuyi_shugui'] },
+  { id: 'i08', zh: '合禄格', en: 'Combined Prosperity', matchIds: ['in_helu'] },
+  { id: 'i09', zh: '子遥巳格', en: 'Zi Beckoning Si', matchIds: ['in_zi_yaosi'] },
+  { id: 'i10', zh: '丑遥巳格', en: 'Chou Beckoning Si', matchIds: ['in_chou_yaosi'] },
+  { id: 'i11', zh: '壬骑龙背格', en: 'Ren Riding Dragon', matchIds: ['in_renqi_longbei'] },
+  { id: 'i12', zh: '井栏叉格', en: 'Well-Railing Fork', matchIds: ['in_jinglancha'] },
+  { id: 'i13', zh: '归禄格', en: 'Return to Prosperity', matchIds: ['in_guilu'] },
+  { id: 'i14', zh: '六阴朝阳格', en: 'Six Yin Facing Sun', matchIds: ['in_liuyin_chaoyang'] },
+  { id: 'i15', zh: '刑合格', en: 'Punish-Combine', matchIds: ['in_xinghe'] },
+  { id: 'i16', zh: '拱禄格', en: 'Arching Prosperity', matchIds: ['in_gonglu'] },
+  { id: 'i17', zh: '拱贵格', en: 'Arching Nobility', matchIds: ['in_gonggui'] },
+  { id: 'i18', zh: '印绶格（杂气印绶）', en: 'Resource / Seal', matchIds: ['zhengyin', 'pianyin'] },
+];
+
+const OUTER_18_CATALOG: ReadonlyArray<{ id: string; zh: string; en: string; matchIds: string[] }> = [
+  { id: 'o01', zh: '六壬趋艮格', en: 'Six Ren → Gen', matchIds: ['out_liuren_qugen'] },
+  { id: 'o02', zh: '六甲趋乾格', en: 'Six Jia → Qian', matchIds: ['out_liujia_quqian'] },
+  { id: 'o03', zh: '勾陈得位格', en: 'Gouchen Seated', matchIds: ['out_gouchen_dewei'] },
+  { id: 'o04', zh: '玄武当权格', en: 'Xuanwu in Power', matchIds: ['out_xuanwu_dangquan'] },
+  { id: 'o05', zh: '炎上格', en: 'Blazing Upward', matchIds: ['yanshang'] },
+  { id: 'o06', zh: '润下格', en: 'Moistening Down', matchIds: ['runxia'] },
+  { id: 'o07', zh: '从革格', en: 'Follow & Reform', matchIds: ['congge'] },
+  { id: 'o08', zh: '稼穑格', en: 'Sowing & Reaping', matchIds: ['jiase'] },
+  { id: 'o09', zh: '曲直格', en: 'Bent & Straight', matchIds: ['quzhi'] },
+  { id: 'o10', zh: '日德秀气（福德）', en: 'Day/Blessed Virtue', matchIds: ['out_ride', 'out_fude_xiuqi'] },
+  { id: 'o11', zh: '弃命从财/从杀', en: 'Abandon-Self Follow', matchIds: ['cong_cai', 'cong_sha', 'cong_guan'] },
+  { id: 'o12', zh: '伤官格', en: 'Hurting Officer', matchIds: ['shangguan'] },
+  { id: 'o13', zh: '岁德扶财/扶杀', en: 'Year Virtue Support', matchIds: ['out_suide_fucai', 'out_suide_fusha'] },
+  { id: 'o14', zh: '夹丘格（拱财）', en: 'Flanking Hill', matchIds: ['out_jiaqiu'] },
+  { id: 'o15', zh: '两干不杂格', en: 'Two Stems Unmixed', matchIds: ['out_lianggan_buza'] },
+  { id: 'o16', zh: '五行俱足格', en: 'Five Phases Full', matchIds: ['out_wuxing_juzu'] },
+  { id: 'o17', zh: '支辰一字格', en: 'Uniform Branches', matchIds: ['out_zhichen_yizi'] },
+  { id: 'o18', zh: '天元一气格', en: 'Uniform Stems', matchIds: ['out_tianyuan_yiqi'] },
+];
+
+const matchedGejuIds = computed<Set<string>>(() => {
+  const g = geju.value;
+  if (!g) return new Set();
+  const s = new Set<string>([g.primary.id]);
+  if (g.secondary) s.add(g.secondary.id);
+  g.inner18.forEach((x) => s.add(x.id));
+  g.outer18.forEach((x) => s.add(x.id));
+  return s;
+});
+
+const gejuExtraList = computed(() => {
+  const g = geju.value;
+  if (!g) return [];
+  return [...g.inner18, ...g.outer18];
+});
 
 const natalLayers = computed(() =>
   chart.value
@@ -608,12 +682,33 @@ const infoKvPairs = computed<Array<[string, string]>>(() => {
   if (!c) return [];
   const hs = activeHoroscope.value;
   const direct = tr('四柱直排', 'Four Pillars');
+  const g = geju.value;
+  const gejuExtrasStr = g
+    ? [...g.inner18, ...g.outer18].map((x) => (isEn.value ? x.nameEn : x.name)).join(isEn.value ? ', ' : '、')
+    : '';
   return [
     [tr('命造', 'Chart Type'), `${fmtBaziTerm(c.yinYang, isEn.value)} (${fmtBaziTerm(c.gender, isEn.value)})`],
     [
       tr('日主属性', 'Day Master'),
       `${c.dayMaster} (${fmtBaziTerm(c.dayMasterYinYang, isEn.value)} ${fmtBaziTerm(c.dayMasterElement, isEn.value)})`,
     ],
+    ...(g
+      ? [
+          [
+            tr('子平主格', 'Primary Structure'),
+            `${isEn.value ? g.primary.nameEn : g.primary.name}${g.secondary ? (isEn.value ? ` (Sec: ${g.secondary.nameEn})` : ` · 兼${g.secondary.name}`) : ''}`,
+          ] as [string, string],
+          [
+            tr('正外十八格参照', 'Inner/Outer 18 Match'),
+            gejuExtrasStr ||
+              (g.primary.classicalTag
+                ? isEn.value
+                  ? `Primary in ${g.primary.classicalTagEn}`
+                  : `主格即属${g.primary.classicalTag}`
+                : tr('无其余古法杂格', 'None beyond primary')),
+          ] as [string, string],
+        ]
+      : []),
     [tr('农历', 'Lunar Date'), mode.value !== 'pillars' ? `${c.lunarDate} ${isEn.value ? fmtBaziTerm(c.time, true) : c.time}` : direct],
     [tr('阳历', 'Solar Date'), mode.value !== 'pillars' ? c.rawDates.solarDateTime.slice(0, 16) : direct],
     [tr('真太阳时', 'True Solar Time'), mode.value !== 'pillars' ? c.trueSolarDate.slice(0, 16) : '—'],
@@ -838,6 +933,11 @@ async function onCopyAi() {
         `- Three Palaces: Conception ${c.taiYuan.ganZhi} / Life ${c.mingGong.ganZhi} / Body ${c.shenGong.ganZhi}`,
         `- Five Elements: Wood ${c.fiveElements.scores.wood.toFixed(1)}% Fire ${c.fiveElements.scores.fire.toFixed(1)}% Earth ${c.fiveElements.scores.earth.toFixed(1)}% Metal ${c.fiveElements.scores.metal.toFixed(1)}% Water ${c.fiveElements.scores.water.toFixed(1)}%`,
         `- Strength & Favorable: ${fmtBaziTermBi(c.fiveElements.strength, true)}, Favorable: ${c.fiveElements.favorableElements.map((e) => fmtBaziTerm(e, true)).join(', ') || 'Balanced'}`,
+        ...(geju.value
+          ? [
+              `- Structure (Geju): ${geju.value.primary.nameEn}${geju.value.secondary ? ` / ${geju.value.secondary.nameEn}` : ''}${gejuExtraList.value.length ? ` | Inner/Outer 18: ${gejuExtraList.value.map((x) => x.nameEn).join(', ')}` : ''}`,
+            ]
+          : []),
         `- Natal Interactions: ${c.interactions.map((i) => fmtInteractionDesc(i.description, true)).join('; ') || 'None'}`,
       ]
     : [
@@ -857,6 +957,11 @@ async function onCopyAi() {
         `- 三垣：胎元 ${c.taiYuan.ganZhi} / 命宫 ${c.mingGong.ganZhi} / 身宫 ${c.shenGong.ganZhi}`,
         `- 五行权重：木${c.fiveElements.scores.wood.toFixed(1)}% 火${c.fiveElements.scores.fire.toFixed(1)}% 土${c.fiveElements.scores.earth.toFixed(1)}% 金${c.fiveElements.scores.metal.toFixed(1)}% 水${c.fiveElements.scores.water.toFixed(1)}%`,
         `- 旺衰与喜用：${c.fiveElements.strength}，喜用参考：${c.fiveElements.favorableElements.join('、') || '中和'}`,
+        ...(geju.value
+          ? [
+              `- 子平格局：${geju.value.primary.name}${geju.value.secondary ? `（兼${geju.value.secondary.name}）` : ''}${gejuExtraList.value.length ? `；兼合正外十八格：${gejuExtraList.value.map((x) => x.name).join('、')}` : ''}`,
+            ]
+          : []),
         `- 原局留意：${c.interactions.map((i) => i.description).join('；') || '无显著作用'}`,
       ];
   try {
@@ -948,6 +1053,9 @@ onBeforeUnmount(() => {
             <h1 class="pb-case-title">{{ chart.chineseDate }}</h1>
             <span class="pb-case-badge">
               {{ fmtBaziTerm(chart.yinYang, isEn) }} · {{ chart.dayMaster }}{{ isEn ? ` ${fmtBaziTerm(chart.dayMasterElement, true)}` : chart.dayMasterElement }}
+            </span>
+            <span v-if="geju" class="pb-case-badge is-gold">
+              {{ tr('格局：', 'Geju: ') }}{{ isEn ? geju.primary.nameEn : geju.primary.name }}<template v-if="gejuExtraList.length"> · +{{ gejuExtraList.length }}</template>
             </span>
             <label v-if="mode !== 'pillars'" class="pb-switch-wrap">
               <input v-model="showTaiMingShen" type="checkbox" class="pb-switch-input" />
@@ -1589,6 +1697,149 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
+        <!-- ZiPing Primary Structure & Inner/Outer 18 Patterns Card -->
+        <section v-if="geju" class="pb-card pb-card-pad pb-geju-card" :aria-label="tr('子平格局与正外十八格判读', 'ZiPing Structure and Inner/Outer 18 analysis')">
+          <div class="pb-geju-head">
+            <div class="pb-geju-head-left">
+              <h2 class="pb-geju-title">{{ tr('子平格局 · 正外十八格', 'ZiPing Structure · Inner & Outer 18') }}</h2>
+              <span class="pb-geju-sub">{{ isEn ? geju.overviewEn : geju.overview }}</span>
+            </div>
+            <div class="pb-geju-head-actions">
+              <button
+                type="button"
+                class="pb-hint-pill"
+                @click="showGejuCatalog = !showGejuCatalog"
+              >
+                {{
+                  showGejuCatalog
+                    ? tr('收起正外十八格全目 ↑', 'Hide 36-Pattern Matrix ↑')
+                    : tr('正外十八格全目 (36) ↓', '36-Pattern Matrix ↓')
+                }}
+              </button>
+              <a class="pb-doc-link" :href="lp('/guide/begin/009_geju_orgin')">{{ tr('正外十八格详解 →', 'Origins & 36 Patterns →') }}</a>
+              <a class="pb-doc-link" :href="lp('/guide/high/004_geju')">{{ tr('定格局指南 →', 'Structure Guide →') }}</a>
+            </div>
+          </div>
+
+          <!-- Primary ZiPing Structure -->
+          <div class="pb-geju-primary">
+            <div class="pb-geju-pri-head">
+              <div class="pb-geju-pri-badges">
+                <span class="pb-geju-tag is-primary">{{ isEn ? geju.primary.groupLabelEn : geju.primary.groupLabel }}</span>
+                <span v-if="geju.primary.classicalTag" class="pb-geju-tag is-classic">
+                  {{ isEn ? geju.primary.classicalTagEn : geju.primary.classicalTag }}
+                </span>
+                <strong class="pb-geju-name">{{ isEn ? geju.primary.nameEn : geju.primary.name }}</strong>
+                <span v-if="geju.secondary" class="pb-geju-sec-pill">
+                  {{ tr('兼格：', 'Sec: ') }}{{ isEn ? geju.secondary.nameEn : geju.secondary.name }}
+                </span>
+              </div>
+              <a
+                class="pb-ref-quote-link"
+                :href="geju.primary.docHref"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {{ geju.primary.docTitle }} ↗
+              </a>
+            </div>
+            <div class="pb-geju-grid-notes">
+              <div class="pb-geju-note-item">
+                <span class="pb-geju-note-k">{{ tr('取格依据', 'Basis') }}</span>
+                <span class="pb-geju-note-v">{{ geju.primary.basis }}</span>
+              </div>
+              <div class="pb-geju-note-item">
+                <span class="pb-geju-note-k">{{ tr('格局气象', 'Profile') }}</span>
+                <span class="pb-geju-note-v">{{ geju.primary.summary }}</span>
+              </div>
+              <div class="pb-geju-note-item">
+                <span class="pb-geju-note-k">{{ tr('成败喜忌', 'Balance') }}</span>
+                <span class="pb-geju-note-v">{{ geju.primary.xiJi }}</span>
+              </div>
+            </div>
+            <p v-if="geju.primary.caution" class="pb-geju-caution">
+              <strong>{{ tr('辨析提醒：', 'Note: ') }}</strong>{{ geju.primary.caution }}
+            </p>
+            <p v-if="geju.secondary" class="pb-geju-sec-line">
+              <strong>{{ tr('兼格说明：', 'Secondary note: ') }}</strong>{{ geju.secondary.basis }} {{ geju.secondary.xiJi }}
+            </p>
+          </div>
+
+          <!-- Matched Inner & Outer 18 Special Patterns -->
+          <div v-if="gejuExtraList.length" class="pb-geju-extras">
+            <div class="pb-geju-extras-label">
+              {{ tr(`本盘兼合《渊海子平》正外十八格（${gejuExtraList.length} 项）`, `Matched Yuanhai Ziping Inner/Outer 18 Structures (${gejuExtraList.length})`) }}
+            </div>
+            <div class="pb-geju-extras-grid">
+              <article v-for="item in gejuExtraList" :key="item.id" class="pb-geju-extra-card">
+                <div class="pb-geju-extra-top">
+                  <div class="pb-geju-pri-badges">
+                    <span
+                      class="pb-geju-tag"
+                      :class="item.group === 'inner18' ? 'is-inner' : 'is-outer'"
+                    >
+                      {{ isEn ? item.groupLabelEn : item.groupLabel }}
+                    </span>
+                    <strong class="pb-geju-extra-name">{{ isEn ? item.nameEn : item.name }}</strong>
+                    <span class="pb-geju-status" :class="item.status === '成格' ? 'is-formed' : 'is-ref'">
+                      {{ item.status }}
+                    </span>
+                  </div>
+                  <a
+                    class="pb-ref-quote-link"
+                    :href="item.docHref"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {{ tr('原典 ↗', 'Source ↗') }}
+                  </a>
+                </div>
+                <p class="pb-geju-extra-text">{{ item.basis }}</p>
+                <p class="pb-geju-extra-xiji"><span>{{ tr('喜忌：', 'Key: ') }}</span>{{ item.xiJi }}</p>
+                <p v-if="item.caution" class="pb-geju-extra-caution">{{ item.caution }}</p>
+              </article>
+            </div>
+          </div>
+          <div v-else class="pb-geju-none-bar">
+            {{
+              tr(
+                '已对照排查《渊海子平》全部内十八格与外十八格（含专旺、从化、暗冲、暗合、遥拱、一气等），本盘未触其余特殊古格，直以子平月令主格及相神救应论断即可。',
+                'Checked all 36 classical Inner & Outer 18 patterns (Dominant, Follow, Hidden Clash/Combine, Arching, Uniform Qi); none apply beyond the primary ZiPing structure.',
+              )
+            }}
+          </div>
+
+          <!-- Expandable 36-Pattern Matrix (Inner 18 + Outer 18) -->
+          <div v-if="showGejuCatalog" class="pb-geju-catalog">
+            <div class="pb-geju-cat-col">
+              <div class="pb-geju-cat-head">{{ tr('内十八格（《渊海子平》）', 'Inner 18 Structures (Yuanhai Ziping)') }}</div>
+              <div class="pb-geju-cat-chips">
+                <span
+                  v-for="(c, idx) in INNER_18_CATALOG"
+                  :key="c.id"
+                  class="pb-geju-cat-chip"
+                  :class="{ 'is-hit': c.matchIds.some((id) => matchedGejuIds.has(id)) }"
+                >
+                  <small>{{ idx + 1 }}</small>{{ isEn ? c.en : c.zh }}
+                </span>
+              </div>
+            </div>
+            <div class="pb-geju-cat-col">
+              <div class="pb-geju-cat-head">{{ tr('外十八格（《渊海子平》）', 'Outer 18 Structures (Yuanhai Ziping)') }}</div>
+              <div class="pb-geju-cat-chips">
+                <span
+                  v-for="(c, idx) in OUTER_18_CATALOG"
+                  :key="c.id"
+                  class="pb-geju-cat-chip"
+                  :class="{ 'is-hit': c.matchIds.some((id) => matchedGejuIds.has(id)) }"
+                >
+                  <small>{{ idx + 1 }}</small>{{ isEn ? c.en : c.zh }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Lower Balanced Split: 干支留意 (Left) + 四柱关系图示 (Right) -->
         <div class="pb-notes-split">
           <div class="pb-notes-col">
@@ -1860,6 +2111,16 @@ onBeforeUnmount(() => {
                       : tr('五行俱全', 'All 5 present')
                   }}
                 </span>
+              </div>
+              <div v-if="geju" class="pb-strength-row" style="margin-top:0.42rem;padding-top:0.42rem;border-top:1px dashed var(--xx-border)">
+                <span>
+                  {{ tr('子平格局：', 'Structure: ') }}
+                  <strong style="color:var(--xx-seal)">{{ isEn ? geju.primary.nameEn : geju.primary.name }}</strong>
+                  <template v-if="gejuExtraList.length">
+                    · {{ gejuExtraList.map((x) => (isEn ? x.nameEn : x.name)).join(isEn ? ', ' : '、') }}
+                  </template>
+                </span>
+                <a class="pb-doc-link" :href="lp('/guide/begin/009_geju_orgin')">{{ tr('正外十八格 →', '36 Patterns →') }}</a>
               </div>
             </div>
           </div>

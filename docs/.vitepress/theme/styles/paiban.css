@@ -3024,3 +3024,317 @@ html[lang^='en'] .pb-pro-table .pb-term-btn.is-stage {
     font-size: 0.68rem;
   }
 }
+
+/* =========================================================
+   ZIPING GEJU & INNER/OUTER 18 PATTERNS CARD
+   ========================================================= */
+.pb-case-badge.is-gold {
+  background: rgba(201, 168, 107, 0.2);
+  color: #f0d79d;
+  border-color: rgba(201, 168, 107, 0.48);
+}
+
+.pb-geju-card {
+  margin-bottom: 0.9rem;
+}
+
+.pb-geju-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding-bottom: 0.72rem;
+  border-bottom: 1px dashed var(--xx-border);
+}
+
+.pb-geju-head-left {
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+
+.pb-geju-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+  letter-spacing: 0.03em;
+}
+
+.pb-geju-sub {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-geju-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.pb-geju-primary {
+  margin-top: 0.75rem;
+  padding: 0.82rem 0.95rem;
+  border-radius: 0.68rem;
+  border: 1px solid color-mix(in srgb, var(--xx-gold) 36%, var(--xx-border));
+  background: color-mix(in srgb, var(--xx-surface-soft) 72%, var(--xx-surface));
+}
+
+.pb-geju-pri-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.8rem;
+  margin-bottom: 0.58rem;
+}
+
+.pb-geju-pri-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.pb-geju-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.46rem;
+  border-radius: 0.3rem;
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.pb-geju-tag.is-primary {
+  background: var(--xx-seal-soft);
+  color: var(--xx-seal);
+  border: 1px solid color-mix(in srgb, var(--xx-seal) 34%, transparent);
+}
+
+.pb-geju-tag.is-classic {
+  background: var(--xx-gold-soft);
+  color: var(--xx-gold);
+  border: 1px solid color-mix(in srgb, var(--xx-gold) 38%, transparent);
+}
+
+.pb-geju-tag.is-inner {
+  background: var(--xx-seal-soft);
+  color: var(--xx-seal);
+}
+
+.pb-geju-tag.is-outer {
+  background: var(--xx-gold-soft);
+  color: var(--xx-gold);
+}
+
+.pb-geju-name {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+  letter-spacing: 0.03em;
+}
+
+.pb-geju-sec-pill {
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 500;
+  background: var(--xx-surface);
+  color: var(--sl-color-gray-1);
+  border: 1px solid var(--xx-border-strong);
+}
+
+.pb-geju-grid-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.pb-geju-note-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.52rem 0.66rem;
+  border-radius: 0.48rem;
+  background: var(--xx-surface);
+  border: 1px solid var(--xx-border);
+}
+
+.pb-geju-note-k {
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-3);
+}
+
+.pb-geju-note-v {
+  font-size: 0.8rem;
+  line-height: 1.52;
+  color: var(--sl-color-gray-1);
+}
+
+.pb-geju-caution {
+  margin: 0.58rem 0 0;
+  padding: 0.44rem 0.66rem;
+  border-radius: 0.44rem;
+  background: var(--xx-gold-soft);
+  color: var(--sl-color-gray-1);
+  font-size: 0.77rem;
+  line-height: 1.5;
+  border-left: 2.5px solid var(--xx-gold);
+}
+
+.pb-geju-sec-line {
+  margin: 0.46rem 0 0;
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-geju-extras {
+  margin-top: 0.78rem;
+}
+
+.pb-geju-extras-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+  margin-bottom: 0.48rem;
+}
+
+.pb-geju-extras-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18.5rem, 1fr));
+  gap: 0.65rem;
+}
+
+.pb-geju-extra-card {
+  padding: 0.68rem 0.8rem;
+  border-radius: 0.58rem;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.pb-geju-extra-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pb-geju-extra-name {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  color: var(--sl-color-white);
+}
+
+.pb-geju-status {
+  padding: 0.06rem 0.38rem;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 600;
+}
+
+.pb-geju-status.is-formed {
+  background: var(--xx-auspicious-bg);
+  color: var(--xx-auspicious);
+}
+
+.pb-geju-status.is-ref {
+  background: var(--xx-neutral-bg);
+  color: var(--xx-neutral);
+}
+
+.pb-geju-extra-text,
+.pb-geju-extra-xiji,
+.pb-geju-extra-caution {
+  margin: 0;
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-1);
+}
+
+.pb-geju-extra-xiji span {
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-geju-extra-caution {
+  font-size: 0.73rem;
+  color: var(--sl-color-gray-3);
+}
+
+.pb-geju-none-bar {
+  margin-top: 0.68rem;
+  padding: 0.5rem 0.72rem;
+  border-radius: 0.48rem;
+  background: var(--xx-surface-soft);
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-geju-catalog {
+  margin-top: 0.78rem;
+  padding-top: 0.72rem;
+  border-top: 1px dashed var(--xx-border);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.pb-geju-cat-head {
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+  margin-bottom: 0.42rem;
+}
+
+.pb-geju-cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.34rem;
+}
+
+.pb-geju-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.16rem 0.46rem;
+  border-radius: 0.34rem;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface-soft);
+  font-size: 0.73rem;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-geju-cat-chip small {
+  font-size: 0.65rem;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-geju-cat-chip.is-hit {
+  border-color: var(--xx-seal);
+  background: var(--xx-seal-soft);
+  color: var(--xx-seal);
+  font-weight: 700;
+}
+
+@media (max-width: 820px) {
+  .pb-geju-grid-notes,
+  .pb-geju-catalog {
+    grid-template-columns: 1fr;
+  }
+}

@@ -486,7 +486,67 @@ When Eating God stacks up excessively, it shifts toward Hurting Officer and must
 
 A useful Eating God dreads entering its Tomb and encountering Void.
 
-## Theoretical Framework
+---
+
+## 3. Complete Reference: The Eighteen Inner & Eighteen Outer Structures
+
+Section 2 detailed the Eight Regular Structures derived from the Monthly Command. In *Yuanhai Ziping* (`《渊海子平》`) and *Sanming Tonghui* (`《三命通会》`), the classical **Eighteen Inner Structures (内十八格)** and **Eighteen Outer Structures (外十八格)** further codify 36 classic formations spanning Hour-pillar purity, hidden clashes, hidden combinations, empty arching, dominant five-element frames, and uniform stems/branches. The [Online BaZi Calculator](/en/paiban) automatically checks both the primary ZiPing structure and all 36 classical patterns.
+
+### 3.1 Eighteen Inner Structures (*Nei Shiba Ge*, 内十八格)
+
+| # | Structure | Core Formation Rule | Key Favorable & Breakdown Notes | Classical Source (ZH) |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | **Direct Officer (`正官格 / 杂气财官`)** | Pure Direct Officer in Month Branch (or Mixed-Qi revealed) | Favors strong DM + Wealth/Resource; fears Hurting Officer, Killings mix, clashes | <a href="/docs/《渊海子平》/《渊海子平》格局/003内十八格《正官格》" target="_self">正官格</a> · <a href="/docs/《渊海子平》/《渊海子平》格局/004内十八格《杂气财官格》" target="_self">杂气财官</a> |
+| 2 | **Monthly Indirect Officer (`月上偏官格`)** | Single Seven Killings in Month Command, controlled or transformed | Favors Eating God control or Resource transformation; fears Owl seizing Eating God | <a href="/docs/《渊海子平》/《渊海子平》格局/000内十八格《月上偏官格》" target="_self">月上偏官格</a> |
+| 3 | **Single Indirect Wealth on Hour (`时上偏财格`)** | One Indirect Wealth on Hour Pillar; zero Wealth in Year/Month/Day | Favors strong DM & Wealth luck; fears Rob Wealth plunder and Hour clash | <a href="/docs/《渊海子平》/《渊海子平》格局/001内十八格《时上偏财格》" target="_self">时上偏财格</a> |
+| 4 | **Single Noble Star on Hour (`时上一位贵格`)** | One Seven Killings on Hour Pillar; zero Officer/Killings in Year/Month/Day | Favors strong DM with Eating God control or Resource; weak unrestrained Killings bring toil | <a href="/docs/《渊海子平》/《渊海子平》格局/002内十八格《时上一位贵》" target="_self">时上一位贵</a> |
+| 5 | **Flying Heaven Prosperity & Horse (`飞天禄马格`)** | `庚子 / 壬子 / 辛亥 / 癸亥` Day with multiple Zi/Hai clashing hidden Wu/Si Officer | Needs one branch combining the clashed Officer; fears exposed Officer or Chou/Yin binding | <a href="/docs/《渊海子平》/《渊海子平》格局/016内十八格《飞天禄马格》" target="_self">飞天禄马格</a> |
+| 6 | **Inverted Clash (`倒冲格`)** | `丙午` Day with multiple Wu clashing Zi, or `丁巳` with multiple Si clashing Hai | Inverse of Flying Heaven; fears exposed Ren/Gui/Hai/Zi or Wei/Shen/Chen binding | <a href="/docs/《渊海子平》/《渊海子平》格局/024内十八格《倒冲格》" target="_self">倒冲格</a> |
+| 7 | **Yi-Si / Six-Yi Rat Nobility (`六乙鼠贵格`)** | Yi Day + `丙子` Hour (esp. `乙巳` Day); Zi Noble draws hidden Geng Officer | Favors strong Wood/Water & extra Zi; fears exposed Geng/Xin/Shen/You, Wu clash, Chou bind | <a href="/docs/《渊海子平》/《渊海子平》格局/014内十八格《六乙鼠贵格》" target="_self">六乙鼠贵格</a> |
+| 8 | **Combined Prosperity (`合禄格`)** | Wu Day + `庚申` Hour (Shen combines hidden Mao-Yi); or Gui Day + `庚申` Hour (Shen combines Si-Wu) | Favors autumn/winter Metal-Water; fears exposed Officer and Bing/Si/Yin harming Shen | <a href="/docs/《渊海子平》/《渊海子平》格局/007内十八格《合禄格》" target="_self">合禄格</a> · <a href="/docs/《渊海子平》/《渊海子平》格局/008内十八格《合禄格又格》" target="_self">合禄又格</a> |
+| 9 | **Zi Beckoning Si (`子遥巳格`)** | `甲子` Day + `甲子` Hour (double Jia-Zi beckoning hidden Si→You Officer) | Favors strong DM & Officer/Resource luck; fears Geng/Xin/Shen/You, Chou bind, Wu clash | <a href="/docs/《渊海子平》/《渊海子平》格局/022内十八格《子遥巳格》" target="_self">子遥巳格</a> |
+| 10 | **Chou Beckoning Si (`丑遥巳格`)** | `辛丑` or `癸丑` Day with multiple Chou beckoning Si's Bing/Wu Officer | Welcomes one Shen/You to anchor; fears Zi binding Chou and exposed Si/Wu Officer | <a href="/docs/《渊海子平》/《渊海子平》格局/023内十八格《丑遥巳格》" target="_self">丑遥巳格</a> |
+| 11 | **Ren Riding Dragon's Back (`壬骑龙背格`)** | `壬辰` Day with multiple Chen or Yin (or `壬寅` Day with multiple Chen) | More Chen → rank (clashes Xu vault); more Yin → wealth; fears exposed Wu/Ji Officer & Xu | <a href="/docs/《渊海子平》/《渊海子平》格局/020内十八格《壬骑龙背格》" target="_self">壬骑龙背格</a> |
+| 12 | **Well-Railing Fork (`井栏叉格`)** | `庚申 / 庚子 / 庚辰` Day with full `申子辰` Water frame (not Bing-Zi or Geng-Shen Hour) | Favors Wood Wealth & Water luck; fears Bing/Ding/Si/Wu Fire filling the clashed palace | <a href="/docs/《渊海子平》/《渊海子平》格局/015内十八格《井栏叉格》" target="_self">井栏叉格</a> |
+| 13 | **Return to Prosperity (`归禄格`)** | Day's Prosperity branch sits on the Hour (`甲寅/丁午/戊巳/己午/庚申/壬亥/癸子`) with zero Officer/Killings | Favors strong body, Resource, and exposed Wealth/Output; fears Officer, Hour clash, or Void | <a href="/docs/《渊海子平》/《渊海子平》格局/009内十八格《归禄格》" target="_self">归禄格</a> |
+| 14 | **Six Yin Facing the Sun (`六阴朝阳格`)** | Xin Day + `戊子` Hour (single Zi, no Bing/Si exposed) | Favors western Metal luck; fears Bing/Si fill, Wu clash, Chou bind, or duplicate Zi | <a href="/docs/《渊海子平》/《渊海子平》格局/019内十八格《六阴朝阳格》" target="_self">六阴朝阳格</a> |
+| 15 | **Punishment-Combination (`刑合格`)** | Gui Day + `甲寅` Hour (Yin punishes hidden Si to draw Wu Officer & Bing Wealth) | Favors Water/Wood & Wealth luck; fears Wu/Ji/Si fill and Geng/Shen clashing Jia-Yin | <a href="/docs/《渊海子平》/《渊海子平》格局/021内十八格《刑合格》" target="_self">刑合格</a> |
+| 16 | **Arching Prosperity (`拱禄格`)** | Day+Hour pairs `癸亥/癸丑`, `癸丑/癸亥` (arch Zi); `丁巳/丁未`, `己未/己巳` (arch Wu); `戊辰/戊午` (arch Si) | The arched Prosperity branch must remain absent ("empty"); filling or clashing breaks it | <a href="/docs/《渊海子平》/《渊海子平》格局/010内十八格《拱禄格》" target="_self">拱禄格</a> |
+| 17 | **Arching Nobility (`拱贵格`)** | `甲申/甲戌` (You), `乙未/乙酉` (Shen), `甲寅/甲子` (Chou), `戊申/戊午` (Wei), `辛丑/辛卯` (Yin) | Arched Officer/Noble branch must not appear in the chart; fears fill or clash | <a href="/docs/《渊海子平》/《渊海子平》格局/011内十八格《拱贵格》" target="_self">拱贵格</a> |
+| 18 | **Resource / Seal (`印绶格 / 杂气印绶`)** | Month Resource (or Mixed-Qi revealed Resource) | Slightly weak DM favors Officer/Killings→Resource; fears Wealth breaking Resource | <a href="/docs/《渊海子平》/《渊海子平》格局/005内十八格《印绶格》" target="_self">印绶格</a> · <a href="/docs/《渊海子平》/《渊海子平》格局/006内十八格《杂气印绶格》" target="_self">杂气印绶</a> |
+
+### 3.2 Eighteen Outer Structures (*Wai Shiba Ge*, 外十八格)
+
+| # | Structure | Core Formation Rule | Key Favorable & Breakdown Notes | Classical Source (ZH) |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | **Six Ren → Gen (`六壬趋艮格`)** | Ren Day + `甲寅` Hour (or multiple Yin combining hidden Hai Prosperity) | Favors strong DM & Wood/Fire; fears Hai fill, Shen clash, and heavy Officer | <a href="/docs/《渊海子平》/《渊海子平》格局/027外十八格《六壬趋艮格》" target="_self">六壬趋艮格</a> |
+| 2 | **Six Jia → Qian (`六甲趋乾格`)** | Jia Day + `乙亥` Hour (or multiple Hai combining hidden Yin Prosperity) | Favors Water/Wood; fears Yin fill, Si clash, exposed Metal Officer, and heavy Wealth | <a href="/docs/《渊海子平》/《渊海子平》格局/026外十八格《六甲趋干格》" target="_self">六甲趋乾格</a> |
+| 3 | **Gouchen Obtaining Seat (`勾陈得位格`)** | Wu/Ji Day sitting on Wealth/Officer (`戊寅/戊辰/戊子/戊申/己卯/己亥/己未`) with Hai-Mao-Wei or Shen-Zi-Chen | Favors strong Earth with clean Wealth/Officer; fears clashes, Hurting Officer, Rob Wealth | <a href="/docs/《渊海子平》/《渊海子平》格局/033外十八格《勾陈得位格》" target="_self">勾陈得位格</a> |
+| 4 | **Xuanwu Holding Power (`玄武当权格`)** | Ren/Gui Day (`壬寅/壬午/壬戌/壬辰/癸巳/癸丑/癸未`) with Fire Wealth or Earth Officer frame | Favors Water-Fire harmony & strong DM; fears weak DM clashes or dry scorching Earth | <a href="/docs/《渊海子平》/《渊海子平》格局/034外十八格《玄武当权格》" target="_self">玄武当权格</a> |
+| 5 | **Blazing Upward (`炎上格`)** | Bing/Ding in Summer with `巳午未` or `寅午戌`, zero Water | Follow Wood/Fire or Earth output; strictly avoid Water | <a href="/docs/《渊海子平》/《渊海子平》格局/029外十八格《炎上格》" target="_self">炎上格</a> |
+| 6 | **Moistening Downward (`润下格`)** | Ren/Gui in Winter with `亥子丑` or `申子辰`, zero dry Earth (`戊己未戌`) | Follow Metal/Water or Wood output; strictly avoid dry Earth | <a href="/docs/《渊海子平》/《渊海子平》格局/032外十八格《润下格》" target="_self">润下格</a> |
+| 7 | **Following & Reforming (`从革格`)** | Geng/Xin in Autumn with `申酉戌` or `巳酉丑`, zero Fire (`丙丁午未`) | Follow Earth/Metal or Water output; strictly avoid Fire | <a href="/docs/《渊海子平》/《渊海子平》格局/031外十八格《从革格》" target="_self">从革格</a> |
+| 8 | **Sowing & Reaping (`稼穑格`)** | Wu/Ji in Earth months with pure `辰戌丑未`, zero Wood | Follow Fire/Earth or Metal output; strictly avoid Wood | <a href="/docs/《渊海子平》/《渊海子平》格局/030外十八格《稼穑格》" target="_self">稼穑格</a> |
+| 9 | **Bent & Straight (`曲直格`)** | Jia/Yi in Spring with `寅卯辰` or `亥卯未`, zero Metal | Follow Water/Wood or Fire output; strictly avoid Metal | <a href="/docs/《渊海子平》/《渊海子平》格局/028外十八格《曲直格》" target="_self">曲直格</a> |
+| 10 | **Day Virtue / Blessed Virtue (`日德秀气 / 福德格`)** | Five Yang Day Virtue pillars (`甲寅/丙辰/戊辰/庚辰/壬戌`); or Yin Day with full `巳酉丑` Metal frame | Upright benevolent tone; read the Metal frame by its Ten-God role to the Day Stem | <a href="/docs/《渊海子平》/《渊海子平》格局/035外十八格《日德秀气格》" target="_self">日德秀气</a> · <a href="/docs/《渊海子平》/《渊海子平》格局/036外十八格《福德格》" target="_self">福德格</a> |
+| 11 | **Abandoning Self (`弃命从财 / 从杀格`)** | Extremely weak DM with zero roots/support, surrendering to Wealth or Killings | Follow dominant force; Resource/Friend luck reverses the flow | <a href="/docs/《渊海子平》/《渊海子平》格局/041外十八格《弃命从财格》" target="_self">弃命从财</a> · <a href="/docs/《渊海子平》/《渊海子平》格局/042外十八格《弃命从杀格》" target="_self">弃命从杀</a> |
+| 12 | **Hurting Officer (`伤官生财 / 带杀格`)** | Monthly Hurting Officer paired with Wealth (strong DM), Resource (weak DM), or Killings | Strong DM→Wealth, weak DM→Resource; avoid unresolved Direct Officer clash | <a href="/docs/《渊海子平》/《渊海子平》格局/037外十八格《伤官生财格》" target="_self">伤官生财</a> · <a href="/docs/《渊海子平》/《渊海子平》格局/038外十八格《伤官带杀格》" target="_self">伤官带杀</a> |
+| 13 | **Year Virtue (`岁德扶财 / 扶杀格`)** | Rooted Wealth on Year Stem (with strong DM) or controlled Killings on Year Stem | Signals ancestral foundation or early discipline; weak DM cannot shoulder heavy Wealth/Killings | <a href="/docs/《渊海子平》/《渊海子平》格局/039外十八格《岁德扶财格》" target="_self">岁德扶财</a> · <a href="/docs/《渊海子平》/《渊海子平》格局/040外十八格《岁德扶杀格》" target="_self">岁德扶杀</a> |
+| 14 | **Flanking Hill (`夹丘格 / 拱财`)** | Day+Hour arch Wealth vault: `甲寅/甲子` (Chou), `乙卯/丁巳` (Chen), `甲午/壬申` (Wei), `癸酉/癸亥` (Xu) | Arched vault must stay absent; fears fill, binding, or clash | <a href="/docs/《渊海子平》/《渊海子平》格局/043外十八格《夹丘格》" target="_self">夹丘格</a> |
+| 15 | **Two Stems Unmixed (`两干不杂格`)** | All four Heavenly Stems consist of exactly two distinct stems in a clean 2+2 pairing | Clean heavenly momentum; still requires supportive branches and Ten-God harmony | <a href="/docs/《渊海子平》/《渊海子平》格局/044外十八格《两干不杂格》" target="_self">两干不杂格</a> |
+| 16 | **All Five Phases Complete (`五行俱足格`)** | Four Pillars + Conception Palace (`胎元`) NaYin span all five phases (Metal, Wood, Water, Fire, Earth) | Symbolizes cyclic wholeness; practical reading still hinges on the primary structure | <a href="/docs/《渊海子平》/《渊海子平》格局/045外十八格《五行俱足格》" target="_self">五行俱足格</a> |
+| 17 | **Single Character in Branches (`支辰一字格`)** | All four Earthly Branches are identical | Highly concentrated branch energy; sensitive to direct clashing luck cycles | <a href="/docs/三命通会/121卷%20六·一气生成" target="_self">一气生成</a> |
+| 18 | **Single Qi in Heaven Origin (`天元一气格`)** | All four Heavenly Stems are identical | Not read as ordinary Friends; thrives when branches supply smooth Wealth/Officer/Output flow | <a href="/docs/三命通会/121卷%20六·一气生成" target="_self">一气生成</a> |
+
+### 3.3 *Ziping Zhenquan*'s Rational Perspective
+
+::: warning ZiPing Core Principle: Anchor on Monthly Regular Structures
+In <a href="/docs/子平真诠/044第47章%20论杂格" target="_self"><em>Ziping Zhenquan</em> — "On Miscellaneous Structures"</a>, Shen Xiaozhan distilled these 36 classical names down to their elemental mechanics:
+- Truly distinct non-regular structures are mainly **Dominant Five (`专旺五格`), Follow (`从格`), and Transform Qi (`化气五格`)**.
+- Hidden-clash and empty-arching names (*Flying Heaven*, *Well-Railing Fork*, *Beckoning Si*, *Arching Prosperity*) operate through ordinary Ten-God drainage, climate balance, and combinations underneath. Treat them as structural annotations alongside—never in place of—the Monthly Command structure and its Minister God (*xiangshen*).
+:::
+
+## 4. Theoretical Framework
 
 ```mermaid
 ---
@@ -507,5 +567,5 @@ flowchart TD
 
 ## Further Reading
 
-- **Practical Guide**: [Determining Structures (Geju)](/en/guide/high/004_geju) · [Blind School: Guest, Host &amp; Work](/en/guide/high/016_mangpai)
-- **Classical Texts (ZH)**: <a href="/docs/渊海子平/" target="_self"><em>Yuanhai Ziping</em> (《渊海子平》)</a> · <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> (《三命通会》)</a> · <a href="/docs/子平真诠/" target="_self"><em>Ziping Zhenquan</em> (《子平真诠》)</a> · <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em> (《盲派命理总编》)</a>
+- **Practical Guide**: [Determining Structures (Geju)](/en/guide/high/004_geju) · [Online BaZi Calculator (Auto Geju &amp; 36 Patterns)](/en/paiban) · [Blind School: Guest, Host &amp; Work](/en/guide/high/016_mangpai)
+- **Classical Texts (ZH)**: <a href="/docs/《渊海子平》/《渊海子平》格局/" target="_self"><em>Yuanhai Ziping — Structures</em> (《渊海子平·格局篇》)</a> · <a href="/docs/三命通会/" target="_self"><em>Sanming Tonghui</em> (《三命通会》)</a> · <a href="/docs/子平真诠/044第47章%20论杂格" target="_self"><em>Ziping Zhenquan — Misc. Structures</em></a> · <a href="/docs/盲派命理总编/" target="_self"><em>Blind School Compendium</em></a>

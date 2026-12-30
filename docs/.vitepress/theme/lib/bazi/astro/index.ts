@@ -1,5 +1,6 @@
 export * from './astro';
 export * from './analyzer';
+export * from './geju';
 export * from './interactions';
 export * from './blindSchool';
 export * from './synastry';

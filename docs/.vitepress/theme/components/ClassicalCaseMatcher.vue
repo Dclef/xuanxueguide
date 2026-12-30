@@ -1,50 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
+import {
+  type ClassicalDataset,
+  type MatchedClassicalCase,
+  type QiongtongEntry,
+  type RishiEntry,
+  getCachedClassicalData,
+  loadClassicalData,
+  matchClassicalCases,
+} from '../lib/classicalCache';
 import { fmtGz, useUiLang } from '../lib/i18n';
-
-interface ClassicalCase {
-  y: string;
-  m: string;
-  d: string;
-  h: string;
-  book: string;
-  ch: string;
-  href: string;
-  lbl: string;
-  ex: string;
-}
-
-interface RishiEntry {
-  chapter: string;
-  href: string;
-  intro: string;
-  text: string;
-}
-
-interface QiongtongEntry {
-  chapter: string;
-  href: string;
-  text: string;
-}
-
-interface PillarClassicsPayload {
-  sanmingYueHref: string;
-  sanmingYue: Record<string, string>;
-  baziYueling: Record<string, { chapter: string; href: string; text: string }>;
-  nayin60Href: string;
-  nayin60: Record<string, string>;
-}
-
-interface MatchedCase {
-  item: ClassicalCase;
-  hitY: boolean;
-  hitM: boolean;
-  hitD: boolean;
-  hitH: boolean;
-  hitCount: number;
-  score: number;
-  hitLabels: string[];
-}
 
 const props = defineProps<{
   yearGz: string;
@@ -61,12 +26,10 @@ const emit = defineEmits<{
 
 const { isEn, tr } = useUiLang();
 
-const loading = ref(true);
+const initialCache = getCachedClassicalData();
+const dataset = shallowRef<ClassicalDataset | null>(initialCache);
+const loading = ref(!initialCache);
 const loadErr = ref('');
-const allCases = ref<ClassicalCase[]>([]);
-const rishiMap = ref<Record<string, RishiEntry>>({});
-const qiongtongMap = ref<Record<string, QiongtongEntry>>({});
-const pillarClassics = ref<PillarClassicsPayload | null>(null);
 const showAllReadingsInCompact = ref(false);
 
 const reqY = ref(false);
@@ -91,36 +54,33 @@ const CLASSIC_LINKS: Array<{ label: string; labelEn: string; href: string; count
 const hasRequiredFilter = computed(() => reqY.value || reqM.value || reqD.value || reqH.value);
 const hasAnyFilter = computed(() => hasRequiredFilter.value || !!selectedBook.value);
 
-const bookStats = computed(() => {
-  const counts = new Map<string, number>();
-  for (const item of allCases.value) {
-    counts.set(item.book, (counts.get(item.book) || 0) + 1);
-  }
-  return Array.from(counts.entries())
-    .map(([book, count]) => ({ book, count }))
-    .sort((a, b) => b.count - a.count);
-});
+const allCases = computed(() => dataset.value?.allCases ?? []);
+const bookStats = computed(() => dataset.value?.bookStats ?? []);
 
 const currentRishi = computed<RishiEntry | null>(() => {
-  if (!props.dayGz || !props.hourGz) return null;
-  return rishiMap.value[`${props.dayGz}-${props.hourGz}`] || null;
+  const ds = dataset.value;
+  if (!ds || !props.dayGz || !props.hourGz) return null;
+  return ds.rishiMap[`${props.dayGz}-${props.hourGz}`] || null;
 });
 
 const currentQiongtong = computed<QiongtongEntry | null>(() => {
-  if (!props.dayGz || !props.monthGz) return null;
-  return qiongtongMap.value[`${props.dayGz[0]}-${props.monthGz[1]}`] || null;
+  const ds = dataset.value;
+  if (!ds || !props.dayGz || !props.monthGz) return null;
+  return ds.qiongtongMap[`${props.dayGz[0]}-${props.monthGz[1]}`] || null;
 });
 
 const currentSanmingYue = computed<{ text: string; href: string } | null>(() => {
-  if (!props.dayGz || !props.monthGz || !pillarClassics.value) return null;
-  const text = pillarClassics.value.sanmingYue[`${props.dayGz[0]}-${props.monthGz[1]}`];
+  const pc = dataset.value?.pillarClassics;
+  if (!props.dayGz || !props.monthGz || !pc) return null;
+  const text = pc.sanmingYue[`${props.dayGz[0]}-${props.monthGz[1]}`];
   if (!text) return null;
-  return { text, href: pillarClassics.value.sanmingYueHref };
+  return { text, href: pc.sanmingYueHref };
 });
 
 const currentBaziYueling = computed<{ chapter: string; href: string; text: string } | null>(() => {
-  if (!props.dayGz || !props.monthGz || !pillarClassics.value) return null;
-  return pillarClassics.value.baziYueling[`${props.dayGz[0]}-${props.monthGz[1]}`] || null;
+  const pc = dataset.value?.pillarClassics;
+  if (!props.dayGz || !props.monthGz || !pc) return null;
+  return pc.baziYueling[`${props.dayGz[0]}-${props.monthGz[1]}`] || null;
 });
 
 const extraReadingsCount = computed(
@@ -129,27 +89,15 @@ const extraReadingsCount = computed(
 
 const showExtraReadings = computed(() => !props.compact || showAllReadingsInCompact.value);
 
-const allScoredMatches = computed<MatchedCase[]>(() => {
-  const out: MatchedCase[] = [];
-  for (const item of allCases.value) {
-    const hitY = item.y === props.yearGz;
-    const hitM = item.m === props.monthGz;
-    const hitD = item.d === props.dayGz;
-    const hitH = item.h === props.hourGz;
-    const hitCount = (hitY ? 1 : 0) + (hitM ? 1 : 0) + (hitD ? 1 : 0) + (hitH ? 1 : 0);
-    // 严格保持两柱及以上相同，过滤单柱偶合
-    if (hitCount < 2) continue;
-    const score =
-      hitCount * 100 + (hitD ? 30 : 0) + (hitM ? 22 : 0) + (hitH ? 18 : 0) + (hitY ? 10 : 0);
-    const hitLabels: string[] = [];
-    if (hitY) hitLabels.push(tr('年柱同', 'Year'));
-    if (hitM) hitLabels.push(tr('月柱同', 'Month'));
-    if (hitD) hitLabels.push(tr('日柱同', 'Day'));
-    if (hitH) hitLabels.push(tr('时柱同', 'Hour'));
-    out.push({ item, hitY, hitM, hitD, hitH, hitCount, score, hitLabels });
-  }
-  out.sort((a, b) => b.score - a.score);
-  return out;
+const allScoredMatches = computed<MatchedClassicalCase[]>(() => {
+  const ds = dataset.value;
+  if (!ds) return [];
+  return matchClassicalCases(ds, props.yearGz, props.monthGz, props.dayGz, props.hourGz, {
+    y: tr('年柱同', 'Year'),
+    m: tr('月柱同', 'Month'),
+    d: tr('日柱同', 'Day'),
+    h: tr('时柱同', 'Hour'),
+  });
 });
 
 const matchStats = computed(() => {
@@ -164,7 +112,7 @@ const matchStats = computed(() => {
   return { exact4, three, two, total: allScoredMatches.value.length };
 });
 
-const pillarFilteredMatches = computed<MatchedCase[]>(() => {
+const pillarFilteredMatches = computed<MatchedClassicalCase[]>(() => {
   if (!hasRequiredFilter.value) return allScoredMatches.value;
   return allScoredMatches.value.filter(
     (m) =>
@@ -185,12 +133,12 @@ const matchedBookChips = computed(() => {
     .sort((a, b) => b.count - a.count);
 });
 
-const filteredMatches = computed<MatchedCase[]>(() => {
+const filteredMatches = computed<MatchedClassicalCase[]>(() => {
   if (!selectedBook.value) return pillarFilteredMatches.value;
   return pillarFilteredMatches.value.filter((m) => m.item.book === selectedBook.value);
 });
 
-const displayedMatches = computed<MatchedCase[]>(() => {
+const displayedMatches = computed<MatchedClassicalCase[]>(() => {
   const limit = props.compact ? 4 : visibleLimit.value;
   return filteredMatches.value.slice(0, limit);
 });
@@ -224,22 +172,12 @@ const activeFilterSummary = computed(() => {
 });
 
 onMounted(async () => {
+  if (dataset.value) {
+    loading.value = false;
+    return;
+  }
   try {
-    const [casesRes, rishiRes, qtRes, pcRes] = await Promise.all([
-      fetch('/data/classical-cases.json'),
-      fetch('/data/rishi-sanming.json'),
-      fetch('/data/qiongtong-yueling.json'),
-      fetch('/data/pillar-classics.json'),
-    ]);
-    if (!casesRes.ok || !rishiRes.ok || !qtRes.ok) {
-      throw new Error('data fetch failed');
-    }
-    allCases.value = (await casesRes.json()) as ClassicalCase[];
-    rishiMap.value = (await rishiRes.json()) as Record<string, RishiEntry>;
-    qiongtongMap.value = (await qtRes.json()) as Record<string, QiongtongEntry>;
-    if (pcRes.ok) {
-      pillarClassics.value = (await pcRes.json()) as PillarClassicsPayload;
-    }
+    dataset.value = await loadClassicalData();
   } catch {
     loadErr.value = tr(
       '古籍案例索引加载失败，请刷新重试。',
