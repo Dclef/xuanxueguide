@@ -482,9 +482,9 @@ onMounted(async () => {
               :href="m.item.href"
               target="_blank"
               rel="noopener noreferrer"
-              :title="m.item.href.startsWith('http') ? tr('跳转至公版维基文库查看原书全文', 'View public-domain source on Wikisource') : tr('阅读站内原文', 'Read source in library')"
+              :title="tr('阅读站内原文', 'Read source in library')"
             >
-              {{ m.item.href.startsWith('http') ? tr('维基文库 ↗', 'Wikisource ↗') : tr('阅读原文 ↗', 'Source (ZH) ↗') }}
+              {{ tr('阅读原文 ↗', 'Source (ZH) ↗') }}
             </a>
           </div>
         </article>
