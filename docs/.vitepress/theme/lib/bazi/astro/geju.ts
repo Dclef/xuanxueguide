@@ -33,6 +33,22 @@ export interface GejuEntry {
   guideHref: string;
 }
 
+export interface GejuCommentary {
+  /** 成败定性等级（如：格局清纯 / 成格有护 / 成中有瑕 / 带病待救） */
+  grade: string;
+  gradeEn: string;
+  tone: 'good' | 'mid' | 'warn';
+  /** 结合本盘真实十神、日主旺衰、冲合与调候的格局批语 */
+  body: string;
+  bodyEn: string;
+  /** 岁运取用与实断提示 */
+  action: string;
+  actionEn: string;
+  /** 典籍格局原句引证 */
+  quote: string;
+  quoteSrc: string;
+}
+
 export interface GejuAnalysis {
   /** 子平定格主结论（按《子平真诠》顺序：专旺/化气/从格 → 建禄/月刃 → 月令八格） */
   primary: GejuEntry;
@@ -42,6 +58,8 @@ export interface GejuAnalysis {
   inner18: GejuEntry[];
   /** 命中的《渊海子平》外十八格（主格之外的古典外格结构） */
   outer18: GejuEntry[];
+  /** 结合本盘十神旺衰、相神救应与冲合的格局批语 */
+  commentary: GejuCommentary;
   /** 一句话总评 */
   overview: string;
   overviewEn: string;
@@ -1863,6 +1881,221 @@ function detectOuter18(ctx: ChartCtx, primary: GejuEntry): GejuEntry[] {
   return hits;
 }
 
+const GEJU_QUOTES: Record<string, { quote: string; src: string }> = {
+  zhengguan: { quote: '官星怕伤，伤官见官，为祸百端；有印制伤、有财生官，方为贵格。', src: '《子平真诠·论正官》' },
+  qisha: { quote: '煞不离印，印不离煞，煞印相生，功名显达；或以食制，亦为上格。', src: '《子平真诠·论偏官》' },
+  zhengcai: { quote: '财旺生官，身强而财旺者富贵；财旺身弱，则须印比扶身。', src: '《子平真诠·论财》' },
+  piancai: { quote: '偏财乃众人之财，最怕比劫分夺，喜身强任财、食伤生财或官星护财。', src: '《三命通会·论偏财》' },
+  zhengyin: { quote: '印绶喜官煞生印，亦喜食伤泄秀；大忌财重贪财坏印。', src: '《子平真诠·论印绶》' },
+  pianyin: { quote: '偏印逢财制则去枭留用，见官煞则化泄生身；独忌贴身夺食。', src: '《子平真诠·论偏印》' },
+  shishen: { quote: '食神生财，富贵自来；食神制煞，英雄独压万人，最忌枭神夺食。', src: '《子平真诠·论食神》' },
+  shangguan: { quote: '伤官佩印，贵不可言；伤官生财，富自天来；最怕无制而见官。', src: '《子平真诠·论伤官》' },
+  jianlu: { quote: '建禄月劫，本无定格，惟取财官食煞透出为用，如身旺无泄则成空劳。', src: '《子平真诠·论建禄月劫》' },
+  yueren: { quote: '阳刃格，最喜官煞相制，无官煞则刃强伤身，亦宜食伤泄其锐气。', src: '《子平真诠·论阳刃》' },
+};
+
+function buildGejuCommentary(
+  ctx: ChartCtx,
+  primary: GejuEntry,
+  secondary: GejuEntry | undefined,
+  inner18: GejuEntry[],
+  outer18: GejuEntry[],
+): GejuCommentary {
+  const mBr = ctx.branches[1];
+  const dm = ctx.dmChar;
+  const same = ctx.sameScore;
+  const isWeak = same < 42;
+  const isStrong = same >= 58;
+  const strengthLabel = isWeak ? '身偏弱' : isStrong ? '身偏强' : '身主中和';
+  const strengthEn = isWeak ? 'lean-weak' : isStrong ? 'lean-strong' : 'balanced';
+
+  const hasStem = (k: TenGodKey) => ctx.stemGods.includes(k);
+  const hasOvert = (k: TenGodKey) => hasStem(k) || ctx.branchMainGods.includes(k);
+
+  const hasGuan = hasOvert('zhengGuan');
+  const hasSha = hasOvert('qiSha');
+  const hasCai = hasOvert('zhengCai') || hasOvert('pianCai');
+  const hasShi = hasOvert('shiShen');
+  const hasShang = hasOvert('shangGuan');
+  const hasZhengYin = hasOvert('zhengYin');
+  const hasPianYin = hasOvert('pianYin');
+  const hasYin = hasZhengYin || hasPianYin;
+  const hasBiJie = hasOvert('biJian') || hasOvert('jieCai');
+  const mClash = isMonthBranchClashed(ctx);
+
+  const isWinter = ['亥', '子', '丑'].includes(mBr);
+  const isSummer = ['巳', '午', '未'].includes(mBr);
+  const hasFire = ctx.stems.some((s) => s === '丙' || s === '丁') || ctx.branches.some((b) => b === '巳' || b === '午');
+  const hasWater = ctx.stems.some((s) => s === '壬' || s === '癸') || ctx.branches.some((b) => b === '亥' || b === '子');
+
+  const merits: string[] = [];
+  const flaws: string[] = [];
+  let action = '';
+  let actionEn = '';
+  let quoteInfo = GEJU_QUOTES[primary.id] ?? {
+    quote: '凡看命之法，先定月令格局，次察日主旺衰，终审相神成败与岁运救应。',
+    src: '《子平真诠》总旨',
+  };
+
+  if (primary.group === 'zhuanwang') {
+    merits.push(`四柱气势专一，${primary.name}成型`);
+    if (hasShi || hasShang) merits.push('得食伤泄秀，秀气流行而不窒塞');
+    if (hasGuan || hasSha) flaws.push('局见官杀逆触旺神，容易激起冲战');
+    action = '岁运宜顺旺势或食伤泄秀之地，切忌逆犯强神引发剧烈波动。';
+    actionEn = 'Favor luck cycles aligned with the dominant phase or smooth Output; avoid direct opposing control.';
+    quoteInfo = { quote: '专旺之格，顺其气势则发，逆其旺神则倾。', src: '《三命通会》专旺义' };
+  } else if (primary.group === 'cong') {
+    const isTrue = primary.status === '成格';
+    if (isTrue) merits.push('日主顺势从旺，清纯无杂');
+    else flaws.push('支存微根，属假从格，遇印比岁运易生反复');
+    action = '岁运喜顺从旺势之神，最忌强印比逆势破从。';
+    actionEn = 'Follow the prevailing momentum in luck cycles; avoid strong Resource/Companion opposition.';
+    quoteInfo = { quote: '真从之象有几人，假从亦可发其身。', src: '《滴天髓·顺局》' };
+  } else if (primary.group === 'huaqi') {
+    merits.push(`${primary.name}成化，气机向一`);
+    if (mClash) flaws.push('月支逢冲，化神根基受扰');
+    action = '岁运喜生扶化神之乡，忌刑冲破合及克化之神。';
+    actionEn = 'Favor cycles supporting the transformed element; avoid clashes breaking the stem combination.';
+    quoteInfo = { quote: '化得真时只论化，化神要旺忌刑伤。', src: '《子平真诠·论合化》' };
+  } else if (primary.id === 'zhengguan') {
+    if (hasYin) merits.push('见印绶护官生身，贵气安稳');
+    if (hasCai && !isWeak) merits.push('财旺生官，来源不断');
+    if (hasGuan && hasSha) flaws.push('官杀并见混杂，主责权多头或思虑繁杂');
+    if (hasShang && !hasYin) flaws.push('伤官见官而缺印制化，须防口舌与变动');
+    if (hasShang && hasYin) merits.push('虽有伤官，幸见印星佩制救应');
+    if (mClash) flaws.push('月支官根逢冲，职务环境易有起落');
+    action = isWeak ? '身偏弱而官重，岁运喜印比帮身担官。' : '岁运喜财印相随之地，忌伤官透冲官根。';
+    actionEn = isWeak ? 'With lean-weak Day Master, favor Resource/Companion to bear Officer.' : 'Favor Wealth/Resource synergy; avoid exposed Hurting Officer.';
+  } else if (primary.id === 'qisha') {
+    if (hasShi && !hasPianYin) merits.push('食神制杀有力，主魄力与应变');
+    if (hasYin) merits.push('杀印相生，化刚为柔、利掌权成名');
+    if (hasShi && hasPianYin) flaws.push('食神制杀兼见偏印，防枭神夺食牵绊制杀');
+    if (hasGuan && hasSha) flaws.push('官杀混杂，宜取清留一为贵');
+    if (isWeak && !hasYin) flaws.push('身弱杀重而缺印化，压力与消耗偏重');
+    if (mClash) flaws.push('月支七杀逢冲，局势多波折震荡');
+    action = isWeak ? '岁运喜印星化杀及比劫帮身之地。' : '岁运喜食伤制杀或印星引化，忌再逢财党杀。';
+    actionEn = isWeak ? 'Favor Resource to transform Killings and Companion support.' : 'Favor Eating God control or Resource transformation over extra Wealth feeding Killings.';
+  } else if (primary.id === 'zhengcai' || primary.id === 'piancai') {
+    if (hasShi || hasShang) merits.push('见食伤生财，财源有活水');
+    if (hasGuan || hasSha) merits.push('见官杀护财，能制比劫并化财为权');
+    if (isWeak && hasYin) merits.push('身弱得印星生身，缓和财重之累');
+    if (isWeak && !hasYin && !hasBiJie) flaws.push('财多身弱而缺强帮，易见求财吃力、机会难守');
+    if (hasBiJie && !hasGuan && !hasSha) flaws.push('比劫明透而缺官杀制衡，须防合伙分利或竞争破耗');
+    else if (hasBiJie && (hasGuan || hasSha)) merits.push('比劫虽见，有官杀约束调停');
+    if (mClash) flaws.push('月支财根逢冲，宜防资金与收入大起大落');
+    action = isWeak
+      ? '岁运喜印比帮身之地以任财；遇再冲财根之年宜稳守现金流、慎大额投机。'
+      : '岁运喜食伤生财或财官相随之地，逢比劫夺财之年防合伙争执。';
+    actionEn = isWeak
+      ? 'Favor Resource/Companion cycles to carry Wealth; keep cashflow steady in clashing years.'
+      : 'Favor Output feeding Wealth or Officer protecting Wealth; guard against competition.';
+  } else if (primary.id === 'zhengyin' || primary.id === 'pianyin') {
+    if (hasGuan || hasSha) merits.push('官杀生印，名望与靠山稳固');
+    if ((hasShi || hasShang) && isStrong) merits.push('身印两旺得食伤泄秀，才华易显');
+    if (hasCai && isWeak) flaws.push('财星透干有坏印之忧，宜防求利损名');
+    if (primary.id === 'pianyin' && hasShi && !hasCai) flaws.push('偏印与食神并见，留意枭神夺食、思虑过重');
+    if (mClash) flaws.push('月支印根逢冲，居处或学业平台易有变动');
+    action = isWeak ? '岁运喜官印相生之地，忌重财破印。' : '岁运喜食伤吐秀与适度财星疏通厚印。';
+    actionEn = isWeak ? 'Favor Officer/Resource synergy; avoid heavy Wealth damaging Resource.' : 'Favor Output expression and measured Wealth to balance strong Resource.';
+  } else if (primary.id === 'shishen') {
+    if (hasCai) merits.push('食神生财，流通有情、衣禄丰稳');
+    if (hasSha && !hasPianYin) merits.push('食神制杀，刚柔相济');
+    if (hasPianYin && !hasCai) flaws.push('见偏印克食，防计划反复或压抑表达');
+    if (isWeak) flaws.push('身偏弱而食泄有余，宜防精力透支');
+    if (mClash) flaws.push('月支食神逢冲，才艺节奏与心态易受干扰');
+    action = isWeak ? '岁运喜比劫帮身护食，忌枭印紧贴夺食。' : '岁运喜财乡顺泄生财，忌偏印突入破局。';
+    actionEn = isWeak ? 'Favor Companion support; guard against Indirect Resource suppressing output.' : 'Favor Wealth cycles channeling output productively.';
+  } else if (primary.id === 'shangguan') {
+    if (hasYin) merits.push('伤官佩印，锐气得制、贵气与文采兼备');
+    if (hasCai && !hasGuan) merits.push('伤官生财，务实变现、不拘一格');
+    if (hasGuan && !hasYin && !hasCai) flaws.push('伤官见官且缺印财通关，易生是非与规则摩擦');
+    if (isWeak && !hasYin) flaws.push('身弱泄重，耗心耗力');
+    if (mClash) flaws.push('月支伤官逢冲，易因急言快语起波折');
+    action = hasYin ? '岁运喜印星生身护格，遇财星坏印需审慎。' : '岁运喜财星顺泄通关或印星收束锋芒。';
+    actionEn = hasYin ? 'Favor Resource to keep Hurting Officer refined; watch Wealth hurting Resource.' : 'Favor Wealth to channel output or Resource to temper sharpness.';
+  } else {
+    // jianlu / yueren
+    if (hasGuan || hasSha) merits.push('见官杀克制旺身，主担责掌权、格局有骨');
+    if (hasCai && (hasShi || hasShang)) merits.push('食伤生财顺泄旺气，务实聚财');
+    if (!hasGuan && !hasSha && !hasCai && !hasShi && !hasShang) flaws.push('身旺而四柱财官食伤偏虚，易成空劳须借岁运引化');
+    if (primary.id === 'yueren' && hasGuan && hasSha) flaws.push('刃重而官杀混杂，做事易急进多磨');
+    if (mClash) flaws.push('月令禄刃逢冲，须防环境突变或伤耗');
+    action = '岁运最喜官杀、财星与食伤发越之地；再逢比劫叠加则竞争加剧。';
+    actionEn = 'Favor Officer/Killings, Wealth, and Output cycles; extra Companion raises competition.';
+  }
+
+  // 季节调候简注
+  let climateNote = '';
+  let climateEn = '';
+  if (isWinter) {
+    if (hasFire) {
+      climateNote = `冬月（${mBr}）气寒，局内喜见火气暖局，生机更明。`;
+      climateEn = ` Born in cold ${mBr} month, existing Fire warms the chart well.`;
+    } else {
+      climateNote = `冬月（${mBr}）寒湿偏重，明见火气不足，岁运尤喜火土暖调。`;
+      climateEn = ` Born in cold ${mBr} month with scarce Fire; warming cycles help greatly.`;
+    }
+  } else if (isSummer) {
+    if (hasWater) {
+      climateNote = `夏月（${mBr}）燥热，局内有水气润局，气象更清。`;
+      climateEn = ` Born in warm ${mBr} month, existing Water cools and balances the chart.`;
+    } else {
+      climateNote = `夏月（${mBr}）火燥偏盛，润局水气不足，岁运尤喜金水清润。`;
+      climateEn = ` Born in warm ${mBr} month with scarce Water; cooling cycles help greatly.`;
+    }
+  }
+
+  // 综合成败定性
+  let grade = '成格有护';
+  let gradeEn = 'Well-Supported';
+  let tone: 'good' | 'mid' | 'warn' = 'good';
+  if (flaws.length === 0 && merits.length >= 2) {
+    grade = '格局清纯';
+    gradeEn = 'Pure Structure';
+    tone = 'good';
+  } else if (flaws.length === 0) {
+    grade = '成格稳健';
+    gradeEn = 'Balanced Form';
+    tone = 'good';
+  } else if (flaws.length >= 2 && merits.length === 0) {
+    grade = '带病待救';
+    gradeEn = 'Needs Remedy';
+    tone = 'warn';
+  } else if (flaws.length >= 2) {
+    grade = '成中有瑕';
+    gradeEn = 'Supported w/ Flaws';
+    tone = 'mid';
+  } else {
+    grade = merits.length > 0 ? '成中有瑕' : '须待岁运';
+    gradeEn = merits.length > 0 ? 'Formed w/ Nuance' : 'Awaits Luck Cycle';
+    tone = 'mid';
+  }
+
+  const extraNote =
+    inner18.length + outer18.length > 0
+      ? `另兼古法「${[...inner18, ...outer18].map((g) => g.name).join('、')}」，可视作结构加分或细节补充。`
+      : '';
+
+  const meritText = merits.length ? `盘面${merits.join('，')}。` : '盘面相神未显，重在岁运补足。';
+  const flawText = flaws.length ? `但${flaws.join('；')}。` : '四柱暂无明显破格冲扰。';
+  const secText = secondary ? `（兼「${secondary.name}」）` : '';
+
+  const body = `日主${dm}生于${mBr}月，立「${primary.name}」${secText}，${strengthLabel}（同党 ${same.toFixed(1)}%）。${meritText}${flawText}${climateNote}${extraNote}`;
+  const bodyEn = `Day Master ${dm} born in ${mBr} month forms ${primary.nameEn} (${strengthEn}, same-party ${same.toFixed(1)}%). ${merits.length ? `${merits.length} supporting factor(s) active` : 'Primary Minister God awaits reinforcement'}; ${flaws.length ? `${flaws.length} flaw(s) noted (watch clashes/competing forces)` : 'no major structural break detected'}.${climateEn}`;
+
+  return {
+    grade,
+    gradeEn,
+    tone,
+    body,
+    bodyEn,
+    action,
+    actionEn,
+    quote: quoteInfo.quote,
+    quoteSrc: quoteInfo.src,
+  };
+}
+
 /**
  * 综合研判八字子平格局与《渊海子平》正外十八格。
  * 优先级遵循《子平真诠》：
@@ -1895,22 +2128,24 @@ export function analyzeGeju(chart: IFunctionalAstrolabe): GejuAnalysis {
 
   const inner18 = detectInner18(ctx, primary);
   const outer18 = detectOuter18(ctx, primary);
+  const commentary = buildGejuCommentary(ctx, primary, secondary, inner18, outer18);
 
   const extraNames = [...inner18, ...outer18].map((g) => g.name);
   const overview = extraNames.length
     ? `子平立格以「${primary.name}」为主${secondary ? `（兼「${secondary.name}」）` : ''}，另合古典正外十八格：${extraNames.join('、')}。实断以月令主格与相神救应为本，古法外格作结构参照。`
-    : `子平立格以「${primary.name}」为主${secondary ? `（兼「${secondary.name}」）` : ''}，未见其余特殊古法杂格，直接围绕主格成败、日主旺衰与用神喜忌论断即可。`;
+    : `子平立格以「${primary.name}」为主${secondary ? `（兼「${secondary.name}」）` : ''}，批断重在主格成败、日主旺衰与相神救应。`;
 
   const extraNamesEn = [...inner18, ...outer18].map((g) => g.nameEn);
   const overviewEn = extraNamesEn.length
     ? `Primary ZiPing structure: ${primary.nameEn}${secondary ? ` (secondary: ${secondary.nameEn})` : ''}; also matches classical Inner/Outer 18: ${extraNamesEn.join(', ')}. Anchor interpretation on the primary structure and Minister God (相神).`
-    : `Primary ZiPing structure: ${primary.nameEn}${secondary ? ` (secondary: ${secondary.nameEn})` : ''}. No archaic special outer structures triggered; evaluate success, balance, and Useful God directly.`;
+    : `Primary ZiPing structure: ${primary.nameEn}${secondary ? ` (secondary: ${secondary.nameEn})` : ''}. Evaluate structure integrity, balance, and Useful God directly.`;
 
   return {
     primary,
     secondary,
     inner18,
     outer18,
+    commentary,
     overview,
     overviewEn,
   };

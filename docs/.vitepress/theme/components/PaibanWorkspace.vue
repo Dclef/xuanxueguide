@@ -1791,6 +1791,23 @@ onBeforeUnmount(() => {
             </p>
           </div>
 
+          <!-- Classical Geju Commentary (格局批语) -->
+          <div class="pb-geju-commentary" :class="`is-${geju.commentary.tone}`">
+            <div class="pb-geju-comm-head">
+              <strong class="pb-geju-comm-title">{{ tr('格局批语', 'Structure Commentary') }}</strong>
+              <span class="pb-geju-comm-grade" :class="`is-${geju.commentary.tone}`">
+                {{ isEn ? geju.commentary.gradeEn : geju.commentary.grade }}
+              </span>
+            </div>
+            <p class="pb-geju-comm-body">{{ isEn ? geju.commentary.bodyEn : geju.commentary.body }}</p>
+            <p class="pb-geju-comm-action">
+              <span>{{ tr('岁运提示：', 'Luck-Cycle Note: ') }}</span>{{ isEn ? geju.commentary.actionEn : geju.commentary.action }}
+            </p>
+            <p class="pb-geju-comm-quote">
+              「{{ geju.commentary.quote }}」<em>—— {{ geju.commentary.quoteSrc }}</em>
+            </p>
+          </div>
+
           <!-- Matched Inner & Outer 18 Special Patterns -->
           <div v-if="gejuExtraList.length" class="pb-geju-extras">
             <div class="pb-geju-extras-label">
@@ -1825,14 +1842,6 @@ onBeforeUnmount(() => {
                 <p v-if="item.caution" class="pb-geju-extra-caution">{{ item.caution }}</p>
               </article>
             </div>
-          </div>
-          <div v-else class="pb-geju-none-bar">
-            {{
-              tr(
-                '已对照排查《渊海子平》全部内十八格与外十八格（含专旺、从化、暗冲、暗合、遥拱、一气等），本盘未触其余特殊古格，直以子平月令主格及相神救应论断即可。',
-                'Checked all 36 classical Inner & Outer 18 patterns (Dominant, Follow, Hidden Clash/Combine, Arching, Uniform Qi); none apply beyond the primary ZiPing structure.',
-              )
-            }}
           </div>
 
           <!-- Expandable 36-Pattern Matrix (Inner 18 + Outer 18) -->

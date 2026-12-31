@@ -3274,14 +3274,95 @@ html[lang^='en'] .pb-pro-table .pb-term-btn.is-stage {
   color: var(--sl-color-gray-3);
 }
 
-.pb-geju-none-bar {
-  margin-top: 0.68rem;
-  padding: 0.5rem 0.72rem;
-  border-radius: 0.48rem;
+.pb-geju-commentary {
+  margin-top: 0.72rem;
+  padding: 0.76rem 0.9rem;
+  border-radius: 0.56rem;
+  border: 1px solid var(--xx-border);
+  border-left: 3px solid var(--xx-gold);
   background: var(--xx-surface-soft);
-  font-size: 0.77rem;
-  line-height: 1.5;
+}
+
+.pb-geju-commentary.is-good {
+  border-left-color: #256448;
+}
+
+.pb-geju-commentary.is-warn {
+  border-left-color: var(--xx-seal);
+}
+
+.pb-geju-comm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.65rem;
+  margin-bottom: 0.38rem;
+}
+
+.pb-geju-comm-title {
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.pb-geju-comm-grade {
+  padding: 0.08rem 0.46rem;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  background: var(--xx-gold-soft);
+  color: var(--xx-gold);
+}
+
+.pb-geju-comm-grade.is-good {
+  background: rgba(45, 118, 86, 0.12);
+  color: #256448;
+}
+
+.dark .pb-geju-comm-grade.is-good {
+  color: #8fd2b0;
+}
+
+.pb-geju-comm-grade.is-warn {
+  background: var(--xx-seal-soft);
+  color: var(--xx-seal);
+}
+
+.pb-geju-comm-body {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.65;
+  color: var(--sl-color-gray-1);
+}
+
+.pb-geju-comm-action {
+  margin: 0.38rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.56;
   color: var(--sl-color-gray-2);
+}
+
+.pb-geju-comm-action span {
+  font-weight: 700;
+  color: var(--xx-seal);
+}
+
+.pb-geju-comm-quote {
+  margin: 0.42rem 0 0;
+  padding-top: 0.36rem;
+  border-top: 1px dashed var(--xx-border);
+  font-family: var(--font-serif);
+  font-size: 0.77rem;
+  line-height: 1.55;
+  color: var(--sl-color-gray-2);
+}
+
+.pb-geju-comm-quote em {
+  font-style: normal;
+  color: var(--sl-color-gray-3);
+  margin-left: 0.2rem;
 }
 
 .pb-geju-catalog {
