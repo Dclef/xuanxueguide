@@ -12,9 +12,11 @@ import {
   type LiurenResult,
 } from '../lib/liuren';
 import { LIUREN_CLASSICS } from '../lib/liurenClassics';
+import { loadLiurenClassics } from '../lib/divinationClassicsCache';
 import { fmtGz } from '../lib/i18n';
+import LiurenClassicalMatcher from './LiurenClassicalMatcher.vue';
 
-type LrTab = 'summary' | 'bifa' | 'classics';
+type LrTab = 'summary' | 'classics_ref' | 'bifa' | 'books';
 
 interface HistoryItem {
   key: string;
@@ -60,25 +62,29 @@ function parseLocalInput(val: string): Date {
 
 const topic = ref('');
 const datetimeInput = ref(toLocalInputValue(new Date()));
-const manualYueJiang = ref<number>(-1); // -1 = auto
+const manualYueJiang = ref<number>(-1);
 const forceDayNight = ref<'auto' | 'day' | 'night'>('auto');
 
 const result = ref<LiurenResult | null>(null);
 const selectedEarthIdx = ref<number>(0);
 const activeTab = ref<LrTab>('summary');
+const showLegend = ref(false);
 const showAllBifa = ref(false);
 const bifaQuery = ref('');
 const isCasting = ref(false);
+const castStageText = ref('');
+const spinTick = ref(0);
 const castSeq = ref(0);
 const copied = ref(false);
 const history = ref<HistoryItem[]>([]);
 
-let timerId: ReturnType<typeof setTimeout> | null = null;
-function clearTimer() {
-  if (timerId !== null) {
-    clearTimeout(timerId);
-    timerId = null;
-  }
+let timers: Array<ReturnType<typeof setTimeout>> = [];
+function clearTimers() {
+  for (const t of timers) clearTimeout(t);
+  timers = [];
+}
+function schedule(fn: () => void, ms: number) {
+  timers.push(setTimeout(fn, ms));
 }
 
 onMounted(() => {
@@ -91,12 +97,28 @@ onMounted(() => {
   } catch {
     // ignore storage errors
   }
+  // 后台预热 322 则六壬古案库
+  if (typeof window !== 'undefined') {
+    const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+    const warm = () => {
+      loadLiurenClassics().catch(() => {});
+    };
+    if (idle) idle(warm);
+    else setTimeout(warm, 800);
+  }
 });
 
-onBeforeUnmount(() => clearTimer());
+onBeforeUnmount(() => clearTimers());
 
 function setNow() {
   datetimeInput.value = toLocalInputValue(new Date());
+}
+
+function ringPt(idx: number, r: number) {
+  // 巳在左上偏南，顺时针 12 支，每支 30°
+  const deg = (idx - 6) * 30;
+  const rad = ((deg - 90) * Math.PI) / 180;
+  return { x: 100 + Math.cos(rad) * r, y: 100 + Math.sin(rad) * r };
 }
 
 function saveHistory(res: LiurenResult, ts: number) {
@@ -126,17 +148,29 @@ function runCast(overrideDate?: Date) {
     forceDayNight: forceDayNight.value,
   });
 
-  clearTimer();
+  clearTimers();
   isCasting.value = true;
-  timerId = setTimeout(() => {
+  spinTick.value++;
+  castStageText.value = tr('① 月将加占时，旋转天盘…', '① Placing Month General on Hour…');
+
+  schedule(() => {
+    castStageText.value = tr('② 依据十干寄宫立四课…', '② Forming Four Lessons…');
+  }, 260);
+  schedule(() => {
+    castStageText.value = tr('③ 九宗门推演初中末三传…', '③ Deriving Three Transmissions…');
+  }, 520);
+  schedule(() => {
+    castStageText.value = tr('④ 昼夜贵人顺逆布十二天将…', '④ Placing 12 Celestial Generals…');
+  }, 750);
+  schedule(() => {
     result.value = computedRes;
     selectedEarthIdx.value = computedRes.hourBranchIdx;
     activeTab.value = 'summary';
     castSeq.value++;
     isCasting.value = false;
+    castStageText.value = '';
     saveHistory(computedRes, dt.getTime());
-    timerId = null;
-  }, 380);
+  }, 960);
 }
 
 function replayHistory(item: HistoryItem) {
@@ -156,8 +190,9 @@ function clearHistory() {
 }
 
 function clearResult() {
-  clearTimer();
+  clearTimers();
   isCasting.value = false;
+  castStageText.value = '';
   result.value = null;
 }
 
@@ -168,7 +203,6 @@ const currentPalace = computed<LiurenPalace | null>(() => {
 
 const fourLessonsRtl = computed(() => {
   if (!result.value) return [];
-  // 传统右向左排布：四三二一课
   return [result.value.lessons[3], result.value.lessons[2], result.value.lessons[1], result.value.lessons[0]];
 });
 
@@ -177,6 +211,8 @@ const filteredBifa = computed(() => {
   if (!q) return BIFA_100;
   return BIFA_100.filter((l) => l.num.includes(q) || l.verse.includes(q));
 });
+
+const ringDelay = (branchIdx: number) => `${((branchIdx + 12) % 12) * 32}ms`;
 
 function genMeta(name: string) {
   return CELESTIAL_GENERALS[name];
@@ -228,8 +264,8 @@ async function copySummary() {
         <p class="xt-subtitle">
           {{
             tr(
-              '中气换将 · 天地盘 · 四课三传（九宗门）· 十二天将与《毕法赋》一百法参断',
-              'Solar-general Heaven/Earth Plate · Four Lessons · Nine Transmission Methods · 12 Generals & Bifa Fu',
+              '中气换将 · 天圆地方双层式盘 · 四课三传九宗门 · 联动 322 则《断案》《指南》古案与《毕法赋》',
+              'Heaven-Earth Plate · Four Lessons & Three Transmissions · 322 Classical Cases & Bifa Fu',
             )
           }}
         </p>
@@ -240,15 +276,15 @@ async function copySummary() {
       </div>
     </header>
 
-    <!-- 起课控制区 -->
+    <!-- 起课控制区 + 天圆地方旋转式盘动画 -->
     <section class="xt-card" :aria-label="tr('大六壬起课设置', 'Da Liu Ren cast controls')">
       <div class="lr-top-bar">
         <div class="xt-seg-group" role="tablist" :aria-label="tr('昼夜贵人', 'Day/Night Nobleman')">
           <button
             v-for="opt in ([
-              { v: 'auto', zh: '自动昼夜贵', en: 'Auto Day/Night' },
-              { v: 'day', zh: '强制昼贵', en: 'Day Noble' },
-              { v: 'night', zh: '强制夜贵', en: 'Night Noble' },
+              { v: 'auto', zh: '自动昼夜贵', en: 'Auto' },
+              { v: 'day', zh: '强制昼贵', en: 'Day' },
+              { v: 'night', zh: '强制夜贵', en: 'Night' },
             ] as const)"
             :key="opt.v"
             type="button"
@@ -265,7 +301,7 @@ async function copySummary() {
             {{ tr('清空课盘', 'Clear') }}
           </button>
           <button type="button" class="xt-btn is-primary" :disabled="isCasting" @click="runCast()">
-            {{ isCasting ? tr('排演式盘中…', 'Casting…') : tr('立即起课', 'Cast Lesson') }}
+            {{ isCasting ? tr('演转式盘中…', 'Casting…') : tr('立即起课', 'Cast Lesson') }}
           </button>
         </div>
       </div>
@@ -305,45 +341,78 @@ async function copySummary() {
             </div>
           </div>
 
-          <p class="lr-hint">
-            {{
-              tr(
-                '依据《六壬大全·卷一》：甲寅乙辰丙戊巳，丁己未庚申，辛戌壬亥癸丑；贵人临地盘亥子丑寅卯辰顺布、巳午未申酉戌逆布。',
-                'Per LiuRen DaQuan Vol. 1: exact stem lodging, Nine Methods of Three Transmissions, and clockwise/counter-clockwise Nobleman placement.',
-              )
-            }}
-          </p>
+          <!-- 30 秒看懂大六壬导读 -->
+          <div class="lr-quick-guide">
+            <strong>{{ tr('三步看懂大六壬：', '3-Step Quick Read:') }}</strong>
+            <span>{{ tr('① 三传：初传看起因，中传看过程，末传看结局', '① Transmissions: Start → Process → Outcome') }}</span>
+            <span>{{ tr('② 四课：从右向左看，前两课代表我方(日干)，后两课代表对方(日支)', '② Four Lessons (R→L): Right 2 = You, Left 2 = Other') }}</span>
+            <span>{{ tr('③ 天将：青龙/贵人/六合偏吉，白虎/腾蛇/玄武偏防阻', '③ Generals: Dragon/Noble aid; Tiger/Snake warn') }}</span>
+          </div>
         </div>
 
-        <!-- 起课前空式盘示意图 -->
-        <div class="lr-idle-plate" :class="{ 'is-casting': isCasting }" aria-hidden="true">
-          <div class="lr-idle-ring">
-            <span
-              v-for="cell in RING_CELLS"
-              :key="cell.branchIdx"
-              class="lr-idle-cell"
-              :style="{ gridRow: cell.row, gridColumn: cell.col }"
-            >
-              {{ BRANCHES[cell.branchIdx] }}
-            </span>
-            <div class="lr-idle-center">
-              <strong>{{ isCasting ? tr('转盘…', 'Spin…') : tr('式盘待起', 'Ready') }}</strong>
-              <span>{{ tr('天覆地载', 'Heaven & Earth') }}</span>
-            </div>
+        <!-- 传统天圆地方旋转式盘动画（圆天盘覆于方地盘之上） -->
+        <div class="lr-disc-box" :aria-label="tr('天圆地方六壬式盘', 'Heaven-Earth ShiPan')">
+          <div class="lr-disc-wrap">
+            <template v-if="spinTick > 0">
+              <span :key="`lr-rip-a-${spinTick}`" class="lr-ripple is-first" aria-hidden="true"></span>
+              <span :key="`lr-rip-b-${spinTick}`" class="lr-ripple is-second" aria-hidden="true"></span>
+            </template>
+            <svg class="lr-disc-svg" viewBox="0 0 200 200" role="img" :aria-label="tr('六壬天圆地方盘', 'ShiPan disc')">
+              <!-- 外方地盘 -->
+              <rect x="8" y="8" width="184" height="184" rx="18" class="lr-earth-plate" />
+              <rect x="16" y="16" width="168" height="168" rx="13" class="lr-earth-inner" />
+              <!-- 旋转圆天盘 -->
+              <g
+                :key="`lr-heaven-${spinTick}`"
+                class="lr-heaven-rotor"
+                :class="{ 'is-spinning': isCasting && spinTick > 0 }"
+              >
+                <circle cx="100" cy="100" r="78" class="lr-heaven-circle" />
+                <circle cx="100" cy="100" r="52" class="lr-heaven-ring" />
+                <g v-for="(b, idx) in BRANCHES" :key="b">
+                  <text
+                    :x="ringPt(idx, 65).x"
+                    :y="ringPt(idx, 65).y + 4"
+                    text-anchor="middle"
+                    class="lr-disc-branch"
+                    :class="{ 'is-yj': result && result.yueJiangIdx === idx }"
+                  >
+                    {{ b }}
+                  </text>
+                </g>
+              </g>
+              <circle cx="100" cy="100" r="42" class="lr-core-bg" />
+              <polygon points="100,20 95,12 105,12" class="lr-notch" aria-hidden="true" />
+              <text x="100" y="96" text-anchor="middle" class="lr-core-title">
+                {{
+                  isCasting
+                    ? tr('月将加时', 'Turning')
+                    : result
+                      ? `${result.yueJiangBranch}加${result.hourBranch}`
+                      : tr('式盘待起', 'Ready')
+                }}
+              </text>
+              <text x="100" y="114" text-anchor="middle" class="lr-core-sub">
+                {{ result ? (isEn ? result.zongMenEn : result.zongMen) : tr('天覆地载', 'Heaven / Earth') }}
+              </text>
+            </svg>
           </div>
+          <span class="lr-stage-caption" :class="{ 'is-live': isCasting }">
+            {{
+              isCasting
+                ? castStageText
+                : result
+                  ? tr(`已落课：${result.yueJiangBranch}(${result.yueJiangName}) 加占时 ${result.hourBranch}`, `General ${result.yueJiangBranch} placed on ${result.hourBranch}`)
+                  : tr('点击「立即起课」，天盘旋加占时', 'Click Cast Lesson to rotate Heaven disc')
+            }}
+          </span>
         </div>
       </div>
 
       <div v-if="history.length" class="lr-history">
         <span class="lr-hist-label">{{ tr('最近起课', 'Recent') }}</span>
         <div class="lr-hist-list">
-          <button
-            v-for="item in history"
-            :key="item.key"
-            type="button"
-            class="lr-hist-chip"
-            @click="replayHistory(item)"
-          >
+          <button v-for="item in history" :key="item.key" type="button" class="lr-hist-chip" @click="replayHistory(item)">
             {{ item.label }}
           </button>
         </div>
@@ -376,6 +445,9 @@ async function copySummary() {
           </div>
         </div>
         <div class="lr-meta-actions">
+          <button type="button" class="xt-btn" @click="showLegend = !showLegend">
+            {{ showLegend ? tr('隐藏图例', 'Hide Legend') : tr('看不懂？看图例', 'How to Read?') }}
+          </button>
           <button type="button" class="xt-btn" @click="copySummary">
             {{ copied ? tr('已复制', 'Copied') : tr('复制摘要', 'Copy') }}
           </button>
@@ -383,7 +455,46 @@ async function copySummary() {
         </div>
       </div>
 
-      <p class="lr-method-note">{{ isEn ? result.methodNoteEn : result.methodNote }}</p>
+      <!-- 一分钟白话读课卡 -->
+      <div class="lr-plain-card">
+        <div class="lr-plain-head">
+          <strong>{{ tr('一分钟白话读课', 'Plain-Language Overview') }}</strong>
+          <span class="lr-plain-method">{{ isEn ? result.methodNoteEn : result.methodNote }}</span>
+        </div>
+        <div class="lr-plain-flow">
+          <div v-for="(t, i) in result.transmissions" :key="t.stage" class="lr-pf-step">
+            <em>
+              {{
+                i === 0
+                  ? tr('① 起因（初传）', '① Start (1st)')
+                  : i === 1
+                    ? tr('② 发展（中传）', '② Process (2nd)')
+                    : tr('③ 结局（末传）', '③ Outcome (3rd)')
+              }}
+            </em>
+            <strong>
+              {{ t.dunGan }}{{ t.branch }} ·
+              <span :class="genClass(t.general)">{{ generalLabel(t.general) }}</span>
+              <small>({{ isEn ? LIUQIN_EN[t.liuQin] : t.liuQin }}{{ t.isVoid ? tr('·空', '·Void') : '' }})</small>
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 可展开盘面解剖图例 -->
+      <div v-if="showLegend" class="lr-legend-box">
+        <div class="lr-legend-sample">
+          <div class="lr-ls-row"><span class="is-gen-bad">↖ <b>虎</b>（十二天将）</span><span><b>初/中/末 · 空</b> ↗</span></div>
+          <div class="lr-ls-mid"><b>未</b> <small>癸</small>（天盘支 + 旬遁干）</div>
+          <div class="lr-ls-row"><span>↙ <b>亥</b>（地盘支）</span><span><b>将/时/干/支</b> ↘</span></div>
+        </div>
+        <div class="lr-legend-tips">
+          <p><strong>{{ tr('看盘顺序与符号：', 'Reading Order & Symbols:') }}</strong></p>
+          <p>{{ tr('· 先看中央「初→中→末」三传，了解事情如何起、怎么变、往哪落。', '· Read 1st → 2nd → 3rd transmissions first for event trajectory.') }}</p>
+          <p>{{ tr('· 再看中央下方「四课」（传统从右向左）：右一二课看我方（日干），左三四课看对方/环境（日支）。', '· Read Four Lessons right-to-left: right pair = You (Day Stem), left pair = Other/Context (Day Branch).') }}</p>
+          <p>{{ tr('· 标记：「将」= 月将、「时」= 占时位、「干」= 日干寄宫、「支」= 日支、「空」= 旬空（暂时未实）。', '· Tags: 将=General, 时=Hour, 干=Stem Lodge, 支=Day Branch, 空=Void.') }}</p>
+        </div>
+      </div>
 
       <!-- 主式盘（左：四方天地盘 + 中央四课三传；右：选中宫位 + 三传卡） -->
       <div class="lr-board-layout">
@@ -398,7 +509,7 @@ async function copySummary() {
               'is-chuan': result.palaces[cell.branchIdx].inChuan.length > 0,
               'is-void': result.palaces[cell.branchIdx].isVoid,
             }"
-            :style="{ gridRow: cell.row, gridColumn: cell.col }"
+            :style="{ gridRow: cell.row, gridColumn: cell.col, animationDelay: ringDelay(cell.branchIdx) }"
             @click="selectedEarthIdx = cell.branchIdx"
           >
             <div class="lr-pc-top">
@@ -448,7 +559,6 @@ async function copySummary() {
           </div>
         </div>
 
-        <!-- 右侧详情卡片 -->
         <aside class="lr-inspector">
           <div class="lr-ins-sec">
             <h3>{{ tr('三传详析', 'Three Transmissions') }}</h3>
@@ -497,17 +607,21 @@ async function copySummary() {
         </aside>
       </div>
 
-      <!-- 底部页签 -->
+      <!-- 底部页签（新增仿八字「古籍参考」） -->
       <div class="lr-tabs">
         <button type="button" class="lr-tab" :class="{ 'is-active': activeTab === 'summary' }" @click="activeTab = 'summary'">
           {{ tr('四课总览', 'Four Lessons') }}
         </button>
+        <button type="button" class="lr-tab" :class="{ 'is-active': activeTab === 'classics_ref' }" @click="activeTab = 'classics_ref'">
+          {{ tr('古籍参考', 'Classics Ref') }}
+          <span class="lr-tab-n">322</span>
+        </button>
         <button type="button" class="lr-tab" :class="{ 'is-active': activeTab === 'bifa' }" @click="activeTab = 'bifa'">
-          {{ tr('《毕法赋》参断', 'Bifa Fu Matches') }}
+          {{ tr('《毕法赋》参断', 'Bifa Fu') }}
           <span class="lr-tab-n">{{ result.bifaMatches.length }}</span>
         </button>
-        <button type="button" class="lr-tab" :class="{ 'is-active': activeTab === 'classics' }" @click="activeTab = 'classics'">
-          {{ tr('古籍参读', 'Classics') }}
+        <button type="button" class="lr-tab" :class="{ 'is-active': activeTab === 'books' }" @click="activeTab = 'books'">
+          {{ tr('典籍目录', 'Books') }}
         </button>
       </div>
 
@@ -524,6 +638,10 @@ async function copySummary() {
             / {{ tr('下位', 'Bottom') }} <strong>{{ l.lowerLabel }}</strong>
           </p>
         </div>
+      </div>
+
+      <div v-else-if="activeTab === 'classics_ref'" class="lr-tab-body">
+        <LiurenClassicalMatcher :result="result" :is-en="isEn" />
       </div>
 
       <div v-else-if="activeTab === 'bifa'" class="lr-tab-body">
@@ -627,69 +745,158 @@ async function copySummary() {
   white-space: nowrap;
 }
 
-.lr-hint {
-  margin: 0;
-  font-size: 0.76rem;
-  line-height: 1.55;
-  color: var(--sl-color-gray-3);
-}
-
-/* 空盘 4x4 示意图 */
-.lr-idle-plate {
-  width: 100%;
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.lr-idle-plate.is-casting {
-  transform: scale(0.96) rotate(-4deg);
-}
-
-.lr-idle-ring {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(4, 1fr);
-  gap: 0.24rem;
-  padding: 0.38rem;
-  border-radius: 0.72rem;
-  border: 1px solid var(--xx-border);
+.lr-quick-guide {
+  padding: 0.56rem 0.74rem;
+  border-radius: 0.52rem;
   background: var(--xx-surface-soft);
-  aspect-ratio: 1;
-}
-
-.lr-idle-cell {
+  border-left: 3px solid var(--xx-gold);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.36rem;
-  border: 1px dashed var(--xx-border-strong);
-  background: var(--xx-surface);
-  font-family: var(--font-serif);
-  font-size: 0.85rem;
+  flex-direction: column;
+  gap: 0.16rem;
+  font-size: 0.76rem;
+  line-height: 1.48;
   color: var(--sl-color-gray-2);
 }
 
-.lr-idle-center {
-  grid-row: 2 / 4;
-  grid-column: 2 / 4;
+.lr-quick-guide strong {
+  color: var(--sl-color-white);
+  font-size: 0.78rem;
+}
+
+/* 天圆地方旋转式盘 */
+.lr-disc-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.16rem;
-  border-radius: 0.48rem;
-  background: var(--xx-gold-soft);
-  text-align: center;
+  gap: 0.42rem;
 }
 
-.lr-idle-center strong {
+.lr-disc-wrap {
+  position: relative;
+  width: 12.2rem;
+  height: 12.2rem;
+}
+
+.lr-ripple {
+  position: absolute;
+  inset: 0.2rem;
+  border-radius: 1.1rem;
+  border: 2px solid var(--xx-seal);
+  opacity: 0;
+  pointer-events: none;
+  animation: lr-ripple-out 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lr-ripple.is-second {
+  border-color: var(--xx-gold);
+  animation-delay: 0.18s;
+  animation-duration: 0.94s;
+}
+
+@keyframes lr-ripple-out {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.lr-disc-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.lr-earth-plate {
+  fill: var(--xx-surface-soft);
+  stroke: var(--xx-border-strong);
+  stroke-width: 1.5;
+}
+
+.lr-earth-inner {
+  fill: none;
+  stroke: var(--xx-border);
+  stroke-dasharray: 3 3;
+}
+
+.lr-heaven-circle {
+  fill: var(--xx-surface);
+  stroke: var(--xx-gold);
+  stroke-width: 1.5;
+}
+
+.lr-heaven-ring {
+  fill: none;
+  stroke: var(--xx-border);
+  stroke-width: 1;
+}
+
+.lr-disc-branch {
   font-family: var(--font-serif);
-  font-size: 0.9rem;
-  color: var(--xx-seal);
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--sl-color-gray-1);
 }
 
-.lr-idle-center span {
-  font-size: 0.68rem;
+.lr-disc-branch.is-yj {
+  fill: var(--xx-seal);
+}
+
+.lr-core-bg {
+  fill: var(--sl-color-bg);
+  stroke: var(--xx-border-strong);
+  stroke-width: 1.2;
+}
+
+.lr-notch {
+  fill: var(--xx-seal);
+}
+
+.lr-core-title {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--xx-seal);
+}
+
+.lr-core-sub {
+  font-size: 8.5px;
+  fill: var(--sl-color-gray-3);
+}
+
+.lr-heaven-rotor {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+}
+
+.lr-heaven-rotor.is-spinning {
+  animation: lr-heaven-spin 0.94s cubic-bezier(0.18, 0.84, 0.24, 1) both;
+}
+
+@keyframes lr-heaven-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  70% {
+    transform: rotate(740deg);
+  }
+  100% {
+    transform: rotate(720deg);
+  }
+}
+
+.lr-stage-caption {
+  font-size: 0.74rem;
   color: var(--sl-color-gray-3);
+  text-align: center;
+  min-height: 1.15rem;
+}
+
+.lr-stage-caption.is-live {
+  color: var(--xx-seal);
+  font-weight: 600;
 }
 
 .lr-history {
@@ -738,7 +945,7 @@ async function copySummary() {
 }
 
 .lr-refreshing {
-  opacity: 0.5;
+  opacity: 0.45;
   transition: opacity 0.2s ease;
 }
 
@@ -794,17 +1001,120 @@ async function copySummary() {
 
 .lr-meta-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+/* 白话读课卡 */
+.lr-plain-card {
+  margin-top: 0.72rem;
+  padding: 0.68rem 0.82rem;
+  border-radius: 0.58rem;
+  background: var(--xx-surface-soft);
+  border: 1px solid var(--xx-border);
+}
+
+.lr-plain-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.7rem;
+}
+
+.lr-plain-head strong {
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  color: var(--sl-color-white);
+}
+
+.lr-plain-method {
+  font-size: 0.76rem;
+  color: var(--sl-color-gray-2);
+}
+
+.lr-plain-flow {
+  margin-top: 0.48rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.45rem;
 }
 
-.lr-method-note {
-  margin: 0.65rem 0 0;
-  padding: 0.5rem 0.72rem;
-  border-radius: 0.48rem;
-  background: var(--xx-surface-soft);
-  font-size: 0.8rem;
-  line-height: 1.55;
-  color: var(--sl-color-gray-1);
+.lr-pf-step {
+  padding: 0.42rem 0.58rem;
+  border-radius: 0.44rem;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.lr-pf-step em {
+  font-style: normal;
+  font-size: 0.69rem;
+  color: var(--sl-color-gray-3);
+}
+
+.lr-pf-step strong {
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  color: var(--sl-color-white);
+}
+
+.lr-pf-step small {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  color: var(--sl-color-gray-3);
+  margin-left: 0.2rem;
+}
+
+/* 图例解剖盒 */
+.lr-legend-box {
+  margin-top: 0.65rem;
+  padding: 0.72rem 0.86rem;
+  border-radius: 0.58rem;
+  border: 1px dashed var(--xx-border-strong);
+  background: var(--sl-color-bg);
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.35fr);
+  gap: 0.8rem 1.2rem;
+  align-items: center;
+}
+
+.lr-legend-sample {
+  padding: 0.56rem 0.68rem;
+  border-radius: 0.52rem;
+  border: 1px solid var(--xx-seal);
+  background: var(--xx-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-2);
+}
+
+.lr-ls-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.lr-ls-mid {
+  text-align: center;
+  font-family: var(--font-serif);
+  color: var(--sl-color-white);
+}
+
+.lr-ls-mid small {
+  color: var(--xx-gold);
+}
+
+.lr-legend-tips p {
+  margin: 0.16rem 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
 }
 
 /* 主式盘 */
@@ -833,7 +1143,7 @@ async function copySummary() {
   justify-content: space-between;
   text-align: left;
   cursor: pointer;
-  animation: lr-cell-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: lr-cell-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -931,7 +1241,6 @@ async function copySummary() {
   color: var(--xx-gold);
 }
 
-/* 式盘中央：三传 + 四课 */
 .lr-plate-center {
   grid-row: 2 / 4;
   grid-column: 2 / 4;
@@ -1028,7 +1337,6 @@ async function copySummary() {
   color: var(--xx-seal);
 }
 
-/* 右侧详情 */
 .lr-inspector {
   display: flex;
   flex-direction: column;
@@ -1109,20 +1417,20 @@ async function copySummary() {
   color: var(--sl-color-gray-3);
 }
 
-/* 页签 */
 .lr-tabs {
   margin-top: 1rem;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   border-bottom: 1px solid var(--xx-border);
 }
 
 .lr-tab {
-  padding: 0.48rem 0.85rem;
+  padding: 0.48rem 0.8rem;
   border: none;
   background: transparent;
   color: var(--sl-color-gray-3);
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -1270,24 +1578,26 @@ async function copySummary() {
 @keyframes lr-cell-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.9) translateY(5px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1) translateY(0);
   }
 }
 
 @media (max-width: 880px) {
   .lr-form-grid,
   .lr-board-layout,
-  .lr-row-2 {
+  .lr-row-2,
+  .lr-legend-box,
+  .lr-plain-flow {
     grid-template-columns: 1fr;
   }
 
-  .lr-idle-plate {
-    max-width: 14rem;
-    margin: 0 auto;
+  .lr-disc-wrap {
+    width: 11.2rem;
+    height: 11.2rem;
   }
 }
 
@@ -1300,17 +1610,28 @@ async function copySummary() {
 
   .lr-plate-grid {
     grid-template-rows: repeat(4, minmax(4.2rem, auto));
-    gap: 0.24rem;
+    gap: 0.22rem;
   }
 
   .lr-pc-heaven {
     font-size: 1rem;
   }
+
+  .lr-chuan-row {
+    font-size: 0.68rem;
+    gap: 0.18rem;
+    padding: 0.12rem 0.2rem;
+  }
+
+  .lr-ch-stage {
+    min-width: 1.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lr-p-cell,
-  .lr-idle-plate {
+  .lr-heaven-rotor,
+  .lr-ripple,
+  .lr-p-cell {
     animation: none !important;
     transition: none !important;
   }

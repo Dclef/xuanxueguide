@@ -12,9 +12,11 @@ import {
   type QimenResult,
 } from '../lib/qimen';
 import { QIMEN_CLASSICS, type QmVerdict } from '../lib/qimenClassics';
+import { loadQimenClassics } from '../lib/divinationClassicsCache';
 import { fmtElShort, fmtGz } from '../lib/i18n';
+import QimenClassicalMatcher from './QimenClassicalMatcher.vue';
 
-type QmTab = 'patterns' | 'table' | 'classics';
+type QmTab = 'patterns' | 'classics_ref' | 'table' | 'books';
 
 interface HistoryItem {
   key: string;
@@ -27,6 +29,18 @@ interface HistoryItem {
 }
 
 const HISTORY_KEY = 'xx_qimen_history_v1';
+
+// 先天/洛书外八宫视觉方位（上南离9、下北坎1、左东震3、右西兑7）
+const COMPASS_SLOTS = [
+  { num: 9, zh: '离9', en: 'Li', deg: 0 },
+  { num: 2, zh: '坤2', en: 'Kun', deg: 45 },
+  { num: 7, zh: '兑7', en: 'Dui', deg: 90 },
+  { num: 6, zh: '乾6', en: 'Qian', deg: 135 },
+  { num: 1, zh: '坎1', en: 'Kan', deg: 180 },
+  { num: 8, zh: '艮8', en: 'Gen', deg: 225 },
+  { num: 3, zh: '震3', en: 'Zhen', deg: 270 },
+  { num: 4, zh: '巽4', en: 'Xun', deg: 315 },
+];
 
 const { lang } = useData();
 const isEn = computed(() => lang.value.startsWith('en'));
@@ -52,17 +66,22 @@ const manualJu = ref(1);
 const result = ref<QimenResult | null>(null);
 const selectedPalace = ref<number>(1);
 const activeTab = ref<QmTab>('patterns');
+const showLegend = ref(false);
 const isCasting = ref(false);
+const castStageText = ref('');
+const spinTick = ref(0);
+const spinDir = ref<1 | -1>(1);
 const castSeq = ref(0);
 const copied = ref(false);
 const history = ref<HistoryItem[]>([]);
 
-let timerId: ReturnType<typeof setTimeout> | null = null;
-function clearTimer() {
-  if (timerId !== null) {
-    clearTimeout(timerId);
-    timerId = null;
-  }
+let timers: Array<ReturnType<typeof setTimeout>> = [];
+function clearTimers() {
+  for (const t of timers) clearTimeout(t);
+  timers = [];
+}
+function schedule(fn: () => void, ms: number) {
+  timers.push(setTimeout(fn, ms));
 }
 
 onMounted(() => {
@@ -75,12 +94,26 @@ onMounted(() => {
   } catch {
     // ignore storage failures
   }
+  // 后台预热古籍语料，打开「古籍参考」零等待
+  if (typeof window !== 'undefined') {
+    const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+    const warm = () => {
+      loadQimenClassics().catch(() => {});
+    };
+    if (idle) idle(warm);
+    else setTimeout(warm, 800);
+  }
 });
 
-onBeforeUnmount(() => clearTimer());
+onBeforeUnmount(() => clearTimers());
 
 function setNow() {
   datetimeInput.value = toLocalInputValue(new Date());
+}
+
+function compassPt(deg: number, r: number) {
+  const rad = ((deg - 90) * Math.PI) / 180;
+  return { x: 100 + Math.cos(rad) * r, y: 100 + Math.sin(rad) * r };
 }
 
 function saveHistory(res: QimenResult, ts: number) {
@@ -112,17 +145,30 @@ function runCast(overrideDate?: Date) {
     manualJu: manualJu.value,
   });
 
-  clearTimer();
+  clearTimers();
+  spinDir.value = computedRes.isYang ? 1 : -1;
   isCasting.value = true;
-  timerId = setTimeout(() => {
+  spinTick.value++;
+  castStageText.value = tr('① 节气定局…', '① Setting Ju…');
+
+  schedule(() => {
+    castStageText.value = tr('② 飞布地盘三奇六仪…', '② Flying Earth stems…');
+  }, 240);
+  schedule(() => {
+    castStageText.value = tr('③ 值符转天盘九星…', '③ Rotating 9 Stars…');
+  }, 500);
+  schedule(() => {
+    castStageText.value = tr('④ 值使飞八门、布八神…', '④ Setting Gates & Spirits…');
+  }, 730);
+  schedule(() => {
     result.value = computedRes;
     selectedPalace.value = computedRes.zhiFuPalace || 1;
     activeTab.value = 'patterns';
     castSeq.value++;
     isCasting.value = false;
+    castStageText.value = '';
     saveHistory(computedRes, dt.getTime());
-    timerId = null;
-  }, 380);
+  }, 940);
 }
 
 function replayHistory(item: HistoryItem) {
@@ -143,8 +189,9 @@ function clearHistory() {
 }
 
 function clearResult() {
-  clearTimer();
+  clearTimers();
   isCasting.value = false;
+  castStageText.value = '';
   result.value = null;
 }
 
@@ -156,6 +203,50 @@ const currentPalace = computed<QimenPalace | null>(() => {
 const outerPalacesList = computed<QimenPalace[]>(() => {
   if (!result.value) return [];
   return [1, 8, 3, 4, 9, 2, 7, 6].map((n) => result.value!.palaces[n]);
+});
+
+const plainReading = computed(() => {
+  const r = result.value;
+  if (!r) return null;
+  const dayP = outerPalacesList.value.find((p) => p.isDayStem);
+  const hourP = outerPalacesList.value.find((p) => p.isHourStem);
+  const zfP = r.palaces[r.zhiFuPalace];
+  const zsP = r.palaces[r.zhiShiPalace];
+  const relMap: Record<string, string> = {
+    木火: '我生事（需主动投入）',
+    火土: '我生事（需主动投入）',
+    土金: '我生事（需主动投入）',
+    金水: '我生事（需主动投入）',
+    水木: '我生事（需主动投入）',
+    火木: '事生我（顺势得益）',
+    土火: '事生我（顺势得益）',
+    金土: '事生我（顺势得益）',
+    水金: '事生我（顺势得益）',
+    木水: '事生我（顺势得益）',
+    木土: '我克事（主导可控）',
+    火金: '我克事（主导可控）',
+    土水: '我克事（主导可控）',
+    金木: '我克事（主导可控）',
+    水火: '我克事（主导可控）',
+    土木: '事克我（阻力较强）',
+    金火: '事克我（阻力较强）',
+    水土: '事克我（阻力较强）',
+    木金: '事克我（阻力较强）',
+    火水: '事克我（阻力较强）',
+  };
+  let pairNote = '';
+  if (dayP && hourP) {
+    if (dayP.num === hourP.num) pairNote = tr('日干与时干同宫，人与事贴合紧密。', 'Day & Hour stems share the same palace — direct alignment.');
+    else if (dayP.element === hourP.element) pairNote = tr('日干宫与时干宫比和，推进相对平和。', 'Day & Hour palaces share the same element — balanced.');
+    else if (!isEn.value) pairNote = `宫位生克：${relMap[dayP.element + hourP.element] ?? '平和'}。`;
+  }
+  return {
+    dayP,
+    hourP,
+    zfP,
+    zsP,
+    pairNote,
+  };
 });
 
 const verdictClass = (v: QmVerdict) =>
@@ -190,6 +281,10 @@ function jumpToPalaceFromPattern(detail: string) {
   if (m) selectedPalace.value = Number(m[1]);
 }
 
+function jumpToPalace(num: number) {
+  if (num !== 5) selectedPalace.value = num;
+}
+
 async function copySummary() {
   if (!result.value) return;
   const r = result.value;
@@ -212,21 +307,9 @@ async function copySummary() {
     copied.value = true;
     setTimeout(() => (copied.value = false), 1600);
   } catch {
-    // ignore clipboard denial
+    // ignore
   }
 }
-
-const idleBlueprint = [
-  { num: 4, zh: '巽', en: 'Xun', dir: 'SE', dirZh: '东南' },
-  { num: 9, zh: '离', en: 'Li', dir: 'S', dirZh: '正南' },
-  { num: 2, zh: '坤', en: 'Kun', dir: 'SW', dirZh: '西南' },
-  { num: 3, zh: '震', en: 'Zhen', dir: 'E', dirZh: '正东' },
-  { num: 5, zh: '中', en: 'Center', dir: '5', dirZh: '中宫' },
-  { num: 7, zh: '兑', en: 'Dui', dir: 'W', dirZh: '正西' },
-  { num: 8, zh: '艮', en: 'Gen', dir: 'NE', dirZh: '东北' },
-  { num: 1, zh: '坎', en: 'Kan', dir: 'N', dirZh: '正北' },
-  { num: 6, zh: '乾', en: 'Qian', dir: 'NW', dirZh: '西北' },
-];
 </script>
 
 <template>
@@ -240,8 +323,8 @@ const idleBlueprint = [
         <p class="xt-subtitle">
           {{
             tr(
-              '转盘时家奇门 · 拆补 / 茅山 / 手动定局 · 九宫四盘与八十一组十干克应',
-              'Rotating-plate Hour Qimen · ChaiBu / MaoShan / Manual Ju · 9 Palaces & 81 Ten-Stem Responses',
+              '转盘时家奇门 · 拆补 / 茅山 / 手动定局 · 九宫四盘 · 联动《奇门遁甲秘笈大全》《奇门法窍》',
+              'Rotating-plate Hour Qimen · 9 Palaces · Auto-linked to Qimen Secret Compendium & FaQiao',
             )
           }}
         </p>
@@ -252,7 +335,7 @@ const idleBlueprint = [
       </div>
     </header>
 
-    <!-- 起局控制区 -->
+    <!-- 起局控制区 + 演盘旋转罗盘动画 -->
     <section class="xt-card" :aria-label="tr('奇门起局设置', 'Qimen cast controls')">
       <div class="qm-top-bar">
         <div class="xt-seg-group" role="tablist" :aria-label="tr('定局法', 'Ju method')">
@@ -305,71 +388,96 @@ const idleBlueprint = [
 
           <div v-if="method === 'manual'" class="qm-manual-row">
             <div class="xt-seg-group">
-              <button
-                type="button"
-                class="xt-seg"
-                :class="{ 'is-active': manualIsYang }"
-                @click="manualIsYang = true"
-              >
+              <button type="button" class="xt-seg" :class="{ 'is-active': manualIsYang }" @click="manualIsYang = true">
                 {{ tr('阳遁', 'Yang Dun') }}
               </button>
-              <button
-                type="button"
-                class="xt-seg"
-                :class="{ 'is-active': !manualIsYang }"
-                @click="manualIsYang = false"
-              >
+              <button type="button" class="xt-seg" :class="{ 'is-active': !manualIsYang }" @click="manualIsYang = false">
                 {{ tr('阴遁', 'Yin Dun') }}
               </button>
             </div>
             <label class="qm-ju-select">
               <span>{{ tr('局数', 'Ju') }}</span>
               <select v-model.number="manualJu" class="xt-input">
-                <option v-for="n in 9" :key="n" :value="n">
-                  {{ isEn ? `Ju ${n}` : `${n} 局` }}
-                </option>
+                <option v-for="n in 9" :key="n" :value="n">{{ isEn ? `Ju ${n}` : `${n} 局` }}</option>
               </select>
             </label>
           </div>
 
-          <p class="qm-hint">
-            <template v-if="method === 'chaibu'">
-              {{
-                tr(
-                  '拆补法以节气准确交节为界，依日柱符头（子午卯酉上元、寅申巳亥中元、辰戌丑未下元）定局；中五宫天禽与寄干随天芮同行于坤二。',
-                  'ChaiBu uses exact solar terms and the day pillar’s FuTou branch to pick Upper/Middle/Lower yuan; Center-5 TianQin rides with TianRui.',
-                )
-              }}
-            </template>
-            <template v-else-if="method === 'maoshan'">
-              {{
-                tr(
-                  '茅山法严格自交节时刻起每 120 小时为一元（上/中/下元），不另拆补超神。',
-                  'MaoShan divides each solar term strictly into 120-hour segments from the exact solar term timestamp.',
-                )
-              }}
-            </template>
-            <template v-else>
-              {{
-                tr(
-                  '手动定局适合对照古籍盘例，直接按当前四柱与所选阴阳局数演布四盘。',
-                  'Manual Ju lets you inspect any of the 18 Yin/Yang layouts directly against classical examples.',
-                )
-              }}
-            </template>
-          </p>
+          <!-- 30 秒看懂奇门提示 -->
+          <div class="qm-quick-guide">
+            <strong>{{ tr('三步看懂奇门盘：', '3-Step Quick Read:') }}</strong>
+            <span>{{ tr('① 日干落宫 = 你自己；时干落宫 = 你问的事', '① Day stem = You; Hour stem = Matter') }}</span>
+            <span>{{ tr('② 值符 = 大势方向；值使 = 落地执行', '② Chief = Trend; Envoy = Action') }}</span>
+            <span>{{ tr('③ 看门星神吉凶与「古籍参考」断语', '③ Check Gate/Star/Spirit & Classic Verses') }}</span>
+          </div>
         </div>
 
-        <!-- 起局前洛书空盘意象 -->
-        <div class="qm-idle-box" :class="{ 'is-casting': isCasting }" aria-hidden="true">
-          <div class="qm-idle-grid">
-            <div v-for="cell in idleBlueprint" :key="cell.num" class="qm-idle-cell" :class="{ 'is-center': cell.num === 5 }">
-              <span class="qm-idle-dir">{{ isEn ? cell.dir : cell.dirZh }}</span>
-              <strong class="qm-idle-tri">{{ isEn ? cell.en : `${cell.zh}${cell.num}` }}</strong>
-            </div>
+        <!-- 旋转八卦九宫演盘罗盘（每次点击立即起局重播 720°+ 动画！） -->
+        <div class="qm-compass-box" :aria-label="tr('奇门转盘罗盘', 'Qimen rotating compass')">
+          <div class="qm-compass-wrap">
+            <template v-if="spinTick > 0">
+              <span :key="`qm-rip-a-${spinTick}`" class="qm-ripple is-first" aria-hidden="true"></span>
+              <span :key="`qm-rip-b-${spinTick}`" class="qm-ripple is-second" aria-hidden="true"></span>
+            </template>
+            <svg class="qm-compass-svg" viewBox="0 0 200 200" role="img" :aria-label="tr('洛书九宫盘', 'Lo Shu compass')">
+              <circle cx="100" cy="100" r="93" class="qm-ring-outer" />
+              <circle cx="100" cy="100" r="56" class="qm-ring-inner" />
+              <polygon points="100,11 95,3 105,3" class="qm-notch" aria-hidden="true" />
+              <g
+                :key="`qm-rotor-${spinTick}`"
+                class="qm-rotor"
+                :class="{ 'is-spinning': isCasting && spinTick > 0 }"
+                :style="{ '--qm-turn': `${spinDir * 720}deg` }"
+              >
+                <g v-for="slot in COMPASS_SLOTS" :key="slot.num">
+                  <line
+                    :x1="compassPt(slot.deg + 22.5, 56).x"
+                    :y1="compassPt(slot.deg + 22.5, 56).y"
+                    :x2="compassPt(slot.deg + 22.5, 92).x"
+                    :y2="compassPt(slot.deg + 22.5, 92).y"
+                    class="qm-spoke"
+                  />
+                  <circle
+                    :cx="compassPt(slot.deg, 74).x"
+                    :cy="compassPt(slot.deg, 74).y"
+                    r="14"
+                    class="qm-slot-bg"
+                    :class="{ 'is-active': result && result.zhiFuPalace === slot.num }"
+                  />
+                  <text
+                    :x="compassPt(slot.deg, 74).x"
+                    :y="compassPt(slot.deg, 74).y + 4"
+                    text-anchor="middle"
+                    class="qm-slot-txt"
+                    :class="{ 'is-active': result && result.zhiFuPalace === slot.num }"
+                  >
+                    {{ isEn ? slot.en : slot.zh }}
+                  </text>
+                </g>
+              </g>
+              <circle cx="100" cy="100" r="44" class="qm-core-bg" />
+              <text x="100" y="96" text-anchor="middle" class="qm-core-title">
+                {{
+                  isCasting
+                    ? (spinDir > 0 ? tr('阳顺演局', 'Yang Spin') : tr('阴逆演局', 'Yin Spin'))
+                    : result
+                      ? `${result.isYang ? tr('阳', 'Y') : tr('阴', 'I')}${result.ju}${tr('局', '')}`
+                      : tr('奇门待起', 'Ready')
+                }}
+              </text>
+              <text x="100" y="114" text-anchor="middle" class="qm-core-sub">
+                {{ result ? `${result.jieQi}·${result.yuan}` : tr('点击立即起局', 'Cast Plate') }}
+              </text>
+            </svg>
           </div>
-          <span class="qm-idle-caption">
-            {{ isCasting ? tr('转动九宫星门…', 'Rotating palaces…') : tr('洛书九宫 · 静待起局', 'Lo Shu Grid · Ready to Cast') }}
+          <span class="qm-stage-caption" :class="{ 'is-live': isCasting }">
+            {{
+              isCasting
+                ? castStageText
+                : result
+                  ? tr(`已落盘：值符 ${result.zhiFuStar} → ${result.palaces[result.zhiFuPalace].trigram}${result.zhiFuPalace}宫`, `Chief ${result.zhiFuStar} → Palace ${result.zhiFuPalace}`)
+                  : tr('阳遁顺旋 · 阴遁逆旋', 'Yang spins CW · Yin spins CCW')
+            }}
           </span>
         </div>
       </div>
@@ -377,13 +485,7 @@ const idleBlueprint = [
       <div v-if="history.length" class="qm-history">
         <span class="qm-hist-label">{{ tr('最近起局', 'Recent') }}</span>
         <div class="qm-hist-list">
-          <button
-            v-for="item in history"
-            :key="item.key"
-            type="button"
-            class="qm-hist-chip"
-            @click="replayHistory(item)"
-          >
+          <button v-for="item in history" :key="item.key" type="button" class="qm-hist-chip" @click="replayHistory(item)">
             {{ item.label }}
           </button>
         </div>
@@ -403,7 +505,7 @@ const idleBlueprint = [
         <div class="qm-meta-main">
           <div class="qm-meta-headline">
             <span class="qm-ju-badge" :class="result.isYang ? 'is-yang' : 'is-yin'">
-              {{ result.isYang ? tr('阳遁', 'Yang') : tr('阴遁', 'Yin') }}{{ result.ju }}{{ tr('局', '') }}
+              {{ result.isYang ? tr('阳遁', 'Yang ') : tr('阴遁', 'Yin ') }}{{ result.ju }}{{ tr('局', ' Ju') }}
             </span>
             <strong>{{ result.jieQi }} · {{ isEn ? result.yuanEn : result.yuan }}</strong>
             <span class="qm-meta-sub">{{ methodLabel(result.method) }} · {{ result.datetime }}</span>
@@ -419,10 +521,56 @@ const idleBlueprint = [
           </div>
         </div>
         <div class="qm-meta-actions">
+          <button type="button" class="xt-btn" @click="showLegend = !showLegend">
+            {{ showLegend ? tr('隐藏图例', 'Hide Legend') : tr('看不懂？看图例', 'How to Read?') }}
+          </button>
           <button type="button" class="xt-btn" @click="copySummary">
             {{ copied ? tr('已复制', 'Copied') : tr('复制摘要', 'Copy') }}
           </button>
           <button type="button" class="xt-btn" @click="clearResult">{{ tr('清空', 'Clear') }}</button>
+        </div>
+      </div>
+
+      <!-- 一分钟白话读局卡 -->
+      <div v-if="plainReading" class="qm-plain-card">
+        <div class="qm-plain-head">
+          <strong>{{ tr('一分钟白话读局', 'Plain-Language Overview') }}</strong>
+        </div>
+        <div class="qm-plain-items">
+          <button v-if="plainReading.dayP" type="button" class="qm-pi-chip" @click="jumpToPalace(plainReading.dayP.num)">
+            <em>{{ tr('你 / 求测人（日干）', 'You (Day Stem)') }}</em>
+            <strong>{{ plainReading.dayP.trigram }}{{ plainReading.dayP.num }}宫 · {{ gateShort(plainReading.dayP.gate) }}</strong>
+          </button>
+          <button v-if="plainReading.hourP" type="button" class="qm-pi-chip" @click="jumpToPalace(plainReading.hourP.num)">
+            <em>{{ tr('所问之事（时干）', 'Matter (Hour Stem)') }}</em>
+            <strong>{{ plainReading.hourP.trigram }}{{ plainReading.hourP.num }}宫 · {{ gateShort(plainReading.hourP.gate) }}</strong>
+          </button>
+          <button v-if="plainReading.zfP" type="button" class="qm-pi-chip" @click="jumpToPalace(plainReading.zfP.num)">
+            <em>{{ tr('大势（值符）', 'Trend (Chief)') }}</em>
+            <strong>{{ plainReading.zfP.trigram }}{{ plainReading.zfP.num }}宫 · {{ starShort(result.zhiFuStar) }}</strong>
+          </button>
+          <button v-if="plainReading.zsP" type="button" class="qm-pi-chip" @click="jumpToPalace(plainReading.zsP.num)">
+            <em>{{ tr('落实（值使）', 'Action (Envoy)') }}</em>
+            <strong>{{ plainReading.zsP.trigram }}{{ plainReading.zsP.num }}宫 · {{ gateShort(result.zhiShiGate) }}</strong>
+          </button>
+        </div>
+        <p v-if="plainReading.pairNote" class="qm-plain-note">{{ plainReading.pairNote }}</p>
+      </div>
+
+      <!-- 可展开盘面解剖图例 -->
+      <div v-if="showLegend" class="qm-legend-box">
+        <div class="qm-legend-sample">
+          <div class="qm-ls-row"><span>↖ <b>值符</b>（八神·暗助）</span><span><b>符/使/空/马</b> ↗</span></div>
+          <div class="qm-ls-row"><span>← <b>天蓬</b>（九星·天时）</span><span class="qm-ls-red"><b>戊</b>（天盘干） →</span></div>
+          <div class="qm-ls-row"><span>← <b class="is-gate-good">开门</b>（绿吉/金平/红凶）</span><span><b>己</b>（地盘干） →</span></div>
+          <div class="qm-ls-row is-foot"><span>↙ 宫位（如巽4）</span><span>刑/迫/墓/日/时 ↘</span></div>
+        </div>
+        <div class="qm-legend-tips">
+          <p><strong>{{ tr('符号速记：', 'Symbol Glossary:') }}</strong></p>
+          <p>{{ tr('· 符 = 值符（大势/贵人）　· 使 = 值使（执行/枢纽）', '· 符 = Chief Star · 使 = Envoy Gate') }}</p>
+          <p>{{ tr('· 空 = 旬空（暂时虚浮未落）　· 马 = 驿马（主变动/出行）', '· 空 = Void · 马 = Horse (movement)') }}</p>
+          <p>{{ tr('· 刑 = 六仪击刑（摩擦损耗）　· 迫 = 门迫（门克宫，吉门减力）　· 墓 = 入墓（能量受困）', '· 刑 = Punishment · 迫 = Gate Oppression · 墓 = Grave') }}</p>
+          <p>{{ tr('· 日 = 日干落宫（求测人）　· 时 = 时干落宫（所占之事）', '· 日 = Day Stem palace · 时 = Hour Stem palace') }}</p>
         </div>
       </div>
 
@@ -444,7 +592,6 @@ const idleBlueprint = [
       <div class="qm-board-layout">
         <div class="qm-loshu-grid" role="grid" :aria-label="tr('洛书九宫盘', 'Lo Shu 9-Palace Grid')">
           <template v-for="(num, idx) in LOSHU_GRID_ORDER" :key="num">
-            <!-- 中五宫 -->
             <div v-if="num === 5" class="qm-cell is-center">
               <div class="qm-center-inner">
                 <span class="qm-center-label">{{ tr('中五宫', 'Center 5') }}</span>
@@ -453,7 +600,6 @@ const idleBlueprint = [
               </div>
             </div>
 
-            <!-- 外八宫 -->
             <button
               v-else
               type="button"
@@ -463,7 +609,7 @@ const idleBlueprint = [
                 'is-zhifu': result.palaces[num].isZhiFu,
                 'is-void': result.palaces[num].isVoid,
               }"
-              :style="{ animationDelay: `${idx * 28}ms` }"
+              :style="{ animationDelay: `${idx * 45}ms` }"
               @click="selectedPalace = num"
             >
               <div class="qm-cell-top">
@@ -507,13 +653,10 @@ const idleBlueprint = [
           </template>
         </div>
 
-        <!-- 选中宫位详析 -->
         <aside v-if="currentPalace && currentPalace.num !== 5" class="qm-inspector" :aria-label="tr('选中宫位详情', 'Selected palace detail')">
           <div class="qm-ins-head">
             <div>
-              <h3>
-                {{ isEn ? `${currentPalace.trigramEn} Palace ${currentPalace.num}` : `${currentPalace.trigram}${currentPalace.num}宫` }}
-              </h3>
+              <h3>{{ isEn ? `${currentPalace.trigramEn} Palace ${currentPalace.num}` : `${currentPalace.trigram}${currentPalace.num}宫` }}</h3>
               <p class="qm-ins-sub">
                 {{ isEn ? currentPalace.dirEn : currentPalace.dir }} · {{ fmtElShort(currentPalace.element, isEn) }} ·
                 {{ tr('地支', 'Branches') }} {{ currentPalace.branches.join('、') }}
@@ -591,17 +734,21 @@ const idleBlueprint = [
         </aside>
       </div>
 
-      <!-- 底部多维页签 -->
+      <!-- 底部多维页签（新增仿八字「古籍参考」） -->
       <div class="qm-tabs">
         <button type="button" class="qm-tab" :class="{ 'is-active': activeTab === 'patterns' }" @click="activeTab = 'patterns'">
           {{ tr('克应与吉凶格', 'Formations') }}
           <span class="qm-tab-n">{{ result.globalPatterns.length }}</span>
         </button>
-        <button type="button" class="qm-tab" :class="{ 'is-active': activeTab === 'table' }" @click="activeTab = 'table'">
-          {{ tr('八宫速览', 'Summary Table') }}
+        <button type="button" class="qm-tab" :class="{ 'is-active': activeTab === 'classics_ref' }" @click="activeTab = 'classics_ref'">
+          {{ tr('古籍参考', 'Classics Ref') }}
+          <span class="qm-tab-n">81</span>
         </button>
-        <button type="button" class="qm-tab" :class="{ 'is-active': activeTab === 'classics' }" @click="activeTab = 'classics'">
-          {{ tr('古籍参读', 'Classics') }}
+        <button type="button" class="qm-tab" :class="{ 'is-active': activeTab === 'table' }" @click="activeTab = 'table'">
+          {{ tr('八宫速览', 'Table') }}
+        </button>
+        <button type="button" class="qm-tab" :class="{ 'is-active': activeTab === 'books' }" @click="activeTab = 'books'">
+          {{ tr('典籍目录', 'Books') }}
         </button>
       </div>
 
@@ -622,8 +769,17 @@ const idleBlueprint = [
           </div>
         </div>
         <p v-else class="qm-empty-note">
-          {{ tr('本局无显著全局大格，可点击上方任意宫位查看十干克应与门星神组合。', 'No major global formations flagged; click any palace above to inspect stem responses.') }}
+          {{ tr('本局无显著全局大格，可点击上方任意宫位或切至「古籍参考」查看十干克应原文。', 'No major global formations flagged; click any palace or switch to Classics Ref.') }}
         </p>
+      </div>
+
+      <div v-else-if="activeTab === 'classics_ref'" class="qm-tab-body">
+        <QimenClassicalMatcher
+          v-if="currentPalace"
+          :result="result"
+          :palace="currentPalace"
+          :is-en="isEn"
+        />
       </div>
 
       <div v-else-if="activeTab === 'table'" class="qm-tab-body qm-table-wrap">
@@ -748,68 +904,159 @@ const idleBlueprint = [
   width: 6.4rem;
 }
 
-.qm-hint {
-  margin: 0;
-  font-size: 0.77rem;
-  line-height: 1.55;
-  color: var(--sl-color-gray-3);
-}
-
-/* 空盘洛书示意图 */
-.qm-idle-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.qm-idle-grid {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.3rem;
-  padding: 0.45rem;
-  border-radius: 0.7rem;
-  border: 1px solid var(--xx-border);
+.qm-quick-guide {
+  padding: 0.56rem 0.74rem;
+  border-radius: 0.52rem;
   background: var(--xx-surface-soft);
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  border-left: 3px solid var(--xx-gold);
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  font-size: 0.76rem;
+  line-height: 1.48;
+  color: var(--sl-color-gray-2);
 }
 
-.qm-idle-box.is-casting .qm-idle-grid {
-  transform: scale(0.96) rotate(4deg);
+.qm-quick-guide strong {
+  color: var(--sl-color-white);
+  font-size: 0.78rem;
 }
 
-.qm-idle-cell {
-  aspect-ratio: 1;
+/* 旋转八卦演盘罗盘 */
+.qm-compass-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.1rem;
-  border-radius: 0.42rem;
-  border: 1px dashed var(--xx-border-strong);
-  background: var(--xx-surface);
+  gap: 0.42rem;
 }
 
-.qm-idle-cell.is-center {
-  border-style: solid;
-  background: var(--xx-gold-soft);
+.qm-compass-wrap {
+  position: relative;
+  width: 12.2rem;
+  height: 12.2rem;
 }
 
-.qm-idle-dir {
-  font-size: 0.62rem;
-  color: var(--sl-color-gray-3);
+.qm-ripple {
+  position: absolute;
+  inset: 0.4rem;
+  border-radius: 50%;
+  border: 2px solid var(--xx-seal);
+  opacity: 0;
+  pointer-events: none;
+  animation: qm-ripple-out 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.qm-idle-tri {
+.qm-ripple.is-second {
+  border-color: var(--xx-gold);
+  animation-delay: 0.18s;
+  animation-duration: 0.92s;
+}
+
+@keyframes qm-ripple-out {
+  0% {
+    transform: scale(0.42);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.qm-compass-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.qm-ring-outer {
+  fill: var(--xx-surface-soft);
+  stroke: var(--xx-border-strong);
+  stroke-width: 1.4;
+}
+
+.qm-ring-inner {
+  fill: none;
+  stroke: var(--xx-border);
+  stroke-dasharray: 2.5 3;
+}
+
+.qm-notch {
+  fill: var(--xx-seal);
+}
+
+.qm-spoke {
+  stroke: var(--xx-border);
+  stroke-width: 1;
+}
+
+.qm-slot-bg {
+  fill: var(--xx-surface);
+  stroke: var(--xx-border);
+  stroke-width: 1;
+}
+
+.qm-slot-bg.is-active {
+  fill: var(--xx-seal-soft);
+  stroke: var(--xx-seal);
+}
+
+.qm-slot-txt {
   font-family: var(--font-serif);
-  font-size: 0.85rem;
-  color: var(--sl-color-gray-1);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--sl-color-gray-1);
 }
 
-.qm-idle-caption {
-  font-size: 0.73rem;
+.qm-slot-txt.is-active {
+  fill: var(--xx-seal);
+}
+
+.qm-core-bg {
+  fill: var(--xx-surface);
+  stroke: var(--xx-border-strong);
+  stroke-width: 1;
+}
+
+.qm-core-title {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--xx-seal);
+}
+
+.qm-core-sub {
+  font-size: 8.5px;
+  fill: var(--sl-color-gray-3);
+}
+
+.qm-rotor {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+}
+
+.qm-rotor.is-spinning {
+  animation: qm-spin 0.92s cubic-bezier(0.18, 0.84, 0.24, 1) both;
+}
+
+@keyframes qm-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(var(--qm-turn, 720deg));
+  }
+}
+
+.qm-stage-caption {
+  font-size: 0.74rem;
   color: var(--sl-color-gray-3);
+  text-align: center;
+  min-height: 1.15rem;
+}
+
+.qm-stage-caption.is-live {
+  color: var(--xx-seal);
+  font-weight: 600;
 }
 
 .qm-history {
@@ -857,12 +1104,8 @@ const idleBlueprint = [
   cursor: pointer;
 }
 
-.qm-hist-clear:hover {
-  color: var(--xx-seal);
-}
-
 .qm-refreshing {
-  opacity: 0.5;
+  opacity: 0.45;
   transition: opacity 0.2s ease;
 }
 
@@ -920,7 +1163,113 @@ const idleBlueprint = [
 
 .qm-meta-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+/* 白话读局卡 */
+.qm-plain-card {
+  margin-top: 0.72rem;
+  padding: 0.68rem 0.82rem;
+  border-radius: 0.58rem;
+  background: var(--xx-surface-soft);
+  border: 1px solid var(--xx-border);
+}
+
+.qm-plain-head strong {
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  color: var(--sl-color-white);
+}
+
+.qm-plain-items {
+  margin-top: 0.48rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.45rem;
+}
+
+.qm-pi-chip {
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.44rem;
+  border: 1px solid var(--xx-border);
+  background: var(--xx-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.qm-pi-chip:hover {
+  border-color: var(--xx-seal);
+}
+
+.qm-pi-chip em {
+  font-style: normal;
+  font-size: 0.68rem;
+  color: var(--sl-color-gray-3);
+}
+
+.qm-pi-chip strong {
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  color: var(--sl-color-white);
+}
+
+.qm-plain-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  color: var(--sl-color-gray-2);
+}
+
+/* 图例解剖盒 */
+.qm-legend-box {
+  margin-top: 0.65rem;
+  padding: 0.72rem 0.86rem;
+  border-radius: 0.58rem;
+  border: 1px dashed var(--xx-border-strong);
+  background: var(--sl-color-bg);
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.3fr);
+  gap: 0.8rem 1.2rem;
+  align-items: center;
+}
+
+.qm-legend-sample {
+  padding: 0.55rem 0.68rem;
+  border-radius: 0.52rem;
+  border: 1px solid var(--xx-seal);
+  background: var(--xx-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-2);
+}
+
+.qm-ls-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.qm-ls-row.is-foot {
+  padding-top: 0.22rem;
+  border-top: 1px dashed var(--xx-border);
+  font-size: 0.7rem;
+}
+
+.qm-ls-red b {
+  color: var(--xx-seal);
+}
+
+.qm-legend-tips p {
+  margin: 0.16rem 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
 }
 
 .qm-alert-strip {
@@ -995,7 +1344,7 @@ const idleBlueprint = [
 
 .qm-cell.is-outer {
   cursor: pointer;
-  animation: qm-palace-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: qm-palace-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
@@ -1178,7 +1527,6 @@ const idleBlueprint = [
   color: var(--xx-gold);
 }
 
-/* 详情面板 */
 .qm-inspector {
   padding: 0.85rem 0.95rem;
   border-radius: 0.7rem;
@@ -1331,20 +1679,20 @@ const idleBlueprint = [
   color: var(--sl-color-gray-3);
 }
 
-/* 页签 */
 .qm-tabs {
   margin-top: 1rem;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   border-bottom: 1px solid var(--xx-border);
 }
 
 .qm-tab {
-  padding: 0.48rem 0.85rem;
+  padding: 0.48rem 0.8rem;
   border: none;
   background: transparent;
   color: var(--sl-color-gray-3);
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -1470,7 +1818,7 @@ const idleBlueprint = [
 @keyframes qm-palace-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(10px) scale(0.94);
   }
   to {
     opacity: 1;
@@ -1480,13 +1828,18 @@ const idleBlueprint = [
 
 @media (max-width: 880px) {
   .qm-form-grid,
-  .qm-board-layout {
+  .qm-board-layout,
+  .qm-legend-box {
     grid-template-columns: 1fr;
   }
 
-  .qm-idle-box {
-    max-width: 15rem;
-    margin: 0 auto;
+  .qm-plain-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qm-compass-wrap {
+    width: 11.2rem;
+    height: 11.2rem;
   }
 }
 
@@ -1508,8 +1861,9 @@ const idleBlueprint = [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .qm-cell.is-outer,
-  .qm-idle-grid {
+  .qm-rotor,
+  .qm-ripple,
+  .qm-cell.is-outer {
     animation: none !important;
     transition: none !important;
   }
