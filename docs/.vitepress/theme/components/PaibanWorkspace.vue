@@ -477,6 +477,70 @@ const geju = computed<GejuAnalysis | null>(() =>
 
 const showGejuCatalog = ref(false);
 
+const GEJU_NOTES_KEY = 'xx_geju_custom_notes_v1';
+const customGejuNotes = ref<Record<string, string>>({});
+const editingGejuNote = ref(false);
+const gejuNoteDraft = ref('');
+
+const gejuChartKey = computed(() =>
+  chart.value && chart.value.pillarList.length === 4
+    ? chart.value.pillarList.map((p) => `${p.stemKey}_${p.branchKey}`).join('-')
+    : '',
+);
+
+const activeCustomGejuNote = computed(() =>
+  gejuChartKey.value ? customGejuNotes.value[gejuChartKey.value] ?? '' : '',
+);
+
+function loadCustomGejuNotes() {
+  try {
+    const raw = localStorage.getItem(GEJU_NOTES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') customGejuNotes.value = parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function startEditGejuNote() {
+  gejuNoteDraft.value = activeCustomGejuNote.value || (geju.value ? geju.value.commentary.body : '');
+  editingGejuNote.value = true;
+}
+
+function saveCustomGejuNote() {
+  if (!gejuChartKey.value) return;
+  const txt = gejuNoteDraft.value.trim();
+  const next = { ...customGejuNotes.value };
+  if (txt) next[gejuChartKey.value] = txt;
+  else delete next[gejuChartKey.value];
+  customGejuNotes.value = next;
+  editingGejuNote.value = false;
+  try {
+    localStorage.setItem(GEJU_NOTES_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+}
+
+function clearCustomGejuNote() {
+  if (!gejuChartKey.value) return;
+  const next = { ...customGejuNotes.value };
+  delete next[gejuChartKey.value];
+  customGejuNotes.value = next;
+  editingGejuNote.value = false;
+  try {
+    localStorage.setItem(GEJU_NOTES_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+}
+
+onMounted(() => {
+  loadCustomGejuNotes();
+});
+
 const INNER_18_CATALOG: ReadonlyArray<{ id: string; zh: string; en: string; matchIds: string[] }> = [
   { id: 'i01', zh: '正官格（杂气财官）', en: 'Direct Officer', matchIds: ['zhengguan'] },
   { id: 'i02', zh: '月上偏官格', en: 'Monthly Killings', matchIds: ['qisha'] },
@@ -1791,21 +1855,62 @@ onBeforeUnmount(() => {
             </p>
           </div>
 
-          <!-- Classical Geju Commentary (格局批语) -->
+          <!-- Classical Geju Commentary (格局批语 · 引用站内《格局起源》《定格局》，支持自定义编辑) -->
           <div class="pb-geju-commentary" :class="`is-${geju.commentary.tone}`">
             <div class="pb-geju-comm-head">
-              <strong class="pb-geju-comm-title">{{ tr('格局批语', 'Structure Commentary') }}</strong>
-              <span class="pb-geju-comm-grade" :class="`is-${geju.commentary.tone}`">
-                {{ isEn ? geju.commentary.gradeEn : geju.commentary.grade }}
-              </span>
+              <strong class="pb-geju-comm-title">
+                {{ tr('格局批语', 'Structure Commentary') }}
+                <small v-if="activeCustomGejuNote && !editingGejuNote" style="font-weight: 400; color: var(--sl-color-gray-3); margin-left: 0.35rem;">
+                  （{{ tr('自定', 'Custom') }}）
+                </small>
+              </strong>
+              <div class="pb-geju-comm-right">
+                <span class="pb-geju-comm-grade" :class="`is-${geju.commentary.tone}`">
+                  {{ isEn ? geju.commentary.gradeEn : geju.commentary.grade }}
+                </span>
+                <button
+                  v-if="!editingGejuNote"
+                  type="button"
+                  class="pb-geju-comm-btn"
+                  @click="startEditGejuNote"
+                >
+                  {{ activeCustomGejuNote ? tr('修改批语', 'Edit') : tr('自定义批语', 'Customize') }}
+                </button>
+              </div>
             </div>
-            <p class="pb-geju-comm-body">{{ isEn ? geju.commentary.bodyEn : geju.commentary.body }}</p>
-            <p class="pb-geju-comm-action">
-              <span>{{ tr('岁运提示：', 'Luck-Cycle Note: ') }}</span>{{ isEn ? geju.commentary.actionEn : geju.commentary.action }}
-            </p>
-            <p class="pb-geju-comm-quote">
-              「{{ geju.commentary.quote }}」<em>—— {{ geju.commentary.quoteSrc }}</em>
-            </p>
+
+            <div v-if="editingGejuNote" class="pb-geju-comm-editor">
+              <textarea
+                v-model="gejuNoteDraft"
+                class="pb-geju-comm-textarea"
+                :placeholder="tr('输入你对该命盘格局的批语（仅存本地浏览器）', 'Write your custom commentary (saved locally)')"
+              ></textarea>
+              <div class="pb-geju-comm-edit-actions">
+                <button type="button" class="pb-geju-comm-btn is-primary" @click="saveCustomGejuNote">
+                  {{ tr('保存', 'Save') }}
+                </button>
+                <button type="button" class="pb-geju-comm-btn" @click="editingGejuNote = false">
+                  {{ tr('取消', 'Cancel') }}
+                </button>
+                <button v-if="activeCustomGejuNote" type="button" class="pb-geju-comm-btn" @click="clearCustomGejuNote">
+                  {{ tr('恢复自动批语', 'Reset Auto') }}
+                </button>
+              </div>
+            </div>
+            <template v-else>
+              <p class="pb-geju-comm-body">
+                {{ activeCustomGejuNote || (isEn ? geju.commentary.bodyEn : geju.commentary.body) }}
+              </p>
+              <p class="pb-geju-comm-action">
+                <span>{{ tr('岁运提示：', 'Luck-Cycle Note: ') }}</span>{{ isEn ? geju.commentary.actionEn : geju.commentary.action }}
+              </p>
+              <p class="pb-geju-comm-quote">
+                「{{ geju.commentary.quote }}」
+                <a class="pb-geju-comm-qlink" :href="geju.commentary.quoteHref" target="_blank" rel="noopener noreferrer">
+                  —— {{ geju.commentary.quoteSrc }} ↗
+                </a>
+              </p>
+            </template>
           </div>
 
           <!-- Matched Inner & Outer 18 Special Patterns -->

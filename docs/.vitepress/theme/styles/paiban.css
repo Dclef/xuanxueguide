@@ -3359,10 +3359,66 @@ html[lang^='en'] .pb-pro-table .pb-term-btn.is-stage {
   color: var(--sl-color-gray-2);
 }
 
-.pb-geju-comm-quote em {
-  font-style: normal;
-  color: var(--sl-color-gray-3);
+.pb-geju-comm-qlink {
+  color: var(--xx-seal);
+  text-decoration: none;
   margin-left: 0.2rem;
+}
+
+.pb-geju-comm-qlink:hover {
+  text-decoration: underline;
+}
+
+.pb-geju-comm-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pb-geju-comm-btn {
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--xx-surface);
+  color: var(--sl-color-gray-2);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.pb-geju-comm-btn:hover {
+  border-color: var(--xx-seal);
+  color: var(--xx-seal);
+}
+
+.pb-geju-comm-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.pb-geju-comm-textarea {
+  width: 100%;
+  min-height: 4.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.44rem;
+  border: 1px solid var(--xx-border-strong);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-gray-1);
+  font-size: 0.81rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.pb-geju-comm-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pb-geju-comm-btn.is-primary {
+  background: var(--xx-seal);
+  border-color: var(--xx-seal);
+  color: #fffaf4;
 }
 
 .pb-geju-catalog {

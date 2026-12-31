@@ -47,6 +47,7 @@ export interface GejuCommentary {
   /** 典籍格局原句引证 */
   quote: string;
   quoteSrc: string;
+  quoteHref: string;
 }
 
 export interface GejuAnalysis {
@@ -1881,17 +1882,17 @@ function detectOuter18(ctx: ChartCtx, primary: GejuEntry): GejuEntry[] {
   return hits;
 }
 
-const GEJU_QUOTES: Record<string, { quote: string; src: string }> = {
-  zhengguan: { quote: '官星怕伤，伤官见官，为祸百端；有印制伤、有财生官，方为贵格。', src: '《子平真诠·论正官》' },
-  qisha: { quote: '煞不离印，印不离煞，煞印相生，功名显达；或以食制，亦为上格。', src: '《子平真诠·论偏官》' },
-  zhengcai: { quote: '财旺生官，身强而财旺者富贵；财旺身弱，则须印比扶身。', src: '《子平真诠·论财》' },
-  piancai: { quote: '偏财乃众人之财，最怕比劫分夺，喜身强任财、食伤生财或官星护财。', src: '《三命通会·论偏财》' },
-  zhengyin: { quote: '印绶喜官煞生印，亦喜食伤泄秀；大忌财重贪财坏印。', src: '《子平真诠·论印绶》' },
-  pianyin: { quote: '偏印逢财制则去枭留用，见官煞则化泄生身；独忌贴身夺食。', src: '《子平真诠·论偏印》' },
-  shishen: { quote: '食神生财，富贵自来；食神制煞，英雄独压万人，最忌枭神夺食。', src: '《子平真诠·论食神》' },
-  shangguan: { quote: '伤官佩印，贵不可言；伤官生财，富自天来；最怕无制而见官。', src: '《子平真诠·论伤官》' },
-  jianlu: { quote: '建禄月劫，本无定格，惟取财官食煞透出为用，如身旺无泄则成空劳。', src: '《子平真诠·论建禄月劫》' },
-  yueren: { quote: '阳刃格，最喜官煞相制，无官煞则刃强伤身，亦宜食伤泄其锐气。', src: '《子平真诠·论阳刃》' },
+const GEJU_QUOTES: Record<string, { quote: string; src: string; href: string }> = {
+  zhengguan: { quote: '正气官星，须日主健旺，得财印两扶，不见伤煞，官星纯一方为贵格。', src: '《格局起源·正官格》', href: GUIDE_ORIGIN },
+  qisha: { quote: '偏官有制化为权，唾手登云发少年；杀不离印，印不离杀，杀印相生，功名显达。', src: '《格局起源·偏官格》', href: GUIDE_ORIGIN },
+  zhengcai: { quote: '先财后印，反成其福；财多身弱，生旺运以为荣；身旺财衰，财旺乡而发福。', src: '《格局起源·正财格》', href: GUIDE_ORIGIN },
+  piancai: { quote: '偏财原是众人财，最忌干支兄弟来。身强财旺皆为福，若带官星更妙哉。', src: '《格局起源·偏财格》', href: GUIDE_ORIGIN },
+  zhengyin: { quote: '有官无印，即非真官；有印有官，方成厚福。', src: '《格局起源·正印格》', href: GUIDE_ORIGIN },
+  pianyin: { quote: '印星偏者是枭神，柱内最喜见财星；弃印就财明偏正，舍轻用重自成家。', src: '《格局起源·偏印格》', href: GUIDE_ORIGIN },
+  shishen: { quote: '食神生旺胜似财官，只宜一位不宜太多；食居前杀居后，功名显达。', src: '《格局起源·食神格》', href: GUIDE_ORIGIN },
+  shangguan: { quote: '伤官火土宜伤尽，金水伤官要见官，木火见官官要旺，土金官去反成官，惟有水木伤官格，财官两见始为欢。', src: '《格局起源·伤官格》', href: GUIDE_ORIGIN },
+  jianlu: { quote: '建禄月劫，本无定格，惟取财官食煞透出为用，如身旺无泄则成空劳。', src: '《定格局·建禄格》', href: GUIDE_GEJU },
+  yueren: { quote: '阳刃格，最喜官煞相制，无官煞则刃强伤身，亦宜食伤泄其锐气。', src: '《定格局·月刃格》', href: GUIDE_GEJU },
 };
 
 function buildGejuCommentary(
@@ -1934,7 +1935,8 @@ function buildGejuCommentary(
   let actionEn = '';
   let quoteInfo = GEJU_QUOTES[primary.id] ?? {
     quote: '凡看命之法，先定月令格局，次察日主旺衰，终审相神成败与岁运救应。',
-    src: '《子平真诠》总旨',
+    src: '《定格局》总旨',
+    href: GUIDE_GEJU,
   };
 
   if (primary.group === 'zhuanwang') {
@@ -1943,20 +1945,20 @@ function buildGejuCommentary(
     if (hasGuan || hasSha) flaws.push('局见官杀逆触旺神，容易激起冲战');
     action = '岁运宜顺旺势或食伤泄秀之地，切忌逆犯强神引发剧烈波动。';
     actionEn = 'Favor luck cycles aligned with the dominant phase or smooth Output; avoid direct opposing control.';
-    quoteInfo = { quote: '专旺之格，顺其气势则发，逆其旺神则倾。', src: '《三命通会》专旺义' };
+    quoteInfo = { quote: '专旺之格，顺其气势则发，逆其旺神则倾。', src: '《定格局·专旺五格》', href: GUIDE_GEJU };
   } else if (primary.group === 'cong') {
     const isTrue = primary.status === '成格';
     if (isTrue) merits.push('日主顺势从旺，清纯无杂');
     else flaws.push('支存微根，属假从格，遇印比岁运易生反复');
     action = '岁运喜顺从旺势之神，最忌强印比逆势破从。';
     actionEn = 'Follow the prevailing momentum in luck cycles; avoid strong Resource/Companion opposition.';
-    quoteInfo = { quote: '真从之象有几人，假从亦可发其身。', src: '《滴天髓·顺局》' };
+    quoteInfo = { quote: '真从之象有几人，假从亦可发其身。', src: '《定格局·从格》', href: GUIDE_GEJU };
   } else if (primary.group === 'huaqi') {
     merits.push(`${primary.name}成化，气机向一`);
     if (mClash) flaws.push('月支逢冲，化神根基受扰');
     action = '岁运喜生扶化神之乡，忌刑冲破合及克化之神。';
     actionEn = 'Favor cycles supporting the transformed element; avoid clashes breaking the stem combination.';
-    quoteInfo = { quote: '化得真时只论化，化神要旺忌刑伤。', src: '《子平真诠·论合化》' };
+    quoteInfo = { quote: '化得真时只论化，化神要旺忌刑伤。', src: '《定格局·化气五格》', href: GUIDE_GEJU };
   } else if (primary.id === 'zhengguan') {
     if (hasYin) merits.push('见印绶护官生身，贵气安稳');
     if (hasCai && !isWeak) merits.push('财旺生官，来源不断');
@@ -2014,7 +2016,6 @@ function buildGejuCommentary(
     action = hasYin ? '岁运喜印星生身护格，遇财星坏印需审慎。' : '岁运喜财星顺泄通关或印星收束锋芒。';
     actionEn = hasYin ? 'Favor Resource to keep Hurting Officer refined; watch Wealth hurting Resource.' : 'Favor Wealth to channel output or Resource to temper sharpness.';
   } else {
-    // jianlu / yueren
     if (hasGuan || hasSha) merits.push('见官杀克制旺身，主担责掌权、格局有骨');
     if (hasCai && (hasShi || hasShang)) merits.push('食伤生财顺泄旺气，务实聚财');
     if (!hasGuan && !hasSha && !hasCai && !hasShi && !hasShang) flaws.push('身旺而四柱财官食伤偏虚，易成空劳须借岁运引化');
@@ -2024,7 +2025,6 @@ function buildGejuCommentary(
     actionEn = 'Favor Officer/Killings, Wealth, and Output cycles; extra Companion raises competition.';
   }
 
-  // 季节调候简注
   let climateNote = '';
   let climateEn = '';
   if (isWinter) {
@@ -2045,7 +2045,6 @@ function buildGejuCommentary(
     }
   }
 
-  // 综合成败定性
   let grade = '成格有护';
   let gradeEn = 'Well-Supported';
   let tone: 'good' | 'mid' | 'warn' = 'good';
@@ -2076,7 +2075,7 @@ function buildGejuCommentary(
       ? `另兼古法「${[...inner18, ...outer18].map((g) => g.name).join('、')}」，可视作结构加分或细节补充。`
       : '';
 
-  const meritText = merits.length ? `盘面${merits.join('，')}。` : '盘面相神未显，重在岁运补足。';
+  const meritText = merits.length ? `盘面${merits.join('；')}。` : '盘面相神未显，重在岁运补足。';
   const flawText = flaws.length ? `但${flaws.join('；')}。` : '四柱暂无明显破格冲扰。';
   const secText = secondary ? `（兼「${secondary.name}」）` : '';
 
@@ -2093,6 +2092,7 @@ function buildGejuCommentary(
     actionEn,
     quote: quoteInfo.quote,
     quoteSrc: quoteInfo.src,
+    quoteHref: quoteInfo.href,
   };
 }
 
