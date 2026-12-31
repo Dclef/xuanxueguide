@@ -218,10 +218,10 @@ function toneClass(t: ClassicTone): string {
 }
 
 function yaoValueInfo(v: YaoValue): { name: string; nameEn: string; isYang: boolean; isMoving: boolean; mark: string; coinNote: string } {
-  if (v === 9) return { name: '老阳', nameEn: 'Old Yang', isYang: true, isMoving: true, mark: '○', coinNote: tr('三字（全阳）→ 动变阴', '3 Heads → moves to Yin') };
-  if (v === 6) return { name: '老阴', nameEn: 'Old Yin', isYang: false, isMoving: true, mark: '×', coinNote: tr('三花（全阴）→ 动变阳', '3 Tails → moves to Yang') };
-  if (v === 7) return { name: '少阳', nameEn: 'Young Yang', isYang: true, isMoving: false, mark: '', coinNote: tr('两花一字 → 静阳爻', '2 Tails 1 Head → Static Yang') };
-  return { name: '少阴', nameEn: 'Young Yin', isYang: false, isMoving: false, mark: '', coinNote: tr('两字一花 → 静阴爻', '2 Heads 1 Tail → Static Yin') };
+  if (v === 9) return { name: '老阳', nameEn: 'Old Yang', isYang: true, isMoving: true, mark: '○', coinNote: tr('三正（乾隆通宝）→ 动变阴', '3 Obverse (Text) → moves to Yin') };
+  if (v === 6) return { name: '老阴', nameEn: 'Old Yin', isYang: false, isMoving: true, mark: '×', coinNote: tr('三背（满文宝泉）→ 动变阳', '3 Reverse (Manchu) → moves to Yang') };
+  if (v === 7) return { name: '少阳', nameEn: 'Young Yang', isYang: true, isMoving: false, mark: '', coinNote: tr('两背一正 → 静阳爻', '2 Reverse 1 Obverse → Static Yang') };
+  return { name: '少阴', nameEn: 'Young Yin', isYang: false, isMoving: false, mark: '', coinNote: tr('两正一背 → 静阴爻', '2 Obverse 1 Reverse → Static Yin') };
 }
 
 function finalizeChart(vals: YaoValue[]) {
@@ -455,27 +455,134 @@ async function copySummary() {
       <!-- 模式 1：铜钱摇卦（3D 翻抛动画 + 逐爻画卦台） -->
       <div v-if="mode === 'coin'" class="ly-coin-arena">
         <div class="ly-coin-stage">
-          <div class="ly-coins-row" :aria-label="tr('三枚铜钱', 'Three coins')">
+          <div class="ly-coins-row" :aria-label="tr('三枚乾隆通宝铜钱', 'Three Qianlong Tongbao bronze coins')">
             <div v-for="(c, i) in lastCoins" :key="i" class="ly-coin-slot">
               <div
                 :key="`coin-${i}-${coinAnimTick}`"
                 class="ly-coin"
                 :class="[
-                  tossedValues.length === 0 && !isFlipping ? 'is-idle' : (c === 3 ? 'is-front' : 'is-back'),
+                  c === 3 ? 'is-front' : 'is-back',
+                  tossedValues.length === 0 && !isFlipping ? 'is-idle' : '',
                   coinAnimTick > 0 && isFlipping ? `is-tossing toss-v${i}` : '',
                 ]"
+                role="img"
+                :aria-label="c === 3 ? tr('正面：乾隆通宝（字面）', 'Obverse: Qianlong Tongbao (Text)') : tr('背面：满文宝泉', 'Reverse: Manchu Boo Ciowan')"
               >
-                <span class="ly-coin-rim" aria-hidden="true"></span>
-                <span class="ly-coin-inner">
-                  {{ tossedValues.length === 0 && !isFlipping ? '卜' : (c === 3 ? tr('字', 'H') : tr('花', 'T')) }}
-                </span>
+                <!-- 正面：乾隆通宝（对读：上乾、下隆、右通、左宝） -->
+                <svg class="ly-coin-face is-obverse" viewBox="0 0 100 100" aria-hidden="true">
+                  <defs>
+                    <mask :id="`ly-hole-obv-${i}`">
+                      <rect x="0" y="0" width="100" height="100" fill="#fff" />
+                      <rect x="39" y="39" width="22" height="22" rx="1.6" fill="#000" />
+                    </mask>
+                    <radialGradient :id="`ly-rim-obv-${i}`" cx="34%" cy="28%" r="72%">
+                      <stop offset="0%" stop-color="#f7e5ad" />
+                      <stop offset="45%" stop-color="#cda252" />
+                      <stop offset="82%" stop-color="#966c2b" />
+                      <stop offset="100%" stop-color="#5d4016" />
+                    </radialGradient>
+                    <radialGradient :id="`ly-field-obv-${i}`" cx="38%" cy="32%" r="68%">
+                      <stop offset="0%" stop-color="#9b7434" />
+                      <stop offset="56%" stop-color="#765421" />
+                      <stop offset="100%" stop-color="#4e3512" />
+                    </radialGradient>
+                  </defs>
+                  <g :mask="`url(#ly-hole-obv-${i})`">
+                    <!-- 外圆金属本体 -->
+                    <circle cx="50" cy="50" r="48.5" :fill="`url(#ly-rim-obv-${i})`" />
+                    <!-- 钱肉凹面 -->
+                    <circle cx="50" cy="50" r="40.5" :fill="`url(#ly-field-obv-${i})`" />
+                    <!-- 外廓内沿压光与暗槽 -->
+                    <circle cx="50" cy="50" r="41" fill="none" stroke="#3c280c" stroke-opacity="0.45" stroke-width="1.2" />
+                    <circle cx="50" cy="50" r="46.2" fill="none" stroke="#fff3c9" stroke-opacity="0.38" stroke-width="0.9" />
+                    <!-- 中央凸起方廓 -->
+                    <rect x="35.6" y="35.6" width="28.8" height="28.8" rx="2.2" :fill="`url(#ly-rim-obv-${i})`" stroke="#3d290c" stroke-opacity="0.4" stroke-width="0.9" />
+                    <!-- 四字阴刻阴影层 -->
+                    <g class="ly-coin-glyph-shadow" text-anchor="middle" dominant-baseline="central">
+                      <text x="50.7" y="23.6">乾</text>
+                      <text x="50.7" y="78.1">隆</text>
+                      <text x="78.1" y="51.1">通</text>
+                      <text x="23.3" y="51.1">宝</text>
+                    </g>
+                    <!-- 四字阳文浮雕层 -->
+                    <g class="ly-coin-glyph-front" text-anchor="middle" dominant-baseline="central">
+                      <text x="50" y="22.8">乾</text>
+                      <text x="50" y="77.3">隆</text>
+                      <text x="77.4" y="50.3">通</text>
+                      <text x="22.6" y="50.3">宝</text>
+                    </g>
+                  </g>
+                  <!-- 方孔内壁边缘线 -->
+                  <rect x="39" y="39" width="22" height="22" rx="1.6" fill="none" stroke="#3c270c" stroke-opacity="0.65" stroke-width="1.1" />
+                </svg>
+
+                <!-- 背面：满文宝泉（左 ᠪᠣᠣ 宝，右 ᠴᡳᠣᠸᠠᠨ 泉） -->
+                <svg class="ly-coin-face is-reverse" viewBox="0 0 100 100" aria-hidden="true">
+                  <defs>
+                    <mask :id="`ly-hole-rev-${i}`">
+                      <rect x="0" y="0" width="100" height="100" fill="#fff" />
+                      <rect x="39" y="39" width="22" height="22" rx="1.6" fill="#000" />
+                    </mask>
+                    <radialGradient :id="`ly-rim-rev-${i}`" cx="34%" cy="28%" r="72%">
+                      <stop offset="0%" stop-color="#e8d39a" />
+                      <stop offset="46%" stop-color="#b48c46" />
+                      <stop offset="84%" stop-color="#7c5b28" />
+                      <stop offset="100%" stop-color="#4a3414" />
+                    </radialGradient>
+                    <radialGradient :id="`ly-field-rev-${i}`" cx="38%" cy="32%" r="68%">
+                      <stop offset="0%" stop-color="#7a5d2f" />
+                      <stop offset="56%" stop-color="#5b431f" />
+                      <stop offset="100%" stop-color="#3c2b12" />
+                    </radialGradient>
+                  </defs>
+                  <g :mask="`url(#ly-hole-rev-${i})`">
+                    <circle cx="50" cy="50" r="48.5" :fill="`url(#ly-rim-rev-${i})`" />
+                    <circle cx="50" cy="50" r="40.5" :fill="`url(#ly-field-rev-${i})`" />
+                    <!-- 轻微铜锈包浆暗纹 -->
+                    <circle cx="50" cy="50" r="41" fill="none" stroke="#2d200c" stroke-opacity="0.5" stroke-width="1.2" />
+                    <circle cx="50" cy="50" r="46.2" fill="none" stroke="#f7e8bd" stroke-opacity="0.28" stroke-width="0.9" />
+                    <!-- 中央凸起方廓 -->
+                    <rect x="35.6" y="35.6" width="28.8" height="28.8" rx="2.2" :fill="`url(#ly-rim-rev-${i})`" stroke="#31210a" stroke-opacity="0.45" stroke-width="0.9" />
+                    <!-- 满文宝泉阴影层 -->
+                    <g transform="translate(0.7, 0.8)" fill="none" stroke="#2b1b07" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round">
+                      <!-- 左：满文「宝」Boo -->
+                      <path stroke-width="3.2" d="M26.5 31.5 C21 31.5 18.8 36 22.8 39.2 L27 40.5 L27 62.5" />
+                      <path stroke-width="2.9" d="M27 46.5 L20.8 48.2 M27 52.8 C20.2 54.4 19.6 62.4 25.6 63.5 C28.8 64.1 29.8 61.2 26.8 59.5 M25.2 63.8 C23.4 67.2 20.6 68.5 18.5 68.2" />
+                      <!-- 右：满文「泉」Ciowan -->
+                      <path stroke-width="3.1" d="M70.5 31 C76.2 31.2 79.4 34.4 76.5 38.2 L72.8 40 L72.8 61.5" />
+                      <path stroke-width="2.9" d="M72.8 44.2 L79.2 46 M72.8 50 L79.8 51.6 M72.8 55.2 C79.5 56.4 79.6 63.2 73.5 64 C70.6 64.4 70.1 61.8 72.8 60.5 M74.5 64.2 C76.4 67.6 79 68.8 81.2 68.5" />
+                    </g>
+                    <!-- 满文宝泉阳文浮雕层 -->
+                    <g fill="none" stroke="#f0d998" stroke-linecap="round" stroke-linejoin="round">
+                      <!-- 左：满文「宝」Boo -->
+                      <path stroke-width="3.2" d="M26.5 31.5 C21 31.5 18.8 36 22.8 39.2 L27 40.5 L27 62.5" />
+                      <path stroke-width="2.9" d="M27 46.5 L20.8 48.2 M27 52.8 C20.2 54.4 19.6 62.4 25.6 63.5 C28.8 64.1 29.8 61.2 26.8 59.5 M25.2 63.8 C23.4 67.2 20.6 68.5 18.5 68.2" />
+                      <!-- 右：满文「泉」Ciowan -->
+                      <path stroke-width="3.1" d="M70.5 31 C76.2 31.2 79.4 34.4 76.5 38.2 L72.8 40 L72.8 61.5" />
+                      <path stroke-width="2.9" d="M72.8 44.2 L79.2 46 M72.8 50 L79.8 51.6 M72.8 55.2 C79.5 56.4 79.6 63.2 73.5 64 C70.6 64.4 70.1 61.8 72.8 60.5 M74.5 64.2 C76.4 67.6 79 68.8 81.2 68.5" />
+                    </g>
+                  </g>
+                  <rect x="39" y="39" width="22" height="22" rx="1.6" fill="none" stroke="#2d1d09" stroke-opacity="0.72" stroke-width="1.1" />
+                </svg>
               </div>
               <span
                 class="ly-coin-shadow"
                 :class="{ 'is-airborne': coinAnimTick > 0 && isFlipping }"
                 aria-hidden="true"
               ></span>
+              <span class="ly-coin-caption">
+                {{
+                  c === 3
+                    ? (tossedValues.length === 0 && !isFlipping ? tr('正面（字）', 'Obverse') : tr('正 · 3', 'Obv · 3'))
+                    : (tossedValues.length === 0 && !isFlipping ? tr('背面（满文）', 'Reverse') : tr('背 · 2', 'Rev · 2'))
+                }}
+              </span>
             </div>
+          </div>
+
+          <div class="ly-coin-legend" aria-hidden="true">
+            <span><i class="ly-legend-dot is-obv"></i>{{ tr('乾隆通宝 = 正面（字 / 3）', 'Tongbao = Obverse (3)') }}</span>
+            <span><i class="ly-legend-dot is-rev"></i>{{ tr('满文宝泉 = 背面（背 / 2）', 'Manchu = Reverse (2)') }}</span>
           </div>
 
           <p v-if="lastTossNotice" :key="`note-${tossedValues.length}`" class="ly-toss-notice">
@@ -1002,90 +1109,121 @@ async function copySummary() {
 
 .ly-coins-row {
   display: flex;
-  gap: 1.25rem;
-  padding-top: 0.55rem;
+  gap: 1.15rem;
+  padding-top: 0.45rem;
 }
 
 .ly-coin-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.42rem;
-  perspective: 420px;
+  gap: 0.34rem;
+  perspective: 520px;
 }
 
 .ly-coin {
   position: relative;
-  width: 3.7rem;
-  height: 3.7rem;
+  width: 4.8rem;
+  height: 4.8rem;
   border-radius: 50%;
-  border: 2.5px solid var(--xx-gold);
-  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--xx-gold) 44%, #fff6df), color-mix(in srgb, var(--xx-gold) 24%, var(--xx-surface-soft)) 72%, color-mix(in srgb, var(--xx-gold) 48%, #4d3b1e));
-  display: grid;
-  place-items: center;
-  box-shadow:
-    inset 0 1px 2px rgba(255, 250, 232, 0.65),
-    inset 0 -2px 5px rgba(58, 42, 20, 0.24),
-    0 5px 14px rgba(58, 45, 30, 0.16);
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   will-change: transform;
+  transition: opacity 0.2s ease;
 }
 
-.ly-coin-rim {
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px dashed color-mix(in srgb, var(--xx-gold) 55%, transparent);
-  pointer-events: none;
+.ly-coin.is-idle .ly-coin-face {
+  opacity: 0.95;
 }
 
 .ly-coin.is-front {
-  border-color: var(--xx-seal);
-  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--xx-gold) 50%, #fff4dc), color-mix(in srgb, var(--xx-seal) 16%, var(--xx-surface-soft)) 72%, color-mix(in srgb, var(--xx-seal) 42%, #4a241b));
+  transform: rotateY(0deg);
 }
 
 .ly-coin.is-back {
-  border-color: var(--xx-gold);
+  transform: rotateY(180deg);
 }
 
-.ly-coin.is-idle {
-  border-style: dashed;
-  border-color: var(--xx-border-strong);
-  background: var(--xx-surface-soft);
-  box-shadow: none;
+.ly-coin-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(0 5px 10px rgba(42, 28, 12, 0.24));
 }
 
-.ly-coin.is-idle .ly-coin-rim {
-  opacity: 0.35;
+.ly-coin-face.is-obverse {
+  transform: rotateY(0deg) translateZ(1px);
 }
 
-.ly-coin.is-idle .ly-coin-inner {
-  color: var(--sl-color-gray-3);
+.ly-coin-face.is-reverse {
+  transform: rotateY(180deg) translateZ(1px);
 }
 
-.ly-coin-inner {
-  width: 1.48rem;
-  height: 1.48rem;
-  border: 1.5px solid currentColor;
-  background: var(--xx-surface);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-serif);
-  font-size: 0.82rem;
+.ly-coin-glyph-shadow text,
+.ly-coin-glyph-front text {
+  font-family: var(--font-serif), 'STKaiti', 'KaiTi', 'Songti SC', serif;
+  font-size: 17.5px;
   font-weight: 700;
-  color: var(--xx-seal);
-  box-shadow: inset 0 1px 2px rgba(40, 28, 16, 0.16);
+  letter-spacing: 0;
 }
 
-.ly-coin.is-back .ly-coin-inner {
-  color: var(--xx-gold);
+.ly-coin-glyph-shadow text {
+  fill: #2e1d08;
+  fill-opacity: 0.72;
+}
+
+.ly-coin-glyph-front text {
+  fill: #f6e3a8;
+}
+
+.ly-coin-caption {
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-3);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.ly-coin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.95rem;
+  font-size: 0.72rem;
+  color: var(--sl-color-gray-2);
+}
+
+.ly-coin-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.ly-legend-dot {
+  display: inline-block;
+  width: 0.68rem;
+  height: 0.68rem;
+  border-radius: 50%;
+  border: 1px solid rgba(58, 40, 16, 0.45);
+}
+
+.ly-legend-dot.is-obv {
+  background: radial-gradient(circle at 35% 30%, #f7e5ad, #b88a3e);
+}
+
+.ly-legend-dot.is-rev {
+  background: radial-gradient(circle at 35% 30%, #d4b978, #5e441e);
 }
 
 .ly-coin-shadow {
-  width: 2.5rem;
-  height: 0.38rem;
+  width: 3.1rem;
+  height: 0.42rem;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(48, 36, 22, 0.24), transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(48, 36, 22, 0.28), transparent 72%);
   transition: transform 0.22s ease, opacity 0.22s ease;
 }
 
@@ -1093,40 +1231,72 @@ async function copySummary() {
   animation: ly-shadow-arc 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) both;
 }
 
-.ly-coin.is-tossing.toss-v0 {
-  animation: ly-coin-arc-0 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) both;
+.ly-coin.is-front.is-tossing.toss-v0 {
+  animation: ly-coin-front-0 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) both;
+}
+.ly-coin.is-front.is-tossing.toss-v1 {
+  animation: ly-coin-front-1 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.045s both;
+}
+.ly-coin.is-front.is-tossing.toss-v2 {
+  animation: ly-coin-front-2 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.09s both;
 }
 
-.ly-coin.is-tossing.toss-v1 {
-  animation: ly-coin-arc-1 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.045s both;
+.ly-coin.is-back.is-tossing.toss-v0 {
+  animation: ly-coin-back-0 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) both;
+}
+.ly-coin.is-back.is-tossing.toss-v1 {
+  animation: ly-coin-back-1 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.045s both;
+}
+.ly-coin.is-back.is-tossing.toss-v2 {
+  animation: ly-coin-back-2 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.09s both;
 }
 
-.ly-coin.is-tossing.toss-v2 {
-  animation: ly-coin-arc-2 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.09s both;
+@keyframes ly-coin-front-0 {
+  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  40% { transform: translateY(-28px) rotateY(360deg) rotateX(22deg) rotateZ(-12deg) scale(1.08); }
+  78% { transform: translateY(-4px) rotateY(690deg) rotateX(-8deg) rotateZ(5deg) scale(0.97); }
+  90% { transform: translateY(-7px) rotateY(712deg) rotateX(4deg) rotateZ(-2deg) scale(1.02); }
+  100% { transform: translateY(0) rotateY(720deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
-@keyframes ly-coin-arc-0 {
-  0% { transform: translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
-  38% { transform: translateY(-28px) rotateX(540deg) rotateZ(-14deg) scale(1.08); }
-  78% { transform: translateY(-4px) rotateX(990deg) rotateZ(6deg) scale(0.97); }
-  90% { transform: translateY(-7px) rotateX(1060deg) rotateZ(-2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateX(1080deg) rotateZ(0deg) scale(1); }
+@keyframes ly-coin-front-1 {
+  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  42% { transform: translateY(-34px) rotateY(-420deg) rotateX(-24deg) rotateZ(10deg) scale(1.1); }
+  80% { transform: translateY(-3px) rotateY(-700deg) rotateX(8deg) rotateZ(-4deg) scale(0.96); }
+  92% { transform: translateY(-6px) rotateY(-714deg) rotateX(-3deg) rotateZ(2deg) scale(1.02); }
+  100% { transform: translateY(0) rotateY(-720deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
-@keyframes ly-coin-arc-1 {
-  0% { transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(1); }
-  40% { transform: translateY(-34px) rotateX(600deg) rotateY(140deg) scale(1.1); }
-  80% { transform: translateY(-3px) rotateX(1040deg) rotateY(345deg) scale(0.96); }
-  92% { transform: translateY(-6px) rotateX(1070deg) rotateY(356deg) scale(1.02); }
-  100% { transform: translateY(0) rotateX(1080deg) rotateY(360deg) scale(1); }
+@keyframes ly-coin-front-2 {
+  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  40% { transform: translateY(-30px) rotateY(540deg) rotateX(18deg) rotateZ(14deg) scale(1.08); }
+  80% { transform: translateY(-4px) rotateY(1055deg) rotateX(-6deg) rotateZ(-5deg) scale(0.97); }
+  92% { transform: translateY(-6px) rotateY(1072deg) rotateX(3deg) rotateZ(2deg) scale(1.02); }
+  100% { transform: translateY(0) rotateY(1080deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
-@keyframes ly-coin-arc-2 {
-  0% { transform: translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
-  42% { transform: translateY(-30px) rotateX(-560deg) rotateZ(16deg) scale(1.08); }
-  80% { transform: translateY(-4px) rotateX(-1020deg) rotateZ(-6deg) scale(0.97); }
-  92% { transform: translateY(-6px) rotateX(-1065deg) rotateZ(2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateX(-1080deg) rotateZ(0deg) scale(1); }
+@keyframes ly-coin-back-0 {
+  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  40% { transform: translateY(-28px) rotateY(450deg) rotateX(22deg) rotateZ(-12deg) scale(1.08); }
+  78% { transform: translateY(-4px) rotateY(872deg) rotateX(-8deg) rotateZ(5deg) scale(0.97); }
+  90% { transform: translateY(-7px) rotateY(892deg) rotateX(4deg) rotateZ(-2deg) scale(1.02); }
+  100% { transform: translateY(0) rotateY(900deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+}
+
+@keyframes ly-coin-back-1 {
+  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  42% { transform: translateY(-34px) rotateY(-460deg) rotateX(-24deg) rotateZ(10deg) scale(1.1); }
+  80% { transform: translateY(-3px) rotateY(-880deg) rotateX(8deg) rotateZ(-4deg) scale(0.96); }
+  92% { transform: translateY(-6px) rotateY(-894deg) rotateX(-3deg) rotateZ(2deg) scale(1.02); }
+  100% { transform: translateY(0) rotateY(-900deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+}
+
+@keyframes ly-coin-back-2 {
+  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  40% { transform: translateY(-30px) rotateY(300deg) rotateX(18deg) rotateZ(14deg) scale(1.08); }
+  80% { transform: translateY(-4px) rotateY(520deg) rotateX(-6deg) rotateZ(-5deg) scale(0.97); }
+  92% { transform: translateY(-6px) rotateY(534deg) rotateX(3deg) rotateZ(2deg) scale(1.02); }
+  100% { transform: translateY(0) rotateY(540deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
 @keyframes ly-shadow-arc {
@@ -1853,6 +2023,17 @@ async function copySummary() {
 
   .ly-time-stage .is-primary {
     flex: 1;
+  }
+}
+
+@media (max-width: 520px) {
+  .ly-coins-row {
+    gap: 0.85rem;
+  }
+
+  .ly-coin {
+    width: 4.2rem;
+    height: 4.2rem;
   }
 }
 
