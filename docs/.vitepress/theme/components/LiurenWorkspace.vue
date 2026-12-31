@@ -13,7 +13,7 @@ import {
 } from '../lib/liuren';
 import { LIUREN_CLASSICS } from '../lib/liurenClassics';
 import { loadLiurenClassics } from '../lib/divinationClassicsCache';
-import { fmtGz } from '../lib/i18n';
+import { BRANCH_EN_SHORT, fmtGz, fmtJieShort } from '../lib/i18n';
 import LiurenClassicalMatcher from './LiurenClassicalMatcher.vue';
 
 type LrTab = 'summary' | 'classics_ref' | 'bifa' | 'books';
@@ -335,7 +335,11 @@ async function copySummary() {
               <select id="lr-yj" v-model.number="manualYueJiang" class="xt-input">
                 <option :value="-1">{{ tr('自动 · 过中气换将', 'Auto · Exact Major Term') }}</option>
                 <option v-for="(b, idx) in BRANCHES" :key="b" :value="idx">
-                  {{ b }}（{{ MONTH_GENERAL_META[b].name }} · {{ MONTH_GENERAL_META[b].jieQi }}）
+                  {{
+                    isEn
+                      ? `${BRANCH_EN_SHORT[b] || b} (${MONTH_GENERAL_META[b].nameEn} · ${fmtJieShort(MONTH_GENERAL_META[b].jieQi, true)})`
+                      : `${b}（${MONTH_GENERAL_META[b].name} · ${MONTH_GENERAL_META[b].jieQi}）`
+                  }}
                 </option>
               </select>
             </div>
@@ -435,11 +439,11 @@ async function copySummary() {
             <span v-for="(k, i) in result.keTi" :key="k" class="lr-kt-badge">
               {{ isEn ? result.keTiEn[i] : k }}
             </span>
-            <span class="lr-meta-sub">{{ result.datetime }} · {{ result.lunarLabel }}</span>
+            <span class="lr-meta-sub">{{ result.datetime }} · {{ isEn ? result.lunarLabelEn : result.lunarLabel }}</span>
           </div>
           <div class="lr-meta-chips">
             <span>{{ tr('四柱', 'Pillars') }}：{{ fmtGz(result.yearGz, isEn) }} {{ fmtGz(result.monthGz, isEn) }} {{ fmtGz(result.dayGz, isEn) }} {{ fmtGz(result.hourGz, isEn) }}</span>
-            <span>{{ tr('月将', 'General') }}：{{ result.yueJiangBranch }}（{{ isEn ? result.yueJiangNameEn : result.yueJiangName }} · {{ result.prevQiName }}）</span>
+            <span>{{ tr('月将', 'General') }}：{{ result.yueJiangBranch }}（{{ isEn ? result.yueJiangNameEn : result.yueJiangName }} · {{ fmtJieShort(result.prevQiName, isEn) }}）</span>
             <span>{{ tr('贵人', 'Noble') }}：{{ result.isDayGui ? tr('昼贵', 'Day ') : tr('夜贵', 'Night ') }}{{ result.guiRenBranch }}（{{ result.guiRenForward ? tr('顺', 'CW') : tr('逆', 'CCW') }}）</span>
             <span>{{ tr('旬空', 'Void') }}：{{ result.voidBranches.join('') }}</span>
           </div>
@@ -553,7 +557,12 @@ async function copySummary() {
                 <span class="lr-sk-gen" :class="genClass(l.general)">{{ generalLabel(l.general, true) }}</span>
                 <strong class="lr-sk-up">{{ l.upperBranch }}</strong>
                 <span class="lr-sk-lo">{{ l.lowerLabel }}</span>
-                <span class="lr-sk-rel">{{ l.relation === '无' ? '·' : l.relation }}</span>
+                <span
+                  class="lr-sk-rel"
+                  :title="l.relation === '贼' ? tr('下贼上', 'Bottom controls Top') : l.relation === '克' ? tr('上克下', 'Top controls Bottom') : ''"
+                >
+                  {{ l.relation === '无' ? '·' : isEn ? (l.relation === '贼' ? 'Z' : 'K') : l.relation }}
+                </span>
               </div>
             </div>
           </div>

@@ -513,7 +513,7 @@ export function castQimen(date: Date, opts: QimenOptions = {}): QimenResult {
         addPat({ label: '六仪击刑', labelEn: 'Six Yi Penalty', verdict: 'inauspicious', detail: `天盘六仪在此受刑（${jiXing ? heavenStem : heavenAttachStem}），能量拧折，宜防损耗与冲突。`, detailEn: 'Stem suffers palace punishment; sharp friction.' });
       }
       if (menPo) {
-        addPat({ label: '门迫', labelEn: 'Gate Oppression', verdict: 'inauspicious', detail: `${gate}（${gateMeta?.element}）克${info.trigram}${num}宫（${info.el}），吉门减吉、凶门更凶。`, detailEn: `${gate} controls Palace ${num}; weakens auspicious gates.` });
+        addPat({ label: '门迫', labelEn: 'Gate Oppression', verdict: 'inauspicious', detail: `${gate}（${gateMeta?.element}）克${info.trigram}${num}宫（${info.el}），吉门减吉、凶门更凶。`, detailEn: `${gateMeta?.en ?? gate} controls Palace ${num}; weakens auspicious gates.` });
       }
       if (ruMu) {
         addPat({ label: '奇仪入墓', labelEn: 'Stem in Grave', verdict: 'inauspicious', detail: `${ruMuNote}，主藏而不发、发挥受限。`, detailEn: `${heavenStem} enters tomb in Palace ${num}; subdued output.` });

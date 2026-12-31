@@ -86,7 +86,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           targets: orderedStems,
           resultElement: resElem,
           resultElementKey: resElemKey,
-          description: `${a.label}${t(a.stemKey)} + ${b.label}${t(b.stemKey)} -> ${t('stemCombine')}(${resElem})`,
+          description: `${a.label}${t(a.stemKey)} + ${b.label}${t(b.stemKey)} → ${t('stemCombine')}(${resElem})`,
         });
       }
 
@@ -97,7 +97,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           type: t('stemClash'),
           pillars: [a.key, b.key],
           targets: orderedStems,
-          description: `${a.label}${t(a.stemKey)} vs ${b.label}${t(b.stemKey)} -> ${t('stemClash')}`,
+          description: `${a.label}${t(a.stemKey)} vs ${b.label}${t(b.stemKey)} → ${t('stemClash')}`,
         });
       }
 
@@ -112,7 +112,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           targets: orderedBranches,
           resultElement: resElem,
           resultElementKey: resElemKey,
-          description: `${a.label}${t(a.branchKey)} + ${b.label}${t(b.branchKey)} -> ${t('branchSixCombine')}(${resElem})`,
+          description: `${a.label}${t(a.branchKey)} + ${b.label}${t(b.branchKey)} → ${t('branchSixCombine')}(${resElem})`,
         });
       }
 
@@ -123,7 +123,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           type: t('branchClash'),
           pillars: [a.key, b.key],
           targets: orderedBranches,
-          description: `${a.label}${t(a.branchKey)} vs ${b.label}${t(b.branchKey)} -> ${t('branchClash')}`,
+          description: `${a.label}${t(a.branchKey)} vs ${b.label}${t(b.branchKey)} → ${t('branchClash')}`,
         });
 
         if (aStemMeta.clashesWith === b.stemKey || isStemControlling(a.stemKey, b.stemKey)) {
@@ -132,7 +132,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
             type: t('tianKeDiChong'),
             pillars: [a.key, b.key],
             targets: [`${t(a.stemKey)}${t(a.branchKey)}`, `${t(b.stemKey)}${t(b.branchKey)}`],
-            description: `${a.label}${t(a.stemKey)}${t(a.branchKey)} vs ${b.label}${t(b.stemKey)}${t(b.branchKey)} -> ${t('tianKeDiChong')}`,
+            description: `${a.label}${t(a.stemKey)}${t(a.branchKey)} vs ${b.label}${t(b.stemKey)}${t(b.branchKey)} → ${t('tianKeDiChong')}`,
           });
         }
       }
@@ -156,7 +156,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           type: t('branchPunish'),
           pillars: [a.key, b.key],
           targets: orderedBranches,
-          description: `${a.label}${t(a.branchKey)} & ${b.label}${t(b.branchKey)} -> ${t('branchPunish')}`,
+          description: `${a.label}${t(a.branchKey)} & ${b.label}${t(b.branchKey)} → ${t('branchPunish')}`,
         });
       }
 
@@ -167,7 +167,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           type: t('branchHarm'),
           pillars: [a.key, b.key],
           targets: orderedBranches,
-          description: `${a.label}${t(a.branchKey)} & ${b.label}${t(b.branchKey)} -> ${t('branchHarm')}`,
+          description: `${a.label}${t(a.branchKey)} & ${b.label}${t(b.branchKey)} → ${t('branchHarm')}`,
         });
       }
 
@@ -178,7 +178,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           type: t('branchBreak'),
           pillars: [a.key, b.key],
           targets: orderedBranches,
-          description: `${a.label}${t(a.branchKey)} & ${b.label}${t(b.branchKey)} -> ${t('branchBreak')}`,
+          description: `${a.label}${t(a.branchKey)} & ${b.label}${t(b.branchKey)} → ${t('branchBreak')}`,
         });
       }
 
@@ -223,7 +223,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           targets: [t(b1), t(b2), t(b3)],
           resultElement: resElem,
           resultElementKey: triple.element,
-          description: `${t(b1)}${t(b2)}${t(b3)} -> ${t('branchTripleCombine')}(${resElem})`,
+          description: `${t(b1)}${t(b2)}${t(b3)} → ${t('branchTripleCombine')}(${resElem})`,
         });
       }
     } else if (matched2.length > 0) {
@@ -242,7 +242,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
               targets: [t(firstOther.n.branchKey), t(firstMid.n.branchKey)],
               resultElement: resElem,
               resultElementKey: triple.element,
-              description: `${t(firstOther.n.branchKey)}${t(firstMid.n.branchKey)} -> ${t('branchHalfCombine')}(${resElem})`,
+              description: `${t(firstOther.n.branchKey)}${t(firstMid.n.branchKey)} → ${t('branchHalfCombine')}(${resElem})`,
             });
           }
         }
@@ -267,7 +267,7 @@ export const detectInteractions = (nodes: PillarNode[], natalCount?: number): In
           targets: [t(b1), t(b2), t(b3)],
           resultElement: resElem,
           resultElementKey: dir.element,
-          description: `${t(b1)}${t(b2)}${t(b3)} -> ${t('branchDirectional')}(${resElem})`,
+          description: `${t(b1)}${t(b2)}${t(b3)} → ${t('branchDirectional')}(${resElem})`,
         });
       }
     }

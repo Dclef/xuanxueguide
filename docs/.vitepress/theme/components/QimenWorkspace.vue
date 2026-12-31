@@ -13,7 +13,7 @@ import {
 } from '../lib/qimen';
 import { QIMEN_CLASSICS, type QmVerdict } from '../lib/qimenClassics';
 import { loadQimenClassics } from '../lib/divinationClassicsCache';
-import { fmtElShort, fmtGz } from '../lib/i18n';
+import { fmtElShort, fmtGz, fmtJieShort } from '../lib/i18n';
 import QimenClassicalMatcher from './QimenClassicalMatcher.vue';
 
 type QmTab = 'patterns' | 'classics_ref' | 'table' | 'books';
@@ -466,7 +466,7 @@ async function copySummary() {
                 }}
               </text>
               <text x="100" y="114" text-anchor="middle" class="qm-core-sub">
-                {{ result ? `${result.jieQi}·${result.yuan}` : tr('点击立即起局', 'Cast Plate') }}
+                {{ result ? `${fmtJieShort(result.jieQi, isEn)}·${isEn ? result.yuanEn : result.yuan}` : tr('点击立即起局', 'Cast Plate') }}
               </text>
             </svg>
           </div>
@@ -507,7 +507,7 @@ async function copySummary() {
             <span class="qm-ju-badge" :class="result.isYang ? 'is-yang' : 'is-yin'">
               {{ result.isYang ? tr('阳遁', 'Yang ') : tr('阴遁', 'Yin ') }}{{ result.ju }}{{ tr('局', ' Ju') }}
             </span>
-            <strong>{{ result.jieQi }} · {{ isEn ? result.yuanEn : result.yuan }}</strong>
+            <strong>{{ fmtJieShort(result.jieQi, isEn) }} · {{ isEn ? result.yuanEn : result.yuan }}</strong>
             <span class="qm-meta-sub">{{ methodLabel(result.method) }} · {{ result.datetime }}</span>
           </div>
           <div class="qm-meta-chips">

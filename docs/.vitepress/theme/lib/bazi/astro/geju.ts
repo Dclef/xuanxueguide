@@ -1910,6 +1910,33 @@ function buildGejuCommentary(
   const strengthLabel = isWeak ? '身偏弱' : isStrong ? '身偏强' : '身主中和';
   const strengthEn = isWeak ? 'lean-weak' : isStrong ? 'lean-strong' : 'balanced';
 
+  const posNames = ['年', '月', '日', '时'];
+  const stemPosIdxs = [0, 1, 3]; // 年干 月干 时干（跳过日主）
+  const refsOf = (keys: TenGodKey[]): string[] => {
+    const out: string[] = [];
+    for (let k = 0; k < 3; k++) {
+      if (keys.includes(ctx.stemGods[k])) {
+        const pi = stemPosIdxs[k];
+        out.push(`${posNames[pi]}干${ctx.stems[pi]}`);
+      }
+    }
+    for (let pi = 0; pi < 4; pi++) {
+      if (keys.includes(ctx.branchMainGods[pi])) {
+        out.push(`${posNames[pi]}支${ctx.branches[pi]}`);
+      }
+    }
+    return out;
+  };
+  const tagList = (keys: TenGodKey[]): string => {
+    const rs = refsOf(keys);
+    return rs.length ? `（${rs.slice(0, 3).join('、')}）` : '';
+  };
+
+  const monthClashRefs = [0, 2, 3]
+    .filter((pi) => ctx.branches[pi] === CLASH_PAIRS[mBr])
+    .map((pi) => `${posNames[pi]}支${ctx.branches[pi]}`);
+  const clashStr = monthClashRefs.length ? `月支${mBr}逢${monthClashRefs.join('、')}冲` : `月支${mBr}逢冲`;
+
   const hasStem = (k: TenGodKey) => ctx.stemGods.includes(k);
   const hasOvert = (k: TenGodKey) => hasStem(k) || ctx.branchMainGods.includes(k);
 
@@ -1926,8 +1953,16 @@ function buildGejuCommentary(
 
   const isWinter = ['亥', '子', '丑'].includes(mBr);
   const isSummer = ['巳', '午', '未'].includes(mBr);
-  const hasFire = ctx.stems.some((s) => s === '丙' || s === '丁') || ctx.branches.some((b) => b === '巳' || b === '午');
-  const hasWater = ctx.stems.some((s) => s === '壬' || s === '癸') || ctx.branches.some((b) => b === '亥' || b === '子');
+  const fireRefs: string[] = [];
+  const waterRefs: string[] = [];
+  for (let pi = 0; pi < 4; pi++) {
+    if (ctx.stems[pi] === '丙' || ctx.stems[pi] === '丁') fireRefs.push(`${posNames[pi]}干${ctx.stems[pi]}`);
+    if (ctx.branches[pi] === '巳' || ctx.branches[pi] === '午') fireRefs.push(`${posNames[pi]}支${ctx.branches[pi]}`);
+    if (ctx.stems[pi] === '壬' || ctx.stems[pi] === '癸') waterRefs.push(`${posNames[pi]}干${ctx.stems[pi]}`);
+    if (ctx.branches[pi] === '亥' || ctx.branches[pi] === '子') waterRefs.push(`${posNames[pi]}支${ctx.branches[pi]}`);
+  }
+  const hasFire = fireRefs.length > 0;
+  const hasWater = waterRefs.length > 0;
 
   const merits: string[] = [];
   const flaws: string[] = [];
@@ -1941,8 +1976,8 @@ function buildGejuCommentary(
 
   if (primary.group === 'zhuanwang') {
     merits.push(`四柱气势专一，${primary.name}成型`);
-    if (hasShi || hasShang) merits.push('得食伤泄秀，秀气流行而不窒塞');
-    if (hasGuan || hasSha) flaws.push('局见官杀逆触旺神，容易激起冲战');
+    if (hasShi || hasShang) merits.push(`得食伤${tagList(['shiShen', 'shangGuan'])}泄秀，秀气流行而不窒塞`);
+    if (hasGuan || hasSha) flaws.push(`局见官杀${tagList(['zhengGuan', 'qiSha'])}逆触旺神，易生冲战`);
     action = '岁运宜顺旺势或食伤泄秀之地，切忌逆犯强神引发剧烈波动。';
     actionEn = 'Favor luck cycles aligned with the dominant phase or smooth Output; avoid direct opposing control.';
     quoteInfo = { quote: '专旺之格，顺其气势则发，逆其旺神则倾。', src: '《定格局·专旺五格》', href: GUIDE_GEJU };
@@ -1955,36 +1990,36 @@ function buildGejuCommentary(
     quoteInfo = { quote: '真从之象有几人，假从亦可发其身。', src: '《定格局·从格》', href: GUIDE_GEJU };
   } else if (primary.group === 'huaqi') {
     merits.push(`${primary.name}成化，气机向一`);
-    if (mClash) flaws.push('月支逢冲，化神根基受扰');
+    if (mClash) flaws.push(`${clashStr}，化神根基受扰`);
     action = '岁运喜生扶化神之乡，忌刑冲破合及克化之神。';
     actionEn = 'Favor cycles supporting the transformed element; avoid clashes breaking the stem combination.';
     quoteInfo = { quote: '化得真时只论化，化神要旺忌刑伤。', src: '《定格局·化气五格》', href: GUIDE_GEJU };
   } else if (primary.id === 'zhengguan') {
-    if (hasYin) merits.push('见印绶护官生身，贵气安稳');
-    if (hasCai && !isWeak) merits.push('财旺生官，来源不断');
-    if (hasGuan && hasSha) flaws.push('官杀并见混杂，主责权多头或思虑繁杂');
-    if (hasShang && !hasYin) flaws.push('伤官见官而缺印制化，须防口舌与变动');
-    if (hasShang && hasYin) merits.push('虽有伤官，幸见印星佩制救应');
-    if (mClash) flaws.push('月支官根逢冲，职务环境易有起落');
+    if (hasYin) merits.push(`见印绶${tagList(['zhengYin', 'pianYin'])}护官生身，贵气安稳`);
+    if (hasCai && !isWeak) merits.push(`财星${tagList(['zhengCai', 'pianCai'])}生官，来源不断`);
+    if (hasGuan && hasSha) flaws.push(`官杀${tagList(['zhengGuan', 'qiSha'])}并见混杂，主责权多头或思虑繁杂`);
+    if (hasShang && !hasYin) flaws.push(`伤官${tagList(['shangGuan'])}见官而缺印制化，须防口舌与变动`);
+    if (hasShang && hasYin) merits.push(`虽见伤官${tagList(['shangGuan'])}，幸有印星${tagList(['zhengYin', 'pianYin'])}佩制救应`);
+    if (mClash) flaws.push(`${clashStr}，官根摇动，职务环境易有起落`);
     action = isWeak ? '身偏弱而官重，岁运喜印比帮身担官。' : '岁运喜财印相随之地，忌伤官透冲官根。';
     actionEn = isWeak ? 'With lean-weak Day Master, favor Resource/Companion to bear Officer.' : 'Favor Wealth/Resource synergy; avoid exposed Hurting Officer.';
   } else if (primary.id === 'qisha') {
-    if (hasShi && !hasPianYin) merits.push('食神制杀有力，主魄力与应变');
-    if (hasYin) merits.push('杀印相生，化刚为柔、利掌权成名');
-    if (hasShi && hasPianYin) flaws.push('食神制杀兼见偏印，防枭神夺食牵绊制杀');
-    if (hasGuan && hasSha) flaws.push('官杀混杂，宜取清留一为贵');
+    if (hasShi && !hasPianYin) merits.push(`食神${tagList(['shiShen'])}制杀有力，主魄力与应变`);
+    if (hasYin) merits.push(`杀印${tagList(['zhengYin', 'pianYin'])}相生，化刚为柔、利掌权成名`);
+    if (hasShi && hasPianYin) flaws.push(`食神${tagList(['shiShen'])}制杀兼见偏印${tagList(['pianYin'])}，防枭神夺食牵绊制杀`);
+    if (hasGuan && hasSha) flaws.push(`官杀${tagList(['zhengGuan', 'qiSha'])}混杂，宜取清留一为贵`);
     if (isWeak && !hasYin) flaws.push('身弱杀重而缺印化，压力与消耗偏重');
-    if (mClash) flaws.push('月支七杀逢冲，局势多波折震荡');
+    if (mClash) flaws.push(`${clashStr}，局势多波折震荡`);
     action = isWeak ? '岁运喜印星化杀及比劫帮身之地。' : '岁运喜食伤制杀或印星引化，忌再逢财党杀。';
     actionEn = isWeak ? 'Favor Resource to transform Killings and Companion support.' : 'Favor Eating God control or Resource transformation over extra Wealth feeding Killings.';
   } else if (primary.id === 'zhengcai' || primary.id === 'piancai') {
-    if (hasShi || hasShang) merits.push('见食伤生财，财源有活水');
-    if (hasGuan || hasSha) merits.push('见官杀护财，能制比劫并化财为权');
-    if (isWeak && hasYin) merits.push('身弱得印星生身，缓和财重之累');
+    if (hasShi || hasShang) merits.push(`见食伤${tagList(['shiShen', 'shangGuan'])}生财，财源有活水`);
+    if (hasGuan || hasSha) merits.push(`见官杀${tagList(['zhengGuan', 'qiSha'])}护财，能制比劫并化财为权`);
+    if (isWeak && hasYin) merits.push(`身弱得印星${tagList(['zhengYin', 'pianYin'])}生身，缓和财重之累`);
     if (isWeak && !hasYin && !hasBiJie) flaws.push('财多身弱而缺强帮，易见求财吃力、机会难守');
-    if (hasBiJie && !hasGuan && !hasSha) flaws.push('比劫明透而缺官杀制衡，须防合伙分利或竞争破耗');
-    else if (hasBiJie && (hasGuan || hasSha)) merits.push('比劫虽见，有官杀约束调停');
-    if (mClash) flaws.push('月支财根逢冲，宜防资金与收入大起大落');
+    if (hasBiJie && !hasGuan && !hasSha) flaws.push(`比劫${tagList(['biJian', 'jieCai'])}明透而缺官杀制衡，须防合伙分利或竞争破耗`);
+    else if (hasBiJie && (hasGuan || hasSha)) merits.push(`比劫${tagList(['biJian', 'jieCai'])}虽见，有官杀约束调停`);
+    if (mClash) flaws.push(`${clashStr}，财根摇动，宜防资金与收入大起大落`);
     action = isWeak
       ? '岁运喜印比帮身之地以任财；遇再冲财根之年宜稳守现金流、慎大额投机。'
       : '岁运喜食伤生财或财官相随之地，逢比劫夺财之年防合伙争执。';
@@ -1992,35 +2027,35 @@ function buildGejuCommentary(
       ? 'Favor Resource/Companion cycles to carry Wealth; keep cashflow steady in clashing years.'
       : 'Favor Output feeding Wealth or Officer protecting Wealth; guard against competition.';
   } else if (primary.id === 'zhengyin' || primary.id === 'pianyin') {
-    if (hasGuan || hasSha) merits.push('官杀生印，名望与靠山稳固');
-    if ((hasShi || hasShang) && isStrong) merits.push('身印两旺得食伤泄秀，才华易显');
-    if (hasCai && isWeak) flaws.push('财星透干有坏印之忧，宜防求利损名');
-    if (primary.id === 'pianyin' && hasShi && !hasCai) flaws.push('偏印与食神并见，留意枭神夺食、思虑过重');
-    if (mClash) flaws.push('月支印根逢冲，居处或学业平台易有变动');
+    if (hasGuan || hasSha) merits.push(`官杀${tagList(['zhengGuan', 'qiSha'])}生印，名望与靠山稳固`);
+    if ((hasShi || hasShang) && isStrong) merits.push(`身印两旺得食伤${tagList(['shiShen', 'shangGuan'])}泄秀，才华易显`);
+    if (hasCai && isWeak) flaws.push(`财星${tagList(['zhengCai', 'pianCai'])}透干有坏印之忧，宜防求利损名`);
+    if (primary.id === 'pianyin' && hasShi && !hasCai) flaws.push(`偏印与食神${tagList(['shiShen'])}并见，留意枭神夺食、思虑过重`);
+    if (mClash) flaws.push(`${clashStr}，居处或学业平台易有变动`);
     action = isWeak ? '岁运喜官印相生之地，忌重财破印。' : '岁运喜食伤吐秀与适度财星疏通厚印。';
     actionEn = isWeak ? 'Favor Officer/Resource synergy; avoid heavy Wealth damaging Resource.' : 'Favor Output expression and measured Wealth to balance strong Resource.';
   } else if (primary.id === 'shishen') {
-    if (hasCai) merits.push('食神生财，流通有情、衣禄丰稳');
-    if (hasSha && !hasPianYin) merits.push('食神制杀，刚柔相济');
-    if (hasPianYin && !hasCai) flaws.push('见偏印克食，防计划反复或压抑表达');
+    if (hasCai) merits.push(`食神生财${tagList(['zhengCai', 'pianCai'])}，流通有情、衣禄丰稳`);
+    if (hasSha && !hasPianYin) merits.push(`食神制杀${tagList(['qiSha'])}，刚柔相济`);
+    if (hasPianYin && !hasCai) flaws.push(`见偏印${tagList(['pianYin'])}克食，防计划反复或压抑表达`);
     if (isWeak) flaws.push('身偏弱而食泄有余，宜防精力透支');
-    if (mClash) flaws.push('月支食神逢冲，才艺节奏与心态易受干扰');
+    if (mClash) flaws.push(`${clashStr}，才艺节奏与心态易受干扰`);
     action = isWeak ? '岁运喜比劫帮身护食，忌枭印紧贴夺食。' : '岁运喜财乡顺泄生财，忌偏印突入破局。';
     actionEn = isWeak ? 'Favor Companion support; guard against Indirect Resource suppressing output.' : 'Favor Wealth cycles channeling output productively.';
   } else if (primary.id === 'shangguan') {
-    if (hasYin) merits.push('伤官佩印，锐气得制、贵气与文采兼备');
-    if (hasCai && !hasGuan) merits.push('伤官生财，务实变现、不拘一格');
-    if (hasGuan && !hasYin && !hasCai) flaws.push('伤官见官且缺印财通关，易生是非与规则摩擦');
+    if (hasYin) merits.push(`伤官佩印${tagList(['zhengYin', 'pianYin'])}，锐气得制、贵气与文采兼备`);
+    if (hasCai && !hasGuan) merits.push(`伤官生财${tagList(['zhengCai', 'pianCai'])}，务实变现、不拘一格`);
+    if (hasGuan && !hasYin && !hasCai) flaws.push(`伤官见官${tagList(['zhengGuan'])}且缺印财通关，易生是非与规则摩擦`);
     if (isWeak && !hasYin) flaws.push('身弱泄重，耗心耗力');
-    if (mClash) flaws.push('月支伤官逢冲，易因急言快语起波折');
+    if (mClash) flaws.push(`${clashStr}，易因急言快语起波折`);
     action = hasYin ? '岁运喜印星生身护格，遇财星坏印需审慎。' : '岁运喜财星顺泄通关或印星收束锋芒。';
     actionEn = hasYin ? 'Favor Resource to keep Hurting Officer refined; watch Wealth hurting Resource.' : 'Favor Wealth to channel output or Resource to temper sharpness.';
   } else {
-    if (hasGuan || hasSha) merits.push('见官杀克制旺身，主担责掌权、格局有骨');
-    if (hasCai && (hasShi || hasShang)) merits.push('食伤生财顺泄旺气，务实聚财');
+    if (hasGuan || hasSha) merits.push(`见官杀${tagList(['zhengGuan', 'qiSha'])}克制旺身，主担责掌权、格局有骨`);
+    if (hasCai && (hasShi || hasShang)) merits.push(`食伤${tagList(['shiShen', 'shangGuan'])}生财${tagList(['zhengCai', 'pianCai'])}顺泄旺气，务实聚财`);
     if (!hasGuan && !hasSha && !hasCai && !hasShi && !hasShang) flaws.push('身旺而四柱财官食伤偏虚，易成空劳须借岁运引化');
-    if (primary.id === 'yueren' && hasGuan && hasSha) flaws.push('刃重而官杀混杂，做事易急进多磨');
-    if (mClash) flaws.push('月令禄刃逢冲，须防环境突变或伤耗');
+    if (primary.id === 'yueren' && hasGuan && hasSha) flaws.push(`刃重而官杀${tagList(['zhengGuan', 'qiSha'])}混杂，做事易急进多磨`);
+    if (mClash) flaws.push(`${clashStr}，禄刃摇动，须防环境突变或伤耗`);
     action = '岁运最喜官杀、财星与食伤发越之地；再逢比劫叠加则竞争加剧。';
     actionEn = 'Favor Officer/Killings, Wealth, and Output cycles; extra Companion raises competition.';
   }
@@ -2029,7 +2064,7 @@ function buildGejuCommentary(
   let climateEn = '';
   if (isWinter) {
     if (hasFire) {
-      climateNote = `冬月（${mBr}）气寒，局内喜见火气暖局，生机更明。`;
+      climateNote = `冬月（${mBr}）气寒，局内喜见火气（${fireRefs.slice(0, 3).join('、')}）暖局，生机更明。`;
       climateEn = ` Born in cold ${mBr} month, existing Fire warms the chart well.`;
     } else {
       climateNote = `冬月（${mBr}）寒湿偏重，明见火气不足，岁运尤喜火土暖调。`;
@@ -2037,7 +2072,7 @@ function buildGejuCommentary(
     }
   } else if (isSummer) {
     if (hasWater) {
-      climateNote = `夏月（${mBr}）燥热，局内有水气润局，气象更清。`;
+      climateNote = `夏月（${mBr}）燥热，局内有水气（${waterRefs.slice(0, 3).join('、')}）润局，气象更清。`;
       climateEn = ` Born in warm ${mBr} month, existing Water cools and balances the chart.`;
     } else {
       climateNote = `夏月（${mBr}）火燥偏盛，润局水气不足，岁运尤喜金水清润。`;

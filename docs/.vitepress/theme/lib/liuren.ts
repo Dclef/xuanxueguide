@@ -176,6 +176,7 @@ export interface LiurenOptions {
 export interface LiurenResult {
   datetime: string;
   lunarLabel: string;
+  lunarLabelEn: string;
   yearGz: string;
   monthGz: string;
   dayGz: string;
@@ -850,6 +851,7 @@ export function castLiuren(date: Date, opts: LiurenOptions = {}): LiurenResult {
   return {
     datetime: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')} ${String(H).padStart(2, '0')}:${String(min).padStart(2, '0')}`,
     lunarLabel: `农历${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
+    lunarLabelEn: `Lunar ${Math.abs(lunar.getMonth())}/${lunar.getDay()}${lunar.getMonth() < 0 ? ' (Leap)' : ''}`,
     yearGz,
     monthGz,
     dayGz,
