@@ -120,7 +120,7 @@ export const BIFA_100: BifaLaw[] = [
   { id: 49, num: '第四十九法', verse: '两贵受克难干贵' },
   { id: 50, num: '第五十法', verse: '二贵皆空虚喜期' },
   { id: 51, num: '第五十一法', verse: '魁度天门关隔定' },
-  { id: 52, num: '第五十三法', verse: '罡塞鬼户任谋为' },
+  { id: 52, num: '第五十二法', verse: '罡塞鬼户任谋为' },
   { id: 53, num: '第五十三法', verse: '两蛇夹墓凶难免' },
   { id: 54, num: '第五十四法', verse: '虎视逢虎力难施' },
   { id: 55, num: '第五十五法', verse: '所谋多拙逢网罗' },

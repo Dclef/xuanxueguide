@@ -371,7 +371,7 @@ async function copySummary() {
           <div class="lr-meta-chips">
             <span>{{ tr('四柱', 'Pillars') }}：{{ fmtGz(result.yearGz, isEn) }} {{ fmtGz(result.monthGz, isEn) }} {{ fmtGz(result.dayGz, isEn) }} {{ fmtGz(result.hourGz, isEn) }}</span>
             <span>{{ tr('月将', 'General') }}：{{ result.yueJiangBranch }}（{{ isEn ? result.yueJiangNameEn : result.yueJiangName }} · {{ result.prevQiName }}）</span>
-            <span>{{ tr('贵人', 'Noble') }}：{{ result.isDayGui ? tr('昼贵', 'Day') : tr('夜贵', 'Night') }}{{ result.guiRenBranch }}（{{ result.guiRenForward ? tr('顺', 'CW') : tr('逆', 'CCW') }}）</span>
+            <span>{{ tr('贵人', 'Noble') }}：{{ result.isDayGui ? tr('昼贵', 'Day ') : tr('夜贵', 'Night ') }}{{ result.guiRenBranch }}（{{ result.guiRenForward ? tr('顺', 'CW') : tr('逆', 'CCW') }}）</span>
             <span>{{ tr('旬空', 'Void') }}：{{ result.voidBranches.join('') }}</span>
           </div>
         </div>

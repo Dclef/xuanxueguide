@@ -84,8 +84,8 @@ function setNow() {
 }
 
 function saveHistory(res: QimenResult, ts: number) {
-  const dun = isEn.value ? (res.isYang ? 'Yang' : 'Yin') : res.isYang ? '阳' : '阴';
-  const label = `${res.hourGz} · ${dun}${res.ju}局`;
+  const dun = isEn.value ? (res.isYang ? 'Yang ' : 'Yin ') : res.isYang ? '阳' : '阴';
+  const label = isEn.value ? `${res.hourGz} · ${dun}${res.ju} Ju` : `${res.hourGz} · ${dun}${res.ju}局`;
   const entry: HistoryItem = {
     key: `${ts}-${res.method}-${res.isYang ? 1 : 0}-${res.ju}`,
     ts,
@@ -449,7 +449,7 @@ const idleBlueprint = [
               <div class="qm-center-inner">
                 <span class="qm-center-label">{{ tr('中五宫', 'Center 5') }}</span>
                 <strong class="qm-center-stem">{{ result.palaces[5].earthStem }}</strong>
-                <span class="qm-center-note">{{ tr('天禽寄坤二', 'TianQin → Kun 2') }}</span>
+                <span class="qm-center-note">{{ tr('天禽随天芮', 'TianQin → TianRui') }}</span>
               </div>
             </div>
 
