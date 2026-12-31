@@ -309,6 +309,24 @@ onMounted(() => {
           <span class="hx-tool-desc">{{ tr('时间报数测字 · 本互变体用生克', 'Time/number/text · Ti-Yong analysis') }}</span>
         </a>
 
+        <a class="hx-tool-card" :href="lp('/qimen')">
+          <div class="hx-tool-top">
+            <span class="hx-tool-seal">奇</span>
+            <span class="hx-entry-arrow" aria-hidden="true">→</span>
+          </div>
+          <span class="hx-tool-title">{{ tr('奇门遁甲', 'Qimen Dunjia') }}</span>
+          <span class="hx-tool-desc">{{ tr('转盘时家拆补 · 九宫四盘克应', 'Rotating-plate 9 palaces & responses') }}</span>
+        </a>
+
+        <a class="hx-tool-card" :href="lp('/liuren')">
+          <div class="hx-tool-top">
+            <span class="hx-tool-seal">壬</span>
+            <span class="hx-entry-arrow" aria-hidden="true">→</span>
+          </div>
+          <span class="hx-tool-title">{{ tr('大六壬', 'Da Liu Ren') }}</span>
+          <span class="hx-tool-desc">{{ tr('天地盘四课三传 · 毕法赋参断', 'Four Lessons, Three Transmissions & Bifa Fu') }}</span>
+        </a>
+
         <a class="hx-tool-card" :href="lp('/chenggu')">
           <div class="hx-tool-top">
             <span class="hx-tool-seal">骨</span>
