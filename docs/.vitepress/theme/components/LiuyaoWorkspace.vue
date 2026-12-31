@@ -41,6 +41,7 @@ const chart = ref<LiuYaoChart | null>(null);
 const coinAnimTick = ref(0);
 const isFlipping = ref(false);
 const isAutoCasting = ref(false);
+const isFastToss = ref(false);
 const isTimeCasting = ref(false);
 const castSeq = ref(0);
 const activeTab = ref<ReadingTab>('focus');
@@ -240,17 +241,19 @@ function tossOnce() {
     chart.value = null;
   }
   const res = tossThreeCoins();
+  isFastToss.value = false;
   isFlipping.value = true;
   coinAnimTick.value++;
   lastCoins.value = res.coins;
 
+  // 0.92s flight + up to 0.14s stagger = 1.06s full arc, bounce & settle
   schedule(() => {
     tossedValues.value = [...tossedValues.value, res.value];
     isFlipping.value = false;
     if (tossedValues.value.length === 6) {
       finalizeChart(tossedValues.value);
     }
-  }, 460);
+  }, 1060);
 }
 
 function tossAllSix() {
@@ -258,6 +261,7 @@ function tossAllSix() {
   clearTimers();
   tossedValues.value = [];
   chart.value = null;
+  isFastToss.value = true;
   isAutoCasting.value = true;
 
   const sequence = Array.from({ length: 6 }, () => tossThreeCoins());
@@ -266,22 +270,24 @@ function tossAllSix() {
       coinAnimTick.value++;
       isFlipping.value = true;
       lastCoins.value = step.coins;
-    }, idx * 185);
+    }, idx * 640);
 
     schedule(() => {
       tossedValues.value = [...tossedValues.value, step.value];
       if (idx === 5) {
         isFlipping.value = false;
+        isFastToss.value = false;
         isAutoCasting.value = false;
         finalizeChart(sequence.map((s) => s.value));
       }
-    }, idx * 185 + 145);
+    }, idx * 640 + 580);
   });
 }
 
 function resetCoins() {
   clearTimers();
   isFlipping.value = false;
+  isFastToss.value = false;
   isAutoCasting.value = false;
   isTimeCasting.value = false;
   tossedValues.value = [];
@@ -464,6 +470,7 @@ async function copySummary() {
                   c === 3 ? 'is-front' : 'is-back',
                   tossedValues.length === 0 && !isFlipping ? 'is-idle' : '',
                   coinAnimTick > 0 && isFlipping ? `is-tossing toss-v${i}` : '',
+                  isFastToss ? 'is-fast-toss' : '',
                 ]"
                 role="img"
                 :aria-label="c === 3 ? tr('正面：永乐通宝（字面）', 'Obverse: Yongle Tongbao') : tr('背面：素背（光背）', 'Reverse: Plain bronze')"
@@ -557,11 +564,24 @@ async function copySummary() {
                   <rect x="39" y="39" width="22" height="22" rx="1.6" fill="none" stroke="#2d1d09" stroke-opacity="0.72" stroke-width="1.1" />
                 </svg>
               </div>
-              <span
-                class="ly-coin-shadow"
-                :class="{ 'is-airborne': coinAnimTick > 0 && isFlipping }"
-                aria-hidden="true"
-              ></span>
+              <div class="ly-coin-floor" aria-hidden="true">
+                <span
+                  :key="`ripple-${i}-${coinAnimTick}`"
+                  class="ly-coin-ripple"
+                  :class="[
+                    coinAnimTick > 0 && isFlipping ? `is-rippling ripple-v${i}` : '',
+                    isFastToss ? 'is-fast-toss' : '',
+                  ]"
+                ></span>
+                <span
+                  :key="`shadow-${i}-${coinAnimTick}`"
+                  class="ly-coin-shadow"
+                  :class="[
+                    coinAnimTick > 0 && isFlipping ? `is-airborne shadow-v${i}` : '',
+                    isFastToss ? 'is-fast-toss' : '',
+                  ]"
+                ></span>
+              </div>
               <span class="ly-coin-caption">
                 {{
                   c === 3
@@ -1101,31 +1121,46 @@ async function copySummary() {
 
 .ly-coins-row {
   display: flex;
-  gap: 1.15rem;
-  padding-top: 0.45rem;
+  gap: 1.25rem;
+  padding-top: 1.3rem;
+  padding-bottom: 0.2rem;
 }
 
 .ly-coin-slot {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.34rem;
-  perspective: 520px;
+  gap: 0.32rem;
+  perspective: 560px;
+  z-index: 2;
+}
+
+.ly-coin-slot:has(.is-tossing) {
+  z-index: 12;
 }
 
 .ly-coin {
   position: relative;
-  width: 4.8rem;
-  height: 4.8rem;
+  width: 4.85rem;
+  height: 4.85rem;
   border-radius: 50%;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   will-change: transform;
-  transition: opacity 0.2s ease;
+  transition: transform 0.26s cubic-bezier(0.22, 0.9, 0.32, 1);
+}
+
+.ly-coin-slot:hover .ly-coin.is-front:not(.is-tossing) {
+  transform: translateY(-5px) rotateY(14deg) rotateX(10deg);
+}
+
+.ly-coin-slot:hover .ly-coin.is-back:not(.is-tossing) {
+  transform: translateY(-5px) rotateY(194deg) rotateX(10deg);
 }
 
 .ly-coin.is-idle .ly-coin-face {
-  opacity: 0.95;
+  opacity: 0.96;
 }
 
 .ly-coin.is-front {
@@ -1211,90 +1246,179 @@ async function copySummary() {
   background: radial-gradient(circle at 35% 30%, #d4b978, #5e441e);
 }
 
+.ly-coin-floor {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.8rem;
+  height: 0.56rem;
+}
+
 .ly-coin-shadow {
-  width: 3.1rem;
-  height: 0.42rem;
+  width: 3.2rem;
+  height: 0.44rem;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(48, 36, 22, 0.28), transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(48, 36, 22, 0.3), transparent 72%);
   transition: transform 0.22s ease, opacity 0.22s ease;
 }
 
+.ly-coin-ripple {
+  position: absolute;
+  width: 3.6rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--xx-gold) 78%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ly-coin-ripple.is-rippling {
+  animation: ly-coin-ripple 0.92s ease-out both;
+}
+.ly-coin-ripple.is-rippling.ripple-v1 {
+  animation-delay: 0.07s;
+}
+.ly-coin-ripple.is-rippling.ripple-v2 {
+  animation-delay: 0.14s;
+}
+.ly-coin-ripple.is-rippling.is-fast-toss {
+  animation-duration: 0.48s;
+}
+.ly-coin-ripple.is-rippling.is-fast-toss.ripple-v1 {
+  animation-delay: 0.035s;
+}
+.ly-coin-ripple.is-rippling.is-fast-toss.ripple-v2 {
+  animation-delay: 0.07s;
+}
+
 .ly-coin-shadow.is-airborne {
-  animation: ly-shadow-arc 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) both;
+  animation: ly-shadow-arc 0.92s cubic-bezier(0.25, 0.72, 0.35, 1) both;
+}
+.ly-coin-shadow.is-airborne.shadow-v1 {
+  animation-delay: 0.07s;
+}
+.ly-coin-shadow.is-airborne.shadow-v2 {
+  animation-delay: 0.14s;
+}
+.ly-coin-shadow.is-airborne.is-fast-toss {
+  animation-duration: 0.48s;
+}
+.ly-coin-shadow.is-airborne.is-fast-toss.shadow-v1 {
+  animation-delay: 0.035s;
+}
+.ly-coin-shadow.is-airborne.is-fast-toss.shadow-v2 {
+  animation-delay: 0.07s;
 }
 
 .ly-coin.is-front.is-tossing.toss-v0 {
-  animation: ly-coin-front-0 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) both;
+  animation: ly-coin-front-0 0.92s cubic-bezier(0.22, 0.76, 0.34, 1) both;
 }
 .ly-coin.is-front.is-tossing.toss-v1 {
-  animation: ly-coin-front-1 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.045s both;
+  animation: ly-coin-front-1 0.92s cubic-bezier(0.22, 0.76, 0.34, 1) 0.07s both;
 }
 .ly-coin.is-front.is-tossing.toss-v2 {
-  animation: ly-coin-front-2 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.09s both;
+  animation: ly-coin-front-2 0.92s cubic-bezier(0.22, 0.76, 0.34, 1) 0.14s both;
 }
 
 .ly-coin.is-back.is-tossing.toss-v0 {
-  animation: ly-coin-back-0 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) both;
+  animation: ly-coin-back-0 0.92s cubic-bezier(0.22, 0.76, 0.34, 1) both;
 }
 .ly-coin.is-back.is-tossing.toss-v1 {
-  animation: ly-coin-back-1 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.045s both;
+  animation: ly-coin-back-1 0.92s cubic-bezier(0.22, 0.76, 0.34, 1) 0.07s both;
 }
 .ly-coin.is-back.is-tossing.toss-v2 {
-  animation: ly-coin-back-2 0.46s cubic-bezier(0.22, 0.85, 0.36, 1) 0.09s both;
+  animation: ly-coin-back-2 0.92s cubic-bezier(0.22, 0.76, 0.34, 1) 0.14s both;
+}
+
+.ly-coin.is-tossing.is-fast-toss {
+  animation-duration: 0.48s !important;
+}
+.ly-coin.is-tossing.is-fast-toss.toss-v1 {
+  animation-delay: 0.035s !important;
+}
+.ly-coin.is-tossing.is-fast-toss.toss-v2 {
+  animation-delay: 0.07s !important;
 }
 
 @keyframes ly-coin-front-0 {
-  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
-  40% { transform: translateY(-28px) rotateY(360deg) rotateX(22deg) rotateZ(-12deg) scale(1.08); }
-  78% { transform: translateY(-4px) rotateY(690deg) rotateX(-8deg) rotateZ(5deg) scale(0.97); }
-  90% { transform: translateY(-7px) rotateY(712deg) rotateX(4deg) rotateZ(-2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateY(720deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  0%   { transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  26%  { transform: translate3d(-6px, -74px, 28px) rotateY(300deg) rotateX(28deg) rotateZ(-14deg) scale(1.14); }
+  52%  { transform: translate3d(-4px, -36px, 14px) rotateY(560deg) rotateX(-16deg) rotateZ(8deg) scale(1.06); }
+  68%  { transform: translate3d(0, 0, 0) rotateY(705deg) rotateX(8deg) rotateZ(-4deg) scale(0.95); }
+  79%  { transform: translate3d(0, -16px, 6px) rotateY(726deg) rotateX(-5deg) rotateZ(2deg) scale(1.02); }
+  89%  { transform: translate3d(0, 0, 0) rotateY(717deg) rotateX(3deg) rotateZ(-1deg) scale(0.98); }
+  95%  { transform: translate3d(0, -4px, 1px) rotateY(722deg) rotateX(-1deg) rotateZ(0deg) scale(1.01); }
+  100% { transform: translate3d(0, 0, 0) rotateY(720deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
 @keyframes ly-coin-front-1 {
-  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
-  42% { transform: translateY(-34px) rotateY(-420deg) rotateX(-24deg) rotateZ(10deg) scale(1.1); }
-  80% { transform: translateY(-3px) rotateY(-700deg) rotateX(8deg) rotateZ(-4deg) scale(0.96); }
-  92% { transform: translateY(-6px) rotateY(-714deg) rotateX(-3deg) rotateZ(2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateY(-720deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  0%   { transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  28%  { transform: translate3d(2px, -88px, 34px) rotateY(-380deg) rotateX(-30deg) rotateZ(12deg) scale(1.16); }
+  54%  { transform: translate3d(-1px, -38px, 16px) rotateY(-640deg) rotateX(18deg) rotateZ(-8deg) scale(1.06); }
+  68%  { transform: translate3d(0, 0, 0) rotateY(-734deg) rotateX(-8deg) rotateZ(4deg) scale(0.94); }
+  79%  { transform: translate3d(0, -19px, 8px) rotateY(-714deg) rotateX(4deg) rotateZ(-2deg) scale(1.03); }
+  89%  { transform: translate3d(0, 0, 0) rotateY(-723deg) rotateX(-2deg) rotateZ(1deg) scale(0.98); }
+  95%  { transform: translate3d(0, -5px, 2px) rotateY(-718deg) rotateX(1deg) rotateZ(0deg) scale(1.01); }
+  100% { transform: translate3d(0, 0, 0) rotateY(-720deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
 @keyframes ly-coin-front-2 {
-  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
-  40% { transform: translateY(-30px) rotateY(540deg) rotateX(18deg) rotateZ(14deg) scale(1.08); }
-  80% { transform: translateY(-4px) rotateY(1055deg) rotateX(-6deg) rotateZ(-5deg) scale(0.97); }
-  92% { transform: translateY(-6px) rotateY(1072deg) rotateX(3deg) rotateZ(2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateY(1080deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  0%   { transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  26%  { transform: translate3d(7px, -78px, 30px) rotateY(460deg) rotateX(24deg) rotateZ(16deg) scale(1.14); }
+  52%  { transform: translate3d(4px, -34px, 14px) rotateY(880deg) rotateX(-14deg) rotateZ(-8deg) scale(1.06); }
+  68%  { transform: translate3d(0, 0, 0) rotateY(1062deg) rotateX(6deg) rotateZ(4deg) scale(0.95); }
+  79%  { transform: translate3d(0, -15px, 6px) rotateY(1086deg) rotateX(-4deg) rotateZ(-2deg) scale(1.02); }
+  89%  { transform: translate3d(0, 0, 0) rotateY(1077deg) rotateX(2deg) rotateZ(1deg) scale(0.98); }
+  95%  { transform: translate3d(0, -4px, 1px) rotateY(1082deg) rotateX(-1deg) rotateZ(0deg) scale(1.01); }
+  100% { transform: translate3d(0, 0, 0) rotateY(1080deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
 @keyframes ly-coin-back-0 {
-  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
-  40% { transform: translateY(-28px) rotateY(450deg) rotateX(22deg) rotateZ(-12deg) scale(1.08); }
-  78% { transform: translateY(-4px) rotateY(872deg) rotateX(-8deg) rotateZ(5deg) scale(0.97); }
-  90% { transform: translateY(-7px) rotateY(892deg) rotateX(4deg) rotateZ(-2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateY(900deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  0%   { transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  26%  { transform: translate3d(-6px, -74px, 28px) rotateY(380deg) rotateX(28deg) rotateZ(-14deg) scale(1.14); }
+  52%  { transform: translate3d(-4px, -36px, 14px) rotateY(720deg) rotateX(-16deg) rotateZ(8deg) scale(1.06); }
+  68%  { transform: translate3d(0, 0, 0) rotateY(884deg) rotateX(8deg) rotateZ(-4deg) scale(0.95); }
+  79%  { transform: translate3d(0, -16px, 6px) rotateY(908deg) rotateX(-5deg) rotateZ(2deg) scale(1.02); }
+  89%  { transform: translate3d(0, 0, 0) rotateY(896deg) rotateX(3deg) rotateZ(-1deg) scale(0.98); }
+  95%  { transform: translate3d(0, -4px, 1px) rotateY(902deg) rotateX(-1deg) rotateZ(0deg) scale(1.01); }
+  100% { transform: translate3d(0, 0, 0) rotateY(900deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
 @keyframes ly-coin-back-1 {
-  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
-  42% { transform: translateY(-34px) rotateY(-460deg) rotateX(-24deg) rotateZ(10deg) scale(1.1); }
-  80% { transform: translateY(-3px) rotateY(-880deg) rotateX(8deg) rotateZ(-4deg) scale(0.96); }
-  92% { transform: translateY(-6px) rotateY(-894deg) rotateX(-3deg) rotateZ(2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateY(-900deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  0%   { transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  28%  { transform: translate3d(2px, -88px, 34px) rotateY(-410deg) rotateX(-30deg) rotateZ(12deg) scale(1.16); }
+  54%  { transform: translate3d(-1px, -38px, 16px) rotateY(-760deg) rotateX(18deg) rotateZ(-8deg) scale(1.06); }
+  68%  { transform: translate3d(0, 0, 0) rotateY(-915deg) rotateX(-8deg) rotateZ(4deg) scale(0.94); }
+  79%  { transform: translate3d(0, -19px, 8px) rotateY(-892deg) rotateX(4deg) rotateZ(-2deg) scale(1.03); }
+  89%  { transform: translate3d(0, 0, 0) rotateY(-904deg) rotateX(-2deg) rotateZ(1deg) scale(0.98); }
+  95%  { transform: translate3d(0, -5px, 2px) rotateY(-898deg) rotateX(1deg) rotateZ(0deg) scale(1.01); }
+  100% { transform: translate3d(0, 0, 0) rotateY(-900deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
 @keyframes ly-coin-back-2 {
-  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
-  40% { transform: translateY(-30px) rotateY(300deg) rotateX(18deg) rotateZ(14deg) scale(1.08); }
-  80% { transform: translateY(-4px) rotateY(520deg) rotateX(-6deg) rotateZ(-5deg) scale(0.97); }
-  92% { transform: translateY(-6px) rotateY(534deg) rotateX(3deg) rotateZ(2deg) scale(1.02); }
-  100% { transform: translateY(0) rotateY(540deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  0%   { transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) rotateZ(0deg) scale(1); }
+  26%  { transform: translate3d(7px, -78px, 30px) rotateY(240deg) rotateX(24deg) rotateZ(16deg) scale(1.14); }
+  52%  { transform: translate3d(4px, -34px, 14px) rotateY(440deg) rotateX(-14deg) rotateZ(-8deg) scale(1.06); }
+  68%  { transform: translate3d(0, 0, 0) rotateY(524deg) rotateX(6deg) rotateZ(4deg) scale(0.95); }
+  79%  { transform: translate3d(0, -15px, 6px) rotateY(548deg) rotateX(-4deg) rotateZ(-2deg) scale(1.02); }
+  89%  { transform: translate3d(0, 0, 0) rotateY(536deg) rotateX(2deg) rotateZ(1deg) scale(0.98); }
+  95%  { transform: translate3d(0, -4px, 1px) rotateY(542deg) rotateX(-1deg) rotateZ(0deg) scale(1.01); }
+  100% { transform: translate3d(0, 0, 0) rotateY(540deg) rotateX(0deg) rotateZ(0deg) scale(1); }
 }
 
 @keyframes ly-shadow-arc {
-  0%, 100% { transform: scale(1); opacity: 0.9; }
-  40% { transform: scale(0.54); opacity: 0.35; }
-  82% { transform: scale(1.06); opacity: 0.95; }
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  27%      { transform: scale(0.38); opacity: 0.22; }
+  53%      { transform: scale(0.68); opacity: 0.55; }
+  68%      { transform: scale(1.12); opacity: 1; }
+  79%      { transform: scale(0.82); opacity: 0.72; }
+  89%      { transform: scale(1.04); opacity: 0.96; }
+}
+
+@keyframes ly-coin-ripple {
+  0%, 66% { transform: scale(0.5); opacity: 0; }
+  69%     { transform: scale(0.75); opacity: 0.75; }
+  100%    { transform: scale(1.85); opacity: 0; }
 }
 
 .ly-toss-notice {
@@ -2032,6 +2156,7 @@ async function copySummary() {
 @media (prefers-reduced-motion: reduce) {
   .ly-coin,
   .ly-coin-shadow,
+  .ly-coin-ripple,
   .ly-stagger-row,
   .ly-bar-draw,
   .ly-move-mark.is-pulsing,
