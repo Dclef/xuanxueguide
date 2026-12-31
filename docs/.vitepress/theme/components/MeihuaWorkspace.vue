@@ -56,6 +56,9 @@ const result = ref<MeiHuaResult | null>(null);
 // Animation & UX state
 const isCasting = ref(false);
 const compassDeg = ref(0);
+const compassFromDeg = ref(0);
+const compassToDeg = ref(0);
+const spinTick = ref(0);
 const rippleTick = ref(0);
 const castSeq = ref(0);
 const activeTab = ref<MeihuaTab>('imagery');
@@ -296,14 +299,19 @@ function runCast() {
     computedRes = castMeiHuaByText(txt, now);
   }
 
-  // 启动先天八卦盘旋定卦仪式动画
+  // 启动先天八卦盘旋定卦仪式动画（每次强制递增 spinTick 重播关键帧，保证连续起卦至少完整旋转两周）
   clearTimers();
-  isCasting.value = true;
-  rippleTick.value++;
   const upperSlot = PRE_HEAVEN_RING.find((p) => p.id === computedRes.main.upper.id);
   const targetAlign = upperSlot ? (360 - upperSlot.deg) % 360 : 0;
-  const baseTurns = Math.floor(compassDeg.value / 360) * 360 + 360;
-  compassDeg.value = baseTurns + targetAlign;
+  const curMod = ((compassDeg.value % 360) + 360) % 360;
+  const delta = (targetAlign - curMod + 360) % 360;
+
+  compassFromDeg.value = curMod;
+  compassToDeg.value = curMod + 720 + delta;
+  compassDeg.value = targetAlign;
+  isCasting.value = true;
+  spinTick.value++;
+  rippleTick.value++;
 
   schedule(() => {
     result.value = computedRes;
@@ -311,7 +319,7 @@ function runCast() {
     activeTab.value = 'imagery';
     isCasting.value = false;
     saveHistoryItem(computedRes, now);
-  }, 620);
+  }, 820);
 }
 
 function stagesOf(r: MeiHuaResult): TiYongRelation[] {
@@ -463,22 +471,34 @@ async function copySummary() {
         <!-- 伏羲先天八卦数盘（静谧微动 + 起卦旋停定卦） -->
         <div class="mh-compass-box" :aria-label="tr('先天八卦数罗盘', 'Pre-Heaven Bagua Compass')">
           <div class="mh-compass-wrap">
-            <span
-              v-if="rippleTick > 0"
-              :key="`rip-${rippleTick}`"
-              class="mh-ink-ripple"
-              aria-hidden="true"
-            ></span>
+            <template v-if="rippleTick > 0">
+              <span
+                :key="`rip-a-${rippleTick}`"
+                class="mh-ink-ripple is-first"
+                aria-hidden="true"
+              ></span>
+              <span
+                :key="`rip-b-${rippleTick}`"
+                class="mh-ink-ripple is-second"
+                aria-hidden="true"
+              ></span>
+            </template>
             <svg class="mh-compass-svg" viewBox="0 0 200 200" role="img" :aria-label="tr('先天八卦盘', 'Bagua compass')">
-              <!-- 静止外框刻度 -->
+              <!-- 静止外框刻度与正上方定卦指针 -->
               <circle cx="100" cy="100" r="93" class="mh-ring-outer" />
               <circle cx="100" cy="100" r="62" class="mh-ring-inner" />
+              <polygon points="100,11 95.5,3 104.5,3" class="mh-pointer-notch" aria-hidden="true" />
 
-              <!-- 旋转八卦盘主体 -->
+              <!-- 旋转八卦盘主体（每次起卦递增 key 重播 720°+ 关键帧，确保连续起卦动画必现） -->
               <g
+                :key="`rotor-${spinTick}`"
                 class="mh-compass-rotor"
-                :class="{ 'is-casting': isCasting }"
-                :style="{ transform: `rotate(${compassDeg}deg)` }"
+                :class="{ 'is-spinning': isCasting && spinTick > 0 }"
+                :style="{
+                  '--mh-from': `${compassFromDeg}deg`,
+                  '--mh-to': `${compassToDeg}deg`,
+                  '--mh-rest': `${compassDeg}deg`,
+                }"
               >
                 <g v-for="item in PRE_HEAVEN_RING" :key="item.id">
                   <line
@@ -498,9 +518,12 @@ async function copySummary() {
                   >
                     <g
                       class="mh-sector-upright"
+                      :class="{ 'is-spinning': isCasting && spinTick > 0 }"
                       :style="{
                         transformOrigin: `${compassPoint(item.deg, 76.5).x}px ${compassPoint(item.deg, 76.5).y}px`,
-                        transform: `rotate(${-compassDeg}deg)`,
+                        '--mh-u-from': `${-compassFromDeg}deg`,
+                        '--mh-u-to': `${-compassToDeg}deg`,
+                        '--mh-u-rest': `${-compassDeg}deg`,
                       }"
                     >
                       <circle
@@ -571,7 +594,13 @@ async function copySummary() {
     </section>
 
     <!-- 三卦推演结果 -->
-    <section v-if="result" :key="`mh-res-${castSeq}`" class="xt-card xt-reveal" :aria-label="tr('梅花易数本互变结果', 'MeiHua hexagram results')">
+    <section
+      v-if="result"
+      :key="`mh-res-${castSeq}`"
+      class="xt-card xt-reveal"
+      :class="{ 'mh-res-refreshing': isCasting }"
+      :aria-label="tr('梅花易数本互变结果', 'MeiHua hexagram results')"
+    >
       <div class="mh-meta-bar">
         <div class="mh-meta-left">
           <span class="mh-meta-main">
@@ -958,20 +987,27 @@ async function copySummary() {
 
 .mh-ink-ripple {
   position: absolute;
-  inset: 0.6rem;
+  inset: 0.45rem;
   border-radius: 50%;
-  border: 1.5px solid var(--xx-seal);
+  border: 1.6px solid var(--xx-seal);
+  opacity: 0;
   pointer-events: none;
-  animation: mh-ripple-out 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: mh-ripple-out 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mh-ink-ripple.is-second {
+  border-color: var(--xx-gold);
+  animation-delay: 0.16s;
+  animation-duration: 0.86s;
 }
 
 @keyframes mh-ripple-out {
   0% {
     transform: scale(0.45);
-    opacity: 0.72;
+    opacity: 0.78;
   }
   100% {
-    transform: scale(1.16);
+    transform: scale(1.2);
     opacity: 0;
   }
 }
@@ -995,15 +1031,50 @@ async function copySummary() {
   stroke-dasharray: 2.5 3;
 }
 
+.mh-pointer-notch {
+  fill: var(--xx-seal);
+}
+
 .mh-compass-rotor {
   transform-box: view-box;
   transform-origin: 100px 100px;
-  transition: transform 0.62s cubic-bezier(0.18, 0.88, 0.28, 1);
+  transform: rotate(var(--mh-rest, 0deg));
+}
+
+.mh-compass-rotor.is-spinning {
+  animation: mh-rotor-spin 0.82s cubic-bezier(0.18, 0.84, 0.24, 1) both;
+}
+
+@keyframes mh-rotor-spin {
+  from {
+    transform: rotate(var(--mh-from, 0deg));
+  }
+  to {
+    transform: rotate(var(--mh-to, 720deg));
+  }
 }
 
 .mh-sector-upright {
   transform-box: view-box;
-  transition: transform 0.62s cubic-bezier(0.18, 0.88, 0.28, 1);
+  transform: rotate(var(--mh-u-rest, 0deg));
+}
+
+.mh-sector-upright.is-spinning {
+  animation: mh-upright-spin 0.82s cubic-bezier(0.18, 0.84, 0.24, 1) both;
+}
+
+@keyframes mh-upright-spin {
+  from {
+    transform: rotate(var(--mh-u-from, 0deg));
+  }
+  to {
+    transform: rotate(var(--mh-u-to, -720deg));
+  }
+}
+
+.mh-res-refreshing {
+  opacity: 0.46;
+  transition: opacity 0.22s ease;
 }
 
 .mh-spoke {
@@ -1601,10 +1672,13 @@ async function copySummary() {
 
 @media (prefers-reduced-motion: reduce) {
   .mh-compass-rotor,
-  .mh-sector-upright {
+  .mh-sector-upright,
+  .mh-res-refreshing {
     transition: none;
   }
 
+  .mh-compass-rotor,
+  .mh-sector-upright,
   .mh-ink-ripple,
   .mh-stage-card,
   .mh-yao-line,
