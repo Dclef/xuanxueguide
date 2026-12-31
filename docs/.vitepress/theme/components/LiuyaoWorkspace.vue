@@ -218,8 +218,8 @@ function toneClass(t: ClassicTone): string {
 }
 
 function yaoValueInfo(v: YaoValue): { name: string; nameEn: string; isYang: boolean; isMoving: boolean; mark: string; coinNote: string } {
-  if (v === 9) return { name: '老阳', nameEn: 'Old Yang', isYang: true, isMoving: true, mark: '○', coinNote: tr('三正（乾隆通宝）→ 动变阴', '3 Obverse (Text) → moves to Yin') };
-  if (v === 6) return { name: '老阴', nameEn: 'Old Yin', isYang: false, isMoving: true, mark: '×', coinNote: tr('三背（满文宝泉）→ 动变阳', '3 Reverse (Manchu) → moves to Yang') };
+  if (v === 9) return { name: '老阳', nameEn: 'Old Yang', isYang: true, isMoving: true, mark: '○', coinNote: tr('三正（永乐通宝）→ 动变阴', '3 Obverse (Yongle) → moves to Yin') };
+  if (v === 6) return { name: '老阴', nameEn: 'Old Yin', isYang: false, isMoving: true, mark: '×', coinNote: tr('三背（素背）→ 动变阳', '3 Reverse (Plain) → moves to Yang') };
   if (v === 7) return { name: '少阳', nameEn: 'Young Yang', isYang: true, isMoving: false, mark: '', coinNote: tr('两背一正 → 静阳爻', '2 Reverse 1 Obverse → Static Yang') };
   return { name: '少阴', nameEn: 'Young Yin', isYang: false, isMoving: false, mark: '', coinNote: tr('两正一背 → 静阴爻', '2 Obverse 1 Reverse → Static Yin') };
 }
@@ -455,7 +455,7 @@ async function copySummary() {
       <!-- 模式 1：铜钱摇卦（3D 翻抛动画 + 逐爻画卦台） -->
       <div v-if="mode === 'coin'" class="ly-coin-arena">
         <div class="ly-coin-stage">
-          <div class="ly-coins-row" :aria-label="tr('三枚乾隆通宝铜钱', 'Three Qianlong Tongbao bronze coins')">
+          <div class="ly-coins-row" :aria-label="tr('三枚永乐通宝铜钱', 'Three Yongle Tongbao bronze coins')">
             <div v-for="(c, i) in lastCoins" :key="i" class="ly-coin-slot">
               <div
                 :key="`coin-${i}-${coinAnimTick}`"
@@ -466,9 +466,9 @@ async function copySummary() {
                   coinAnimTick > 0 && isFlipping ? `is-tossing toss-v${i}` : '',
                 ]"
                 role="img"
-                :aria-label="c === 3 ? tr('正面：乾隆通宝（字面）', 'Obverse: Qianlong Tongbao (Text)') : tr('背面：满文宝泉', 'Reverse: Manchu Boo Ciowan')"
+                :aria-label="c === 3 ? tr('正面：永乐通宝（字面）', 'Obverse: Yongle Tongbao') : tr('背面：素背（光背）', 'Reverse: Plain bronze')"
               >
-                <!-- 正面：乾隆通宝（对读：上乾、下隆、右通、左宝） -->
+                <!-- 正面：明代永乐通宝（对读：上永、下乐、右通、左宝） -->
                 <svg class="ly-coin-face is-obverse" viewBox="0 0 100 100" aria-hidden="true">
                   <defs>
                     <mask :id="`ly-hole-obv-${i}`">
@@ -499,15 +499,15 @@ async function copySummary() {
                     <rect x="35.6" y="35.6" width="28.8" height="28.8" rx="2.2" :fill="`url(#ly-rim-obv-${i})`" stroke="#3d290c" stroke-opacity="0.4" stroke-width="0.9" />
                     <!-- 四字阴刻阴影层 -->
                     <g class="ly-coin-glyph-shadow" text-anchor="middle" dominant-baseline="central">
-                      <text x="50.7" y="23.6">乾</text>
-                      <text x="50.7" y="78.1">隆</text>
+                      <text x="50.7" y="23.6">永</text>
+                      <text x="50.7" y="78.1">乐</text>
                       <text x="78.1" y="51.1">通</text>
                       <text x="23.3" y="51.1">宝</text>
                     </g>
                     <!-- 四字阳文浮雕层 -->
                     <g class="ly-coin-glyph-front" text-anchor="middle" dominant-baseline="central">
-                      <text x="50" y="22.8">乾</text>
-                      <text x="50" y="77.3">隆</text>
+                      <text x="50" y="22.8">永</text>
+                      <text x="50" y="77.3">乐</text>
                       <text x="77.4" y="50.3">通</text>
                       <text x="22.6" y="50.3">宝</text>
                     </g>
@@ -516,51 +516,43 @@ async function copySummary() {
                   <rect x="39" y="39" width="22" height="22" rx="1.6" fill="none" stroke="#3c270c" stroke-opacity="0.65" stroke-width="1.1" />
                 </svg>
 
-                <!-- 背面：满文宝泉（左 ᠪᠣᠣ 宝，右 ᠴᡳᠣᠸᠠᠨ 泉） -->
+                <!-- 背面：明代永乐通宝素背（光背铸铜包浆） -->
                 <svg class="ly-coin-face is-reverse" viewBox="0 0 100 100" aria-hidden="true">
                   <defs>
                     <mask :id="`ly-hole-rev-${i}`">
                       <rect x="0" y="0" width="100" height="100" fill="#fff" />
                       <rect x="39" y="39" width="22" height="22" rx="1.6" fill="#000" />
                     </mask>
-                    <radialGradient :id="`ly-rim-rev-${i}`" cx="34%" cy="28%" r="72%">
-                      <stop offset="0%" stop-color="#e8d39a" />
-                      <stop offset="46%" stop-color="#b48c46" />
-                      <stop offset="84%" stop-color="#7c5b28" />
-                      <stop offset="100%" stop-color="#4a3414" />
+                    <radialGradient :id="`ly-rim-rev-${i}`" cx="32%" cy="26%" r="74%">
+                      <stop offset="0%" stop-color="#e5cf97" />
+                      <stop offset="46%" stop-color="#af8a47" />
+                      <stop offset="84%" stop-color="#765624" />
+                      <stop offset="100%" stop-color="#453012" />
                     </radialGradient>
-                    <radialGradient :id="`ly-field-rev-${i}`" cx="38%" cy="32%" r="68%">
-                      <stop offset="0%" stop-color="#7a5d2f" />
-                      <stop offset="56%" stop-color="#5b431f" />
+                    <radialGradient :id="`ly-field-rev-${i}`" cx="36%" cy="30%" r="70%">
+                      <stop offset="0%" stop-color="#876837" />
+                      <stop offset="52%" stop-color="#614822" />
                       <stop offset="100%" stop-color="#3c2b12" />
+                    </radialGradient>
+                    <radialGradient :id="`ly-patina-rev-${i}`" cx="68%" cy="70%" r="48%">
+                      <stop offset="0%" stop-color="#3a4a3a" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#3a4a3a" stop-opacity="0" />
                     </radialGradient>
                   </defs>
                   <g :mask="`url(#ly-hole-rev-${i})`">
                     <circle cx="50" cy="50" r="48.5" :fill="`url(#ly-rim-rev-${i})`" />
                     <circle cx="50" cy="50" r="40.5" :fill="`url(#ly-field-rev-${i})`" />
-                    <!-- 轻微铜锈包浆暗纹 -->
-                    <circle cx="50" cy="50" r="41" fill="none" stroke="#2d200c" stroke-opacity="0.5" stroke-width="1.2" />
-                    <circle cx="50" cy="50" r="46.2" fill="none" stroke="#f7e8bd" stroke-opacity="0.28" stroke-width="0.9" />
+                    <!-- 古铜包浆与微旋铸纹 -->
+                    <circle cx="50" cy="50" r="40.5" :fill="`url(#ly-patina-rev-${i})`" />
+                    <circle cx="50" cy="50" r="33" fill="none" stroke="#f6e6b8" stroke-opacity="0.06" stroke-width="0.9" />
+                    <circle cx="50" cy="50" r="28" fill="none" stroke="#241807" stroke-opacity="0.1" stroke-width="0.8" />
+                    <circle cx="50" cy="50" r="41" fill="none" stroke="#2d200c" stroke-opacity="0.52" stroke-width="1.25" />
+                    <circle cx="50" cy="50" r="46.2" fill="none" stroke="#f7e8bd" stroke-opacity="0.3" stroke-width="0.9" />
+                    <!-- 素背微光弧（增强无字铸铜质感） -->
+                    <path d="M22 30 A34 34 0 0 1 68 20" fill="none" stroke="#fff2c8" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" />
                     <!-- 中央凸起方廓 -->
-                    <rect x="35.6" y="35.6" width="28.8" height="28.8" rx="2.2" :fill="`url(#ly-rim-rev-${i})`" stroke="#31210a" stroke-opacity="0.45" stroke-width="0.9" />
-                    <!-- 满文宝泉阴影层 -->
-                    <g transform="translate(0.7, 0.8)" fill="none" stroke="#2b1b07" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round">
-                      <!-- 左：满文「宝」Boo -->
-                      <path stroke-width="3.2" d="M26.5 31.5 C21 31.5 18.8 36 22.8 39.2 L27 40.5 L27 62.5" />
-                      <path stroke-width="2.9" d="M27 46.5 L20.8 48.2 M27 52.8 C20.2 54.4 19.6 62.4 25.6 63.5 C28.8 64.1 29.8 61.2 26.8 59.5 M25.2 63.8 C23.4 67.2 20.6 68.5 18.5 68.2" />
-                      <!-- 右：满文「泉」Ciowan -->
-                      <path stroke-width="3.1" d="M70.5 31 C76.2 31.2 79.4 34.4 76.5 38.2 L72.8 40 L72.8 61.5" />
-                      <path stroke-width="2.9" d="M72.8 44.2 L79.2 46 M72.8 50 L79.8 51.6 M72.8 55.2 C79.5 56.4 79.6 63.2 73.5 64 C70.6 64.4 70.1 61.8 72.8 60.5 M74.5 64.2 C76.4 67.6 79 68.8 81.2 68.5" />
-                    </g>
-                    <!-- 满文宝泉阳文浮雕层 -->
-                    <g fill="none" stroke="#f0d998" stroke-linecap="round" stroke-linejoin="round">
-                      <!-- 左：满文「宝」Boo -->
-                      <path stroke-width="3.2" d="M26.5 31.5 C21 31.5 18.8 36 22.8 39.2 L27 40.5 L27 62.5" />
-                      <path stroke-width="2.9" d="M27 46.5 L20.8 48.2 M27 52.8 C20.2 54.4 19.6 62.4 25.6 63.5 C28.8 64.1 29.8 61.2 26.8 59.5 M25.2 63.8 C23.4 67.2 20.6 68.5 18.5 68.2" />
-                      <!-- 右：满文「泉」Ciowan -->
-                      <path stroke-width="3.1" d="M70.5 31 C76.2 31.2 79.4 34.4 76.5 38.2 L72.8 40 L72.8 61.5" />
-                      <path stroke-width="2.9" d="M72.8 44.2 L79.2 46 M72.8 50 L79.8 51.6 M72.8 55.2 C79.5 56.4 79.6 63.2 73.5 64 C70.6 64.4 70.1 61.8 72.8 60.5 M74.5 64.2 C76.4 67.6 79 68.8 81.2 68.5" />
-                    </g>
+                    <rect x="35.6" y="35.6" width="28.8" height="28.8" rx="2.2" :fill="`url(#ly-rim-rev-${i})`" stroke="#31210a" stroke-opacity="0.48" stroke-width="0.95" />
+                    <rect x="37" y="37" width="26" height="26" rx="1.8" fill="none" stroke="#f7e8bd" stroke-opacity="0.24" stroke-width="0.65" />
                   </g>
                   <rect x="39" y="39" width="22" height="22" rx="1.6" fill="none" stroke="#2d1d09" stroke-opacity="0.72" stroke-width="1.1" />
                 </svg>
@@ -574,15 +566,15 @@ async function copySummary() {
                 {{
                   c === 3
                     ? (tossedValues.length === 0 && !isFlipping ? tr('正面（字）', 'Obverse') : tr('正 · 3', 'Obv · 3'))
-                    : (tossedValues.length === 0 && !isFlipping ? tr('背面（满文）', 'Reverse') : tr('背 · 2', 'Rev · 2'))
+                    : (tossedValues.length === 0 && !isFlipping ? tr('背面（素背）', 'Reverse') : tr('背 · 2', 'Rev · 2'))
                 }}
               </span>
             </div>
           </div>
 
           <div class="ly-coin-legend" aria-hidden="true">
-            <span><i class="ly-legend-dot is-obv"></i>{{ tr('乾隆通宝 = 正面（字 / 3）', 'Tongbao = Obverse (3)') }}</span>
-            <span><i class="ly-legend-dot is-rev"></i>{{ tr('满文宝泉 = 背面（背 / 2）', 'Manchu = Reverse (2)') }}</span>
+            <span><i class="ly-legend-dot is-obv"></i>{{ tr('永乐通宝 = 正面（字 / 3）', 'Yongle Tongbao = Obverse (3)') }}</span>
+            <span><i class="ly-legend-dot is-rev"></i>{{ tr('光背素面 = 背面（背 / 2）', 'Plain bronze = Reverse (2)') }}</span>
           </div>
 
           <p v-if="lastTossNotice" :key="`note-${tossedValues.length}`" class="ly-toss-notice">
