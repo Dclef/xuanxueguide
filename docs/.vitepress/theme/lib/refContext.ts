@@ -482,7 +482,7 @@ function palaceHitHint(otherKeys: string[], isEn: boolean): string {
 function classifyInteractionTone(typeKey: string): RefLinkItem['tone'] {
   if (typeKey === 'suiYunBingLin' || typeKey === 'tianKeDiChong') return 'special';
   if (typeKey.includes('Clash')) return 'clash';
-  if (typeKey.includes('Combine') || typeKey.includes('Triple') || typeKey.includes('Directional')) return 'combine';
+  if (typeKey.includes('Combine') || typeKey.includes('Triple') || typeKey === 'branchDirectional') return 'combine';
   return 'harm';
 }
 
@@ -495,28 +495,26 @@ function interactionShortTag(it: Interaction, isEn: boolean): string {
     branchSixCombine: '六合',
     branchHalfCombine: '半合',
     branchTripleCombine: '三合',
-    branchDirectionalCombine: '三会',
+    branchDirectional: '三会',
     branchClash: '六冲',
     branchHarm: '六害',
     branchBreak: '六破',
-    branchPunishment: '相刑',
-    branchSelfPunishment: '自刑',
+    branchPunish: '相刑',
     branchHiddenCombine: '暗合',
   };
   const mapEn: Record<string, string> = {
     suiYunBingLin: 'Same Luck/Yr',
     tianKeDiChong: 'Full Clash',
-    stemCombine: 'Stem 合',
-    stemClash: 'Stem 冲',
+    stemCombine: 'Stem Combine',
+    stemClash: 'Stem Clash',
     branchSixCombine: '6-Combine',
     branchHalfCombine: 'Half-Comb',
     branchTripleCombine: '3-Combine',
-    branchDirectionalCombine: 'Seasonal',
+    branchDirectional: 'Seasonal',
     branchClash: 'Clash',
     branchHarm: 'Harm',
     branchBreak: 'Break',
-    branchPunishment: 'Punish',
-    branchSelfPunishment: 'Self-Pun.',
+    branchPunish: 'Punish',
     branchHiddenCombine: 'Hidden',
   };
   return isEn ? mapEn[it.typeKey] || it.type : mapZh[it.typeKey] || it.type;
@@ -539,7 +537,7 @@ function interactionMeaning(it: Interaction, otherKeys: string[], isEn: boolean)
       ? `Activates / shakes ${palaceStr} — movement, change, or tension.`
       : `冲动${palaceStr}，多主变动、调整、搬迁或观点碰撞。`;
   }
-  if (it.typeKey.includes('Combine') || it.typeKey.includes('Triple') || it.typeKey.includes('Directional')) {
+  if (it.typeKey.includes('Combine') || it.typeKey.includes('Triple') || it.typeKey === 'branchDirectional') {
     return isEn
       ? `Links / binds with ${palaceStr} — cooperation, ties, or energy shift.`
       : `牵合${palaceStr}，多主合作结缘、牵绊落地或五行力量向合化方向集中。`;
@@ -613,13 +611,12 @@ export function buildRefChartInsight(input: RefInsightInput): RefChartInsight {
     tianKeDiChong: 95,
     branchClash: 85,
     branchTripleCombine: 80,
-    branchDirectionalCombine: 78,
+    branchDirectional: 78,
     branchSixCombine: 74,
     stemClash: 68,
     stemCombine: 65,
     branchHalfCombine: 55,
-    branchPunishment: 45,
-    branchSelfPunishment: 42,
+    branchPunish: 45,
     branchHarm: 35,
     branchBreak: 30,
     branchHiddenCombine: 20,
