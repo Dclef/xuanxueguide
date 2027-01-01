@@ -13,6 +13,7 @@ import BaziRefModal, { type ExtraClassicNote } from './BaziRefModal.vue';
 import BlindSchoolPanel from './BlindSchoolPanel.vue';
 import ClassicalCaseMatcher from './ClassicalCaseMatcher.vue';
 import FengShuiPanel from './FengShuiPanel.vue';
+import FourPillarPicker from './FourPillarPicker.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
 import type { GejuAnalysis } from '../lib/bazi/astro/geju';
@@ -350,11 +351,22 @@ function calculate(record = true) {
         },
       });
     } else {
+      const py = pillarYear.value.trim();
+      const pm = pillarMonth.value.trim();
+      const pd = pillarDay.value.trim();
+      const ph = pillarHour.value.trim();
+      if ([py, pm, pd, ph].some((v) => v.length !== 2)) {
+        errorMsg.value = tr(
+          '请选择完整的四柱干支（年、月、日、时每柱各需 1 干 1 支）。',
+          'Please select a complete Stem and Branch for all four pillars.',
+        );
+        return;
+      }
       c = bazi.byPillars({
-        year: pillarYear.value.trim(),
-        month: pillarMonth.value.trim(),
-        day: pillarDay.value.trim(),
-        hour: pillarHour.value.trim(),
+        year: py,
+        month: pm,
+        day: pd,
+        hour: ph,
         gender: gender.value,
         language: 'zh-CN',
       });
@@ -907,7 +919,25 @@ function dayunBranchGod(branchKey: DecadalHoroscopeItem['branchKey']): string {
 
 function onSubmit() {
   calculate(true);
-  showForm.value = false;
+  if (!errorMsg.value) {
+    showForm.value = false;
+  }
+}
+
+function onUseSolarFromPillars(payload: { date: string; time: string; lateCurrent: boolean }) {
+  mode.value = 'solar';
+  solarDate.value = payload.date;
+  solarTime.value = payload.time;
+  const hr = parseInt(payload.time.split(':')[0] || '12', 10);
+  if (Number.isFinite(hr)) solarShichen.value = hourToTimeIndex(hr);
+  lateCurrent.value = payload.lateCurrent;
+  tstEnabled.value = false;
+  showTaiMingShen.value = false;
+  calculate(true);
+  if (!errorMsg.value) {
+    showForm.value = false;
+    showToast(tr('已切为公历排盘，可查看完整大运与流年', 'Switched to Solar chart with full Luck Pillars & Annuals'));
+  }
 }
 
 function onNow() {
@@ -1247,15 +1277,23 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div v-else class="pb-mode-group">
-          <div class="pb-field"><label>{{ tr('年柱', 'Year') }}</label><input v-model="pillarYear" type="text" class="pb-input pb-input-gz" maxlength="2" /></div>
-          <div class="pb-field"><label>{{ tr('月柱', 'Month') }}</label><input v-model="pillarMonth" type="text" class="pb-input pb-input-gz" maxlength="2" /></div>
-          <div class="pb-field"><label>{{ tr('日柱', 'Day') }}</label><input v-model="pillarDay" type="text" class="pb-input pb-input-gz" maxlength="2" /></div>
-          <div class="pb-field"><label>{{ tr('时柱', 'Hour') }}</label><input v-model="pillarHour" type="text" class="pb-input pb-input-gz" maxlength="2" /></div>
+        <div v-else class="pb-pillars-top-note">
+          <span class="pb-pillars-preview">{{ pillarYear || '——' }} · {{ pillarMonth || '——' }} · {{ pillarDay || '——' }} · {{ pillarHour || '——' }}</span>
+          <span class="pb-pillars-sub">{{ tr('点下方干支盘选取，支持五虎五鼠联动与公历反查', 'Tap tiles below to pick; auto-derives stems & matches solar dates') }}</span>
         </div>
 
         <button type="submit" class="pb-btn pb-btn-primary">{{ tr('确认排盘', 'Cast Chart') }}</button>
       </div>
+
+      <FourPillarPicker
+        v-if="mode === 'pillars'"
+        v-model:year="pillarYear"
+        v-model:month="pillarMonth"
+        v-model:day="pillarDay"
+        v-model:hour="pillarHour"
+        :is-en="isEn"
+        @use-solar="onUseSolarFromPillars"
+      />
 
       <div v-if="mode !== 'pillars'" class="pb-form-options">
         <div class="pb-option-cluster">
