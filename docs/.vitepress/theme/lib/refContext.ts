@@ -608,9 +608,27 @@ export function buildRefChartInsight(input: RefInsightInput): RefChartInsight {
       branchKey: item.branchKey,
     });
   }
+  const INTER_PRIORITY: Record<string, number> = {
+    suiYunBingLin: 100,
+    tianKeDiChong: 95,
+    branchClash: 85,
+    branchTripleCombine: 80,
+    branchDirectionalCombine: 78,
+    branchSixCombine: 74,
+    stemClash: 68,
+    stemCombine: 65,
+    branchHalfCombine: 55,
+    branchPunishment: 45,
+    branchSelfPunishment: 42,
+    branchHarm: 35,
+    branchBreak: 30,
+    branchHiddenCombine: 20,
+  };
+
   const allInteractions = detectInteractions(nodes);
   const myInteractions = allInteractions
     .filter((it) => it.pillars.includes(col.key))
+    .sort((a, b) => (INTER_PRIORITY[b.typeKey] ?? 10) - (INTER_PRIORITY[a.typeKey] ?? 10))
     .slice(0, 6);
 
   const links: RefLinkItem[] = myInteractions.map((it, idx) => {
@@ -725,12 +743,12 @@ export function buildRefChartInsight(input: RefInsightInput): RefChartInsight {
           : '，叠见放大该星议题。'
         : '';
       presenceText = isEn
-        ? `Other appearances: ${allSpots.join(', ')}${dupNote}`
-        : `同星分布：另见于 ${allSpots.join('、')}${dupNote}`;
+        ? `Also appears at ${allSpots.join(', ')}${dupNote}`
+        : `另见于 ${allSpots.join('、')}${dupNote}`;
     } else {
       presenceText = isEn
         ? 'No duplicate appearance in the 4 natal pillars (distinct trigger).'
-        : '同星分布：原局四柱未见同星透藏，属独立显发信号。';
+        : '原局四柱未见同星透藏，属独立显发信号。';
     }
 
     const firstHit = myInteractions[0];
@@ -752,7 +770,7 @@ export function buildRefChartInsight(input: RefInsightInput): RefChartInsight {
     const entry = SHENSHA_TIPS_ZH[termKey];
     placementText = isEn
       ? `Placed on ${SLOT_PALACE_EN[bucket]} (${gz}). Auxiliary stars refine tone and event flavor.`
-      : `落于${SLOT_PALACE_ZH[bucket]}（${gz}）。${entry ? (isTransit ? entry.transit : entry.natal) : '神煞属辅参之象，落在原局定一生偏性，落在岁运主对应阶段的事件触发色彩。'}`;
+      : `落于${SLOT_PALACE_ZH[bucket].replace('（', `（${gz} · `)}。${entry ? (isTransit ? entry.transit : entry.natal) : '神煞属辅参之象，落在原局定一生偏性，落在岁运主对应阶段的事件触发色彩。'}`;
     verdictLabel = isTransit ? (isEn ? 'Transit Cue' : '岁运触发象') : (isEn ? 'Natal Cue' : '原局辅参象');
     verdictTone = 'neutral';
     favorabilityText = isEn
