@@ -473,7 +473,7 @@ function branchElClass(branchKey: EarthlyBranchKey | null): string {
 </script>
 
 <template>
-  <div class="pb-fpp">
+  <div class="pb-fpp" :class="{ 'is-en': isEn }">
     <!-- Left / Top: 4 clickable pillar cards -->
     <div class="pb-fpp-pillars" role="group" :aria-label="tr('四柱干支选择器', 'Four Pillars Selector')">
       <div

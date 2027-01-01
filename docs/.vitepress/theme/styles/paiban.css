@@ -725,6 +725,10 @@ body {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
+.pb-fpp.is-en .pb-fpp-grid-row {
+  grid-template-columns: 4.15rem minmax(0, 1fr);
+}
+
 .pb-fpp-grid-row.is-row-active {
   border-color: color-mix(in srgb, var(--xx-seal) 28%, transparent);
   background: color-mix(in srgb, var(--xx-seal-soft) 28%, var(--xx-surface-soft));
@@ -934,7 +938,8 @@ body {
     display: none;
   }
 
-  .pb-fpp-grid-row {
+  .pb-fpp-grid-row,
+  .pb-fpp.is-en .pb-fpp-grid-row {
     grid-template-columns: 1fr;
     gap: 0.25rem;
     padding: 0.32rem;
