@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Solar } from 'lunar-typescript';
 import { useData } from 'vitepress';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { CITY_LONGITUDES } from '../data/cities';
@@ -14,6 +15,7 @@ import BlindSchoolPanel from './BlindSchoolPanel.vue';
 import ClassicalCaseMatcher from './ClassicalCaseMatcher.vue';
 import FengShuiPanel from './FengShuiPanel.vue';
 import FourPillarPicker from './FourPillarPicker.vue';
+import LunarDateSelect from './LunarDateSelect.vue';
 import { bazi } from '../lib/bazi';
 import type { DecadalHoroscopeItem, IFunctionalAstrolabe, Interaction } from '../lib/bazi';
 import type { GejuAnalysis } from '../lib/bazi/astro/geju';
@@ -234,10 +236,12 @@ function setDefaultsToNow() {
   solarDate.value = `${y}-${m}-${d}`;
   solarTime.value = `${hh}:${mm}`;
   solarShichen.value = hourToTimeIndex(now.getHours());
-  lunarYear.value = y;
-  lunarMonth.value = now.getMonth() + 1;
-  lunarDay.value = now.getDate();
   lunarHour.value = hourToTimeIndex(now.getHours());
+  const todayLunar = Solar.fromDate(now).getLunar();
+  lunarYear.value = todayLunar.getYear();
+  lunarMonth.value = Math.abs(todayLunar.getMonth());
+  lunarLeap.value = todayLunar.getMonth() < 0;
+  lunarDay.value = todayLunar.getDay();
 }
 
 function buildQuery(): string {
@@ -1256,29 +1260,11 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div v-else-if="mode === 'lunar'" class="pb-mode-group">
-          <div class="pb-field">
-            <label for="pb-ly">{{ tr('农历年', 'Lunar Year') }}</label>
-            <input id="pb-ly" v-model.number="lunarYear" type="number" class="pb-input" style="width:4.8rem" min="1901" max="2099" />
-          </div>
-          <div class="pb-field">
-            <label for="pb-lm">{{ tr('月', 'Mo.') }}</label>
-            <input id="pb-lm" v-model.number="lunarMonth" type="number" class="pb-input" style="width:3.8rem" min="1" max="12" />
-          </div>
-          <div class="pb-field">
-            <label for="pb-ld">{{ tr('日', 'Day') }}</label>
-            <input id="pb-ld" v-model.number="lunarDay" type="number" class="pb-input" style="width:3.8rem" min="1" max="30" />
-          </div>
-          <label class="pb-check-inline" style="height:2.2rem">
-            <input v-model="lunarLeap" type="checkbox" />
-            <span>{{ tr('闰月', 'Leap') }}</span>
-          </label>
-          <div class="pb-field">
-            <label for="pb-lh">{{ tr('时辰', 'Double-Hour') }}</label>
-            <select id="pb-lh" v-model.number="lunarHour" class="pb-select">
-              <option v-for="(l, i) in shichenOpts" :key="l" :value="i">{{ l }}</option>
-            </select>
-          </div>
+        <div v-else-if="mode === 'lunar'" class="pb-pillars-top-note">
+          <span class="pb-pillars-preview">
+            {{ tr(`农历 ${lunarYear} 年 ${lunarLeap ? '闰' : ''}${lunarMonth} 月 ${lunarDay} 日`, `Lunar ${lunarYear} · ${lunarLeap ? 'Leap ' : ''}M${lunarMonth} · D${lunarDay}`) }}
+          </span>
+          <span class="pb-pillars-sub">{{ tr('下拉选年月（自动识别闰月与大小月），实时换算对应公历', 'Select real lunar months (auto-handles leap & 29/30d months)') }}</span>
         </div>
 
         <div v-else class="pb-pillars-top-note">
@@ -1287,6 +1273,26 @@ onBeforeUnmount(() => {
         </div>
 
         <button type="submit" class="pb-btn pb-btn-primary">{{ tr('确认排盘', 'Cast Chart') }}</button>
+      </div>
+
+      <div v-if="mode === 'lunar'" class="pb-lunar-panel">
+        <LunarDateSelect
+          v-model:year="lunarYear"
+          v-model:month="lunarMonth"
+          v-model:day="lunarDay"
+          v-model:leap="lunarLeap"
+          :is-en="isEn"
+          id-prefix="pb"
+        >
+          <template #extra>
+            <div class="pb-field">
+              <label for="pb-lh">{{ tr('时辰', 'Double-Hour') }}</label>
+              <select id="pb-lh" v-model.number="lunarHour" class="pb-select">
+                <option v-for="(l, i) in shichenOpts" :key="l" :value="i">{{ l }}</option>
+              </select>
+            </div>
+          </template>
+        </LunarDateSelect>
       </div>
 
       <FourPillarPicker

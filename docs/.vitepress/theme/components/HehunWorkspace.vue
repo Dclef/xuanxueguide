@@ -4,6 +4,7 @@ import { bazi } from '../lib/bazi';
 import type { IFunctionalAstrolabe, SynastryRelationType, SynastryReport } from '../lib/bazi';
 import { earthlyBranches, heavenlyStems } from '../lib/bazi/data';
 import { EL_SHORT } from '../lib/paiban-helpers';
+import LunarDateSelect from './LunarDateSelect.vue';
 import { fmtEl, shichenOptions13, useUiLang } from '../lib/i18n';
 
 interface PersonInput {
@@ -233,32 +234,28 @@ onMounted(() => {
                 <input v-model="person.time" type="time" />
               </div>
             </template>
-            <template v-else>
-              <div class="xt-field">
-                <label>{{ tr('农历年', 'Lunar Year') }}</label>
-                <input v-model.number="person.lunarYear" type="number" min="1900" max="2100" />
-              </div>
-              <div class="xt-field">
-                <label>{{ tr('农历月 / 日', 'Month / Day') }}</label>
-                <div class="hh-md-inline">
-                  <input v-model.number="person.lunarMonth" type="number" min="1" max="12" aria-label="Month" />
-                  <input v-model.number="person.lunarDay" type="number" min="1" max="30" aria-label="Day" />
-                </div>
-              </div>
-              <div class="xt-field">
-                <label>{{ tr('时辰', 'Hour') }}</label>
-                <select v-model.number="person.lunarHour">
-                  <option v-for="(lbl, hi) in shichenOpts" :key="lbl" :value="hi">{{ lbl }}</option>
-                </select>
-              </div>
-              <div class="xt-field">
-                <label>{{ tr('是否闰月', 'Leap Month') }}</label>
-                <select v-model="person.lunarLeap">
-                  <option :value="false">{{ tr('平月', 'Regular') }}</option>
-                  <option :value="true">{{ tr('闰月', 'Leap') }}</option>
-                </select>
-              </div>
-            </template>
+            <div v-else class="hh-lunar-wrap">
+              <LunarDateSelect
+                v-model:year="person.lunarYear"
+                v-model:month="person.lunarMonth"
+                v-model:day="person.lunarDay"
+                v-model:leap="person.lunarLeap"
+                :is-en="isEn"
+                :min-year="1900"
+                :max-year="2100"
+                :compact="true"
+                :id-prefix="idx === 0 ? 'hh-a' : 'hh-b'"
+              >
+                <template #extra>
+                  <div class="xt-field">
+                    <label :for="idx === 0 ? 'hh-a-lh' : 'hh-b-lh'">{{ tr('时辰', 'Hour') }}</label>
+                    <select :id="idx === 0 ? 'hh-a-lh' : 'hh-b-lh'" v-model.number="person.lunarHour">
+                      <option v-for="(lbl, hi) in shichenOpts" :key="lbl" :value="hi">{{ lbl }}</option>
+                    </select>
+                  </div>
+                </template>
+              </LunarDateSelect>
+            </div>
           </div>
         </div>
       </div>
@@ -463,10 +460,8 @@ onMounted(() => {
   gap: 0.55rem 0.65rem;
 }
 
-.hh-md-inline {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.35rem;
+.hh-lunar-wrap {
+  grid-column: 1 / -1;
 }
 
 .hh-submit-row {

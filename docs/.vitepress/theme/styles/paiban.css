@@ -506,6 +506,12 @@ body {
   color: var(--sl-color-gray-3);
 }
 
+.pb-lunar-panel {
+  margin-top: 0.85rem;
+  padding-top: 0.82rem;
+  border-top: 1px dashed var(--xx-border);
+}
+
 .pb-fpp {
   margin-top: 0.85rem;
   padding-top: 0.85rem;

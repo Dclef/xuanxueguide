@@ -3,6 +3,7 @@ import { Lunar, Solar } from 'lunar-typescript';
 import { computed, onMounted, ref } from 'vue';
 import { bazi } from '../lib/bazi';
 import { TRIPLE_COMBINES, earthlyBranches } from '../lib/bazi/data';
+import LunarDateSelect from './LunarDateSelect.vue';
 import { fmtGz, fmtWeek, useUiLang } from '../lib/i18n';
 
 interface SavedProfile {
@@ -455,27 +456,21 @@ onMounted(() => {
           </div>
           <button type="button" class="xt-btn is-primary" @click="runConvert">{{ tr('换算并定位日历', 'Convert & Jump') }}</button>
         </div>
-        <div v-else class="xt-form-row">
-          <div class="xt-field">
-            <label for="conv-ly">{{ tr('农历年', 'Lunar Year') }}</label>
-            <input id="conv-ly" v-model.number="convLunarYear" type="number" min="1900" max="2100" />
-          </div>
-          <div class="xt-field">
-            <label for="conv-lm">{{ tr('农历月', 'Lunar Month') }}</label>
-            <input id="conv-lm" v-model.number="convLunarMonth" type="number" min="1" max="12" />
-          </div>
-          <div class="xt-field">
-            <label for="conv-ld">{{ tr('农历日', 'Lunar Day') }}</label>
-            <input id="conv-ld" v-model.number="convLunarDay" type="number" min="1" max="30" />
-          </div>
-          <div class="xt-field">
-            <label for="conv-leap">{{ tr('闰月', 'Leap Month') }}</label>
-            <select id="conv-leap" v-model="convLunarLeap">
-              <option :value="false">{{ tr('平月', 'Regular') }}</option>
-              <option :value="true">{{ tr('闰月', 'Leap') }}</option>
-            </select>
-          </div>
-          <button type="button" class="xt-btn is-primary" @click="runConvert">{{ tr('换算并定位日历', 'Convert & Jump') }}</button>
+        <div v-else class="cal-lunar-wrap">
+          <LunarDateSelect
+            v-model:year="convLunarYear"
+            v-model:month="convLunarMonth"
+            v-model:day="convLunarDay"
+            v-model:leap="convLunarLeap"
+            :is-en="isEn"
+            :min-year="1900"
+            :max-year="2100"
+            id-prefix="conv"
+          >
+            <template #extra>
+              <button type="button" class="xt-btn is-primary" style="height:2.2rem" @click="runConvert">{{ tr('换算并定位日历', 'Convert & Jump') }}</button>
+            </template>
+          </LunarDateSelect>
         </div>
         <p v-if="convResult" class="cal-conv-res">{{ convResult }}</p>
       </div>

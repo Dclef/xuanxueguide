@@ -6,6 +6,7 @@ import {
   formatWeight,
   type ChengGuResult,
 } from '../lib/chenggu';
+import LunarDateSelect from './LunarDateSelect.vue';
 import { fmtBranch, fmtGz, shichenOptions12, useUiLang } from '../lib/i18n';
 
 const PROFILE_KEY = 'xx_user_profile_v1';
@@ -125,32 +126,26 @@ onMounted(() => {
         </div>
       </div>
 
-      <div v-else class="xt-form-row">
-        <div class="xt-field">
-          <label>{{ tr('农历年', 'Lunar Year') }}</label>
-          <input v-model.number="lunarYear" type="number" min="1900" max="2100" />
-        </div>
-        <div class="xt-field">
-          <label>{{ tr('农历月', 'Lunar Month') }}</label>
-          <input v-model.number="lunarMonth" type="number" min="1" max="12" />
-        </div>
-        <div class="xt-field">
-          <label>{{ tr('农历日', 'Lunar Day') }}</label>
-          <input v-model.number="lunarDay" type="number" min="1" max="30" />
-        </div>
-        <div class="xt-field">
-          <label>{{ tr('时辰', 'Hour') }}</label>
-          <select v-model.number="lunarHour">
-            <option v-for="o in hourOptions" :key="o.h" :value="o.h">{{ o.label }}</option>
-          </select>
-        </div>
-        <div class="xt-field">
-          <label>{{ tr('闰月', 'Leap Month') }}</label>
-          <select v-model="lunarLeap">
-            <option :value="false">{{ tr('平月', 'Regular') }}</option>
-            <option :value="true">{{ tr('闰月', 'Leap') }}</option>
-          </select>
-        </div>
+      <div v-else class="cg-lunar-wrap">
+        <LunarDateSelect
+          v-model:year="lunarYear"
+          v-model:month="lunarMonth"
+          v-model:day="lunarDay"
+          v-model:leap="lunarLeap"
+          :is-en="isEn"
+          :min-year="1900"
+          :max-year="2100"
+          id-prefix="cg"
+        >
+          <template #extra>
+            <div class="xt-field">
+              <label for="cg-lh">{{ tr('时辰', 'Hour') }}</label>
+              <select id="cg-lh" v-model.number="lunarHour">
+                <option v-for="o in hourOptions" :key="o.h" :value="o.h">{{ o.label }}</option>
+              </select>
+            </div>
+          </template>
+        </LunarDateSelect>
       </div>
       <p v-if="errorMsg" class="cg-err">{{ errorMsg }}</p>
     </section>
