@@ -371,15 +371,24 @@ export class FunctionalAstrolabe implements IFunctionalAstrolabe {
     const dayMasterKey = this.rawDates.chineseDate.daily[0];
     const shenShaCtx = this._getShenShaContext();
 
+    // 按八字岁运分界（默认立春换年，或农历正月初一换年）计算当前所属岁运年，避免 1 月元旦至立春前误跨年
+    const liChun = targetLunar.getJieQiTable()['立春'];
+    const horoYear =
+      cfg.horoscopeDivide === 'lunar'
+        ? targetLunar.getYear()
+        : calcSolar.getMonth() <= 2 && liChun && calcSolar.toYmdHms() < liChun.toYmdHms()
+          ? parsedTarget.year - 1
+          : parsedTarget.year;
+
     // 查找当前所在大运与小运
     let matchedDaYun = daYunArr.find(
-      (dy, i) => i > 0 && parsedTarget.year >= dy.getStartYear() && parsedTarget.year <= dy.getEndYear(),
+      (dy, i) => i > 0 && horoYear >= dy.getStartYear() && horoYear <= dy.getEndYear(),
     );
     const isStarted =
-      parsedTarget.normalizedDateTimeStr >= startYun.startSolarDate || parsedTarget.year > startYun.startYear;
+      parsedTarget.normalizedDateTimeStr >= startYun.startSolarDate || horoYear > startYun.startYear;
 
     if (!matchedDaYun) {
-      matchedDaYun = parsedTarget.year < startYear ? daYunArr[1] : daYunArr[daYunArr.length - 1];
+      matchedDaYun = horoYear < startYear ? daYunArr[1] : daYunArr[daYunArr.length - 1];
     }
 
     const decadalIndex = Math.max(0, daYunArr.indexOf(matchedDaYun) - 1);
@@ -390,8 +399,8 @@ export class FunctionalAstrolabe implements IFunctionalAstrolabe {
     // 查找小运（XiaoYun）：必须从命中的当前大运对象读取，否则 daYunArr[0] 仅覆盖起运前数年
     const xiaoYunArr = matchedDaYun.getXiaoYun();
     const matchedXiaoYun =
-      xiaoYunArr.find((xy) => xy.getYear() === parsedTarget.year) ??
-      daYunArr[0].getXiaoYun().find((xy) => xy.getYear() === parsedTarget.year) ??
+      xiaoYunArr.find((xy) => xy.getYear() === horoYear) ??
+      daYunArr[0].getXiaoYun().find((xy) => xy.getYear() === horoYear) ??
       xiaoYunArr[0];
     const xiaoYunGz = matchedXiaoYun.getGanZhi();
     const xiaoYunStemKey = toStemKey(xiaoYunGz[0]);

@@ -307,10 +307,36 @@ function applyQuery(params: URLSearchParams) {
   lateCurrent.value = params.get('late') === '1';
 }
 
+function getCurrentBaziYear(date: Date = new Date()): number {
+  const s = Solar.fromDate(date);
+  const liChun = s.getLunar().getJieQiTable()['立春'];
+  if (s.getMonth() <= 2 && liChun && s.toYmdHms() < liChun.toYmdHms()) {
+    return s.getYear() - 1;
+  }
+  return s.getYear();
+}
+
+function formatHandoverLunar(solarDateTime: string, en: boolean): string {
+  try {
+    const [dPart, tPart = '00:00:00'] = solarDateTime.split(' ');
+    const [y, m, d] = dPart.split('-').map(Number);
+    const [hh = 0, mm = 0, ss = 0] = tPart.split(':').map(Number);
+    const lunar = Solar.fromYmdHms(y, m, d, hh, mm, ss).getLunar();
+    if (en) {
+      const mAbs = Math.abs(lunar.getMonth());
+      const leap = lunar.getMonth() < 0 ? 'Leap ' : '';
+      return `Lunar ${lunar.getYear()}-${leap}M${mAbs}-D${lunar.getDay()}`;
+    }
+    return `农历${lunar.getYearInGanZhi()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`;
+  } catch {
+    return '';
+  }
+}
+
 function snapToToday(c: IFunctionalAstrolabe) {
   if (!decadals.value.length) return;
   const now = new Date();
-  const y = now.getFullYear();
+  const y = getCurrentBaziYear(now);
   const dyIdx = decadals.value.findIndex((d) => y >= d.startYear && y <= d.endYear);
   activeDecadalIdx.value = dyIdx >= 0 ? dyIdx : 0;
   const dec = decadals.value[activeDecadalIdx.value];
@@ -319,7 +345,7 @@ function snapToToday(c: IFunctionalAstrolabe) {
   solarMonths.value = computeSolarTermMonths(c, activeYear.value);
   const currentMonthGz = c.horoscope(now).monthly.ganZhi;
   const mIdx = solarMonths.value.findIndex((sm) => sm.ganZhi === currentMonthGz);
-  activeMonthIdx.value = mIdx >= 0 ? mIdx : Math.max(0, now.getMonth() - 1);
+  activeMonthIdx.value = mIdx >= 0 ? mIdx : 0;
 }
 
 function calculate(record = true) {
@@ -455,7 +481,7 @@ const proCols = computed<MatrixColumn[]>(() => [...auxCols.value, ...natalCols.v
 
 const activeHoroscope = computed(() => {
   if (!chart.value || mode.value === 'pillars') return null;
-  const yr = activeYear.value ?? new Date().getFullYear();
+  const yr = activeYear.value ?? getCurrentBaziYear();
   try {
     return chart.value.horoscope(`${yr}-06-15`);
   } catch {
@@ -1657,8 +1683,10 @@ onBeforeUnmount(() => {
                   </div>
                   <div>
                     {{ tr('交运：', 'Handover: ') }}<strong>{{ activeHoroscope.startYun.startSolarDate.slice(0, 16) }}</strong>
+                    <span v-if="formatHandoverLunar(activeHoroscope.startYun.startSolarDate, isEn)" style="opacity:.82">（{{ formatHandoverLunar(activeHoroscope.startYun.startSolarDate, isEn) }}）</span>
                     · {{ activeHoroscope.startYun.isForward ? tr('顺排', 'Forward') : tr('逆排', 'Reverse') }}
                     · {{ chart.kongWang.day.join('') }} {{ tr('空亡（日）', 'Void (Day)') }}
+                    · {{ tr('立春换年·节令换月', 'Year at Lichun · Month at Jie') }}
                   </div>
                 </div>
                 <div class="pb-yun-head-right">
@@ -1723,7 +1751,11 @@ onBeforeUnmount(() => {
                     type="button"
                     class="pb-mcell"
                     :class="{ 'is-active': y.year === activeYear }"
-                    :title="y.hasAlert ? tr('岁运并临或天克地冲', 'Identical luck/year or full clash') : `${y.year}`"
+                    :title="
+                      y.hasAlert
+                        ? tr(`${y.year} ${y.ganZhi}年（立春换年）· 岁运并临或天克地冲`, `${y.year} ${y.ganZhi} (Lichun year) · Identical luck/year or full clash`)
+                        : tr(`${y.year} ${y.ganZhi}年（${y.year} 立春起至 ${y.year + 1} 立春前）`, `${y.year} ${y.ganZhi} (Lichun ${y.year} to Lichun ${y.year + 1})`)
+                    "
                     @click="selectYear(y.year)"
                   >
                     <span class="pb-mc-sub">{{ y.year }}</span>
@@ -1750,6 +1782,7 @@ onBeforeUnmount(() => {
                     type="button"
                     class="pb-mcell"
                     :class="{ 'is-active': idx === activeMonthIdx }"
+                    :title="`${fmtJieShort(m.jie, isEn)} ${(activeYear ?? 0) + (idx === 11 ? 1 : 0)}/${m.dateLabel} · ${m.ganZhi}`"
                     @click="activeMonthIdx = idx"
                   >
                     <span class="pb-mc-sub">{{ fmtJieShort(m.jie, isEn) }}</span>
