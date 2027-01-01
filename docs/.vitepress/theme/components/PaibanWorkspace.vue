@@ -178,6 +178,10 @@ watch(solarTime, (val) => {
   syncShichenFromTime(val);
 });
 
+watch([mode, pillarYear, pillarMonth, pillarDay, pillarHour], () => {
+  if (errorMsg.value) errorMsg.value = '';
+});
+
 function onShichenChange() {
   const defaults = ['00:30','02:00','04:00','06:00','08:00','10:00','12:00','14:00','16:00','18:00','20:00','22:00','23:30'];
   if (defaults[solarShichen.value]) solarTime.value = defaults[solarShichen.value];

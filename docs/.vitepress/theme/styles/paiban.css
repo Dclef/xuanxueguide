@@ -602,12 +602,11 @@ body {
 
 .pb-fpp-col-foot {
   text-align: center;
-  font-size: 0.65rem;
-  line-height: 1.25;
+  font-size: 0.64rem;
+  line-height: 1.18;
   min-height: 0.85rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .pb-fpp-nayin {
@@ -832,8 +831,8 @@ body {
 
 .pb-fpp-dun-dot {
   position: absolute;
-  top: 0.1rem;
-  right: 0.14rem;
+  top: 0.16rem;
+  right: 0.2rem;
   font-size: 0.54rem;
   line-height: 1;
   font-weight: 700;
@@ -842,8 +841,8 @@ body {
 
 .pb-fpp-derived {
   position: absolute;
-  top: 0.1rem;
-  right: 0.14rem;
+  top: 0.16rem;
+  right: 0.2rem;
   font-family: var(--font-serif);
   font-size: 0.55rem;
   line-height: 1;
