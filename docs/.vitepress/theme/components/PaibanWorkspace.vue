@@ -22,6 +22,7 @@ import type { GejuAnalysis } from '../lib/bazi/astro/geju';
 import { earthlyBranches, heavenlyStems } from '../lib/bazi/data';
 import { getCachedClassicalData, prefetchClassicalData } from '../lib/classicalCache';
 import { exportChartAsPng } from '../lib/export-card';
+import { buildRefChartInsight, type RefChartInsight } from '../lib/refContext';
 import {
   EL_LABEL,
   EL_SHORT,
@@ -709,27 +710,72 @@ const allChartNaYin = computed<string[]>(() => {
 
 const activeRef = ref<BaziTermReference | null>(null);
 const activeRefContext = ref('');
+const activeRefInsight = ref<RefChartInsight | null>(null);
 const activeRefExtra = ref<ExtraClassicNote | null>(null);
 
-function openTenGod(name: string, colLabel?: string, ganZhi?: string) {
+function computeInsightForCol(
+  kind: 'tenGod' | 'shenSha' | 'changSheng' | 'naYin',
+  termKey: string,
+  col?: MatrixColumn,
+  subRole?: '星运' | '自坐' | '藏干' | '透干',
+  hiddenStem?: string,
+): RefChartInsight | null {
+  if (!chart.value || !col) return null;
+  try {
+    return buildRefChartInsight({
+      chart: chart.value,
+      geju: geju.value,
+      natalCols: natalCols.value,
+      auxCols: auxCols.value,
+      col,
+      kind,
+      termKey,
+      subRole,
+      hiddenStem,
+      isEn: isEn.value,
+    });
+  } catch {
+    return null;
+  }
+}
+
+function openTenGod(
+  name: string,
+  colLabel?: string,
+  ganZhi?: string,
+  col?: MatrixColumn,
+  subRole?: '藏干' | '透干',
+  hiddenStem?: string,
+) {
   const found = lookupTenGodRef(name);
   if (!found) return;
   activeRef.value = found;
   activeRefExtra.value = null;
   const lbl = colLabel ? (isEn.value ? fmtPillarLabel(colLabel, true) : colLabel) : '';
   activeRefContext.value = lbl ? `${lbl}${ganZhi ? ` · ${ganZhi}` : ''}` : '';
+  activeRefInsight.value = computeInsightForCol('tenGod', found.key, col, subRole, hiddenStem);
 }
 
-function openShenSha(name: string, colLabel?: string, ganZhi?: string) {
+function openShenSha(name: string, colLabel?: string, ganZhi?: string, col?: MatrixColumn) {
   const found = lookupShenShaRef(name);
   if (!found) return;
   activeRef.value = found;
   activeRefExtra.value = null;
   const lbl = colLabel ? (isEn.value ? fmtPillarLabel(colLabel, true) : colLabel) : '';
   activeRefContext.value = lbl ? `${lbl}${ganZhi ? ` · ${ganZhi}` : ''}` : '';
+  const targetCol =
+    col ??
+    [...auxCols.value, ...natalCols.value].find((c) => c.shenSha.some((s) => s.name === name));
+  activeRefInsight.value = computeInsightForCol('shenSha', found.key, targetCol);
 }
 
-function openChangSheng(stage: string, roleLabel: '星运' | '自坐' | '', colLabel?: string, ganZhi?: string) {
+function openChangSheng(
+  stage: string,
+  roleLabel: '星运' | '自坐' | '',
+  colLabel?: string,
+  ganZhi?: string,
+  col?: MatrixColumn,
+) {
   const found = lookupChangShengRef(stage);
   if (!found) return;
   activeRef.value = found;
@@ -739,9 +785,15 @@ function openChangSheng(stage: string, roleLabel: '星运' | '自坐' | '', colL
   const cLbl = colLabel ? (isEn.value ? fmtPillarLabel(colLabel, true) : colLabel) : '';
   const parts = [cLbl && rLbl ? (isEn.value ? `${cLbl} ${rLbl}` : `${cLbl}${rLbl}`) : cLbl || rLbl, ganZhi].filter(Boolean);
   activeRefContext.value = parts.join(' · ');
+  activeRefInsight.value = computeInsightForCol(
+    'changSheng',
+    found.key,
+    col,
+    roleLabel === '星运' || roleLabel === '自坐' ? roleLabel : undefined,
+  );
 }
 
-async function openNaYin(nayinName: string, colLabel?: string, ganZhi?: string) {
+async function openNaYin(nayinName: string, colLabel?: string, ganZhi?: string, col?: MatrixColumn) {
   const found = lookupNaYinRef(nayinName);
   if (!found) return;
   activeRef.value = found;
@@ -749,6 +801,7 @@ async function openNaYin(nayinName: string, colLabel?: string, ganZhi?: string) 
   activeRefContext.value = cLbl
     ? `${cLbl}${isEn.value ? ' NaYin' : '纳音'}${ganZhi ? ` · ${ganZhi}` : ''}`
     : ganZhi || '';
+  activeRefInsight.value = computeInsightForCol('naYin', found.key, col);
   activeRefExtra.value = null;
 
   if (ganZhi && ganZhi.length === 2) {
@@ -768,6 +821,7 @@ async function openNaYin(nayinName: string, colLabel?: string, ganZhi?: string) 
 function onSelectQuickRef(term: BaziTermReference) {
   activeRef.value = term;
   activeRefContext.value = '';
+  activeRefInsight.value = null;
   activeRefExtra.value = null;
 }
 
@@ -1465,7 +1519,7 @@ onBeforeUnmount(() => {
                         class="pb-term-btn is-god"
                         :class="{ 'is-day': c.isDay }"
                         :title="isEn ? `${fmtBaziTermBi(c.tenGod, true)} — click for reference` : `点击查看「${c.tenGod}」释义与古籍参考`"
-                        @click="openTenGod(c.tenGod, c.label, `${c.stem}${c.branch}`)"
+                        @click="openTenGod(c.tenGod, c.label, `${c.stem}${c.branch}`, c, '透干')"
                       >
                         {{ isEn ? fmtGodShort(c.tenGod, true) : c.tenGod }}
                       </button>
@@ -1505,7 +1559,7 @@ onBeforeUnmount(() => {
                           type="button"
                           class="pb-term-btn is-cang-god"
                           :title="isEn ? `${fmtBaziTermBi(h.tenGod, true)} — click for reference` : `点击查看「${h.tenGod}」释义与古籍参考`"
-                          @click="openTenGod(h.tenGod, `${c.label}${tr('藏干', ' Hidden')}`, `${h.heavenlyStem} · ${h.tenGod}`)"
+                          @click="openTenGod(h.tenGod, `${c.label}${tr('藏干', ' Hidden')}`, `${h.heavenlyStem} · ${h.tenGod}`, c, '藏干', h.heavenlyStem)"
                         >
                           {{ isEn ? fmtGodTiny(shortTenGod(h.tenGod), true) : h.tenGod }}
                         </button>
@@ -1524,7 +1578,7 @@ onBeforeUnmount(() => {
                         type="button"
                         class="pb-term-btn is-stage"
                         :title="isEn ? `${fmtBaziTermBi(c.changSheng12, true)} — 12 Growth Stage` : `点击查看十二长生「${c.changSheng12}」释义`"
-                        @click="openChangSheng(c.changSheng12, '星运', c.label, `${c.stem}${c.branch}`)"
+                        @click="openChangSheng(c.changSheng12, '星运', c.label, `${c.stem}${c.branch}`, c)"
                       >
                         {{ fmtBaziTerm(c.changSheng12, isEn) }}
                       </button>
@@ -1542,7 +1596,7 @@ onBeforeUnmount(() => {
                         type="button"
                         class="pb-term-btn is-stage"
                         :title="isEn ? `${fmtBaziTermBi(c.selfSitting, true)} — Self-Sitting Stage` : `点击查看十二长生「${c.selfSitting}」释义`"
-                        @click="openChangSheng(c.selfSitting, '自坐', c.label, `${c.stem}${c.branch}`)"
+                        @click="openChangSheng(c.selfSitting, '自坐', c.label, `${c.stem}${c.branch}`, c)"
                       >
                         {{ fmtBaziTerm(c.selfSitting, isEn) }}
                       </button>
@@ -1564,7 +1618,7 @@ onBeforeUnmount(() => {
                         type="button"
                         class="pb-term-btn is-nayin"
                         :title="isEn ? `${fmtBaziTermBi(c.naYin, true)} — click for reference` : `点击查看纳音「${c.naYin}」及${c.stem}${c.branch}古籍性质`"
-                        @click="openNaYin(c.naYin, c.label, `${c.stem}${c.branch}`)"
+                        @click="openNaYin(c.naYin, c.label, `${c.stem}${c.branch}`, c)"
                       >
                         {{ fmtBaziTerm(c.naYin, isEn) }}
                       </button>
@@ -1590,7 +1644,7 @@ onBeforeUnmount(() => {
                             class="pb-term-btn is-ss"
                             :class="`is-${s.category}`"
                             :title="isEn ? `${fmtBaziTermBi(s.name, true)} — click for reference` : `点击查看「${s.name}」释义与古籍参考`"
-                            @click="openShenSha(s.name, c.label, `${c.stem}${c.branch}`)"
+                            @click="openShenSha(s.name, c.label, `${c.stem}${c.branch}`, c)"
                           >
                             {{ fmtBaziTerm(s.name, isEn) }}
                           </button>
@@ -2178,7 +2232,7 @@ onBeforeUnmount(() => {
                         type="button"
                         class="pb-term-btn is-god"
                         :class="{ 'is-day': c.isDay }"
-                        @click="openTenGod(c.tenGod, c.label, `${c.stem}${c.branch}`)"
+                        @click="openTenGod(c.tenGod, c.label, `${c.stem}${c.branch}`, c, '透干')"
                       >
                         {{ isEn ? fmtGodShort(c.tenGod, true) : c.tenGod }}
                       </button>
@@ -2218,7 +2272,7 @@ onBeforeUnmount(() => {
                         <button
                           type="button"
                           class="pb-term-btn is-cang-god"
-                          @click="openTenGod(h.tenGod, `${c.label}${tr('副星', ' Sub')}`, `${h.heavenlyStem} · ${h.tenGod}`)"
+                          @click="openTenGod(h.tenGod, `${c.label}${tr('副星', ' Sub')}`, `${h.heavenlyStem} · ${h.tenGod}`, c, '藏干', h.heavenlyStem)"
                         >
                           {{ isEn ? fmtGodShort(h.tenGod, true) : h.tenGod }}
                         </button>
@@ -2231,7 +2285,7 @@ onBeforeUnmount(() => {
                       <button
                         type="button"
                         class="pb-term-btn is-stage"
-                        @click="openChangSheng(c.changSheng12, '星运', c.label, `${c.stem}${c.branch}`)"
+                        @click="openChangSheng(c.changSheng12, '星运', c.label, `${c.stem}${c.branch}`, c)"
                       >
                         {{ fmtBaziTerm(c.changSheng12, isEn) }}
                       </button>
@@ -2243,7 +2297,7 @@ onBeforeUnmount(() => {
                       <button
                         type="button"
                         class="pb-term-btn is-stage"
-                        @click="openChangSheng(c.selfSitting, '自坐', c.label, `${c.stem}${c.branch}`)"
+                        @click="openChangSheng(c.selfSitting, '自坐', c.label, `${c.stem}${c.branch}`, c)"
                       >
                         {{ fmtBaziTerm(c.selfSitting, isEn) }}
                       </button>
@@ -2256,7 +2310,7 @@ onBeforeUnmount(() => {
                       <button
                         type="button"
                         class="pb-term-btn is-nayin"
-                        @click="openNaYin(c.naYin, c.label, `${c.stem}${c.branch}`)"
+                        @click="openNaYin(c.naYin, c.label, `${c.stem}${c.branch}`, c)"
                       >
                         {{ fmtBaziTerm(c.naYin, isEn) }}
                       </button>
@@ -2273,7 +2327,7 @@ onBeforeUnmount(() => {
                             type="button"
                             class="pb-term-btn is-ss"
                             :class="`is-${s.category}`"
-                            @click="openShenSha(s.name, c.label, `${c.stem}${c.branch}`)"
+                            @click="openShenSha(s.name, c.label, `${c.stem}${c.branch}`, c)"
                           >
                             {{ fmtBaziTerm(s.name, isEn) }}
                           </button>
@@ -2429,10 +2483,11 @@ onBeforeUnmount(() => {
     <BaziRefModal
       :term="activeRef"
       :context-label="activeRefContext"
+      :insight="activeRefInsight"
       :extra-note="activeRefExtra"
       :chart-shen-sha="allChartShenSha"
       :chart-na-yin="allChartNaYin"
-      @close="activeRef = null; activeRefExtra = null"
+      @close="activeRef = null; activeRefInsight = null; activeRefExtra = null"
       @select="onSelectQuickRef"
     />
 

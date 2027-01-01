@@ -9,6 +9,7 @@ import {
   lookupShenShaRef,
   lookupTenGodRef,
 } from '../data/bazi-reference';
+import type { RefChartInsight } from '../lib/refContext';
 import { fmtBaziTerm, fmtBaziTermBi, useUiLang } from '../lib/i18n';
 
 export interface ExtraClassicNote {
@@ -21,6 +22,7 @@ export interface ExtraClassicNote {
 const props = defineProps<{
   term: BaziTermReference | null;
   contextLabel?: string;
+  insight?: RefChartInsight | null;
   extraNote?: ExtraClassicNote | null;
   chartShenSha?: string[];
   chartNaYin?: string[];
@@ -163,6 +165,65 @@ onBeforeUnmount(() => {
 
         <div class="pb-ref-body">
           <p class="pb-ref-summary">{{ term.summary }}</p>
+
+          <section
+            v-if="insight"
+            class="pb-ref-insight"
+            :aria-label="insight.scopeTitle"
+          >
+            <div class="pb-ref-insight-head">
+              <div class="pb-ref-insight-title">
+                <span class="pb-ref-sec-dot" aria-hidden="true"></span>
+                <span>{{ insight.scopeTitle }}</span>
+              </div>
+              <span class="pb-ref-verdict" :class="`is-${insight.verdictTone}`">
+                {{ insight.verdictLabel }}
+              </span>
+            </div>
+
+            <div class="pb-ref-insight-block">
+              <span class="pb-ref-ik">{{ tr('落位意义', 'Placement') }}</span>
+              <p class="pb-ref-iv">{{ insight.placementText }}</p>
+            </div>
+
+            <div class="pb-ref-insight-block">
+              <span class="pb-ref-ik">{{ tr('喜忌旺衰', 'Balance') }}</span>
+              <p class="pb-ref-iv">
+                {{ insight.favorabilityText }}
+                <span v-if="insight.gejuLinkText" class="pb-ref-geju-inline">
+                  {{ insight.gejuLinkText }}
+                </span>
+              </p>
+            </div>
+
+            <div v-if="insight.presenceText" class="pb-ref-insight-block">
+              <span class="pb-ref-ik">{{ tr('同星分布', 'Presence') }}</span>
+              <p class="pb-ref-iv pb-ref-presence">{{ insight.presenceText }}</p>
+            </div>
+
+            <div class="pb-ref-insight-block">
+              <span class="pb-ref-ik">{{ tr('干支联动', 'Linkages') }}</span>
+              <ul v-if="insight.links.length" class="pb-ref-links">
+                <li v-for="lnk in insight.links" :key="lnk.id" class="pb-ref-link-item">
+                  <div class="pb-ref-link-top">
+                    <span class="pb-ref-link-tag" :class="`is-${lnk.tone}`">{{ lnk.tag }}</span>
+                    <span class="pb-ref-link-desc">{{ lnk.desc }}</span>
+                  </div>
+                  <p class="pb-ref-link-meaning">{{ lnk.meaning }}</p>
+                </li>
+              </ul>
+              <p v-else class="pb-ref-iv pb-ref-no-link">
+                {{ tr('此柱与当前原局及活跃岁运暂无显性刑冲合会，能量相对独立，以本星象意与喜忌为主参。', 'No major clash or combination with current pillars — read primarily via star role and balance.') }}
+              </p>
+            </div>
+
+            <p class="pb-ref-action" :class="`is-${insight.verdictTone}`">{{ insight.actionTip }}</p>
+          </section>
+
+          <div v-if="insight" class="pb-ref-sec-title pb-ref-dict-title">
+            <span class="pb-ref-dict-bar" aria-hidden="true"></span>
+            {{ tr('通用词条释义', 'General Definition') }}
+          </div>
 
           <dl class="pb-ref-dl">
             <div class="pb-ref-dl-row">
